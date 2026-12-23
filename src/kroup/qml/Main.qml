@@ -12,10 +12,10 @@ ApplicationWindow {
     readonly property var rhythm: session.rhythm
     readonly property bool hasSong: transport.duration > 0
 
-    width: 1240
+    width: 1264
     height: 560
-    minimumWidth: 1240
-    minimumHeight: 320
+    minimumWidth: 1264
+    minimumHeight: 420
     visible: true
     title: (session.modified ? "*" : "") + (session.title || "Kroup")
     color: appTheme.window
@@ -75,6 +75,12 @@ ApplicationWindow {
         const target = Math.max(0, Math.min(transport.position + seconds, transport.duration))
         transport.seek(target)
         timeView.reveal(target)
+    }
+
+    function moveBy(step, unit) {
+        const target = session.practice.move(step, unit)
+        if (target >= 0)
+            timeView.reveal(target)
     }
 
     function stop() {
@@ -176,6 +182,16 @@ ApplicationWindow {
     Shortcut { sequence: "Home"; onActivated: window.stop() }
     Shortcut { sequence: "Left"; onActivated: window.seekBy(-5) }
     Shortcut { sequence: "Right"; onActivated: window.seekBy(5) }
+    Shortcut { sequence: "Ctrl+Left"; onActivated: window.moveBy(-1, "beat") }
+    Shortcut { sequence: "Ctrl+Right"; onActivated: window.moveBy(1, "beat") }
+    Shortcut { sequence: "Alt+Left"; onActivated: window.moveBy(-1, "bar") }
+    Shortcut { sequence: "Alt+Right"; onActivated: window.moveBy(1, "bar") }
+    Shortcut { sequence: "Ctrl+Shift+Left"; onActivated: window.session.practice.resizeSelection(-1, "beat") }
+    Shortcut { sequence: "Ctrl+Shift+Right"; onActivated: window.session.practice.resizeSelection(1, "beat") }
+    Shortcut { sequence: "Alt+Shift+Left"; onActivated: window.session.practice.resizeSelection(-1, "bar") }
+    Shortcut { sequence: "Alt+Shift+Right"; onActivated: window.session.practice.resizeSelection(1, "bar") }
+    Shortcut { sequence: "B"; autoRepeat: false; onActivated: window.session.practice.selectBars() }
+    Shortcut { sequence: "K"; autoRepeat: false; onActivated: window.session.practice.toggleMetronome() }
     Shortcut { sequence: "T"; autoRepeat: false; onActivated: window.rhythm.tap() }
     Shortcut { sequence: "Up"; onActivated: lanes.decrementCurrentIndex() }
     Shortcut { sequence: "Down"; onActivated: lanes.incrementCurrentIndex() }

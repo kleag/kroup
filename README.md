@@ -7,8 +7,9 @@ Kroup opens several audio files and plays them together, in sync.
 Each track can be muted, soloed and turned up or down, and the song can be
 slowed down or sped up without changing its pitch. The waveforms show where the
 parts start, and a difficult part can be played in a loop, at any speed.
-The beats and bars are found and shown. The parts can be named and annotated, and
-everything is found again in a project file.
+The beats and bars are found and shown, to pause, move, loop and count in rhythm.
+The parts can be named and annotated, and everything is found again in a project
+file.
 
 ## Install and run
 
@@ -45,6 +46,17 @@ converted to the rate of the first one.
   on it to correct the beats: half or double tempo, first beat of the bar, small shifts.
   Or tap **T** on at least 4 beats while playing: once you stop, all the beats
   follow. The project keeps the corrected beats.
+- The metronome button opens what helps to play in rhythm, once the beats are known:
+  - a **metronome** (**K**) that follows the speed, with its own volume;
+  - a **count-in** of one or two bars before playing, and before each turn of a
+    loop if wanted;
+  - **pausing on a beat** or a bar: playback goes on until then, and starts again
+    exactly there. Pause again to stop at once;
+  - the speed as a **tempo**, in beats per minute at the playhead.
+- **Ctrl+Left** and **Ctrl+Right** move by a beat, **Alt+Left** and **Alt+Right**
+  by a bar. With **Shift** too, they make the selection shorter or longer.
+  **B** selects the bar at the playhead, or moves the edges of the selection to
+  the nearest bars.
 - Drag on the ruler to select a part, then drag its edges, there or over the
   tracks, to move them.
   **L** switches looping on and off: only the selection is played, or the whole
@@ -94,7 +106,9 @@ opened without some of its files still remembers them.
 
 - `kroup/audio/` does not depend on Qt. `mixer.py` sums the tracks from a single
   position, counted in frames of the song. It also makes a loop, as an endless
-  sound. `stretcher.py` changes the speed of the mix, looped or not.
+  sound. A count-in is silence before the position it leads to, so that it follows
+  the speed like the rest. The clicks are added last, at the frame of each beat.
+  `pulse.py` tells the mixer where the beats are. `stretcher.py` changes the speed of the mix, looped or not.
   `engine.py` runs it in a separate process, because a busy interface would
   otherwise make the sound drop out.
   `client.py` controls that process; `loader.py` decodes files into shared memory.
@@ -102,8 +116,8 @@ opened without some of its files still remembers them.
 - `beat_detector.py` finds the beats in the mix of all tracks, with the small
   model of [Beat This!](https://github.com/CPJKU/beat_this) (`beat_this.onnx`,
   made by `tools/export_beat_model.py`). `beats.py` turns its output into a list
-  of positions, in frames of the song, and corrects them. `rhythm.py` and
-  `beat_grid.py` connect it to the interface.
+  of positions, in frames of the song, and corrects them. `rhythm.py`,
+  `practice.py` and `beat_grid.py` connect it to the interface.
 - `songs.py` recognizes the stems of a song from their names.
 - `project.py` reads and writes project files; `library.py` remembers them, with
   their labels, in the user's application data folder.

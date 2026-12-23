@@ -11,6 +11,7 @@ from kroup.audio.beat_detector import detect
 from kroup.audio.loader import TrackError, load_track
 from kroup.library import SORTS, Library, LibraryError, status
 from kroup.part_model import PartModel
+from kroup.practice import Practice
 from kroup.project import SUFFIX, Project, ProjectError, is_project
 from kroup.rhythm import Rhythm
 from kroup.songs import common_title, find_others, find_songs, join_halves, other_half, track_name
@@ -113,6 +114,7 @@ class Session(QObject):
         self._rhythm = Rhythm(client, self._transport, detect_beats, self)
         self._rhythm.error.connect(self._show_more)
         self._rhythm.changed.connect(self._check_modified)
+        self._practice = Practice(client, self._transport, self._rhythm, self)
         self._use_library(self._library.load)
         self._show(self._library_problem)
 
@@ -131,6 +133,10 @@ class Session(QObject):
     @Property(QObject, constant=True)
     def rhythm(self):
         return self._rhythm
+
+    @Property(QObject, constant=True)
+    def practice(self):
+        return self._practice
 
     @Property(str, notify=loadingChanged)
     def loading(self):
@@ -541,7 +547,7 @@ class Session(QObject):
                 self._tracks = [*self._tracks, track]
             if opening:
                 entries = [entries[index] for index in thread.indexes]
-                self._transport.setSpeed(opening.project.speed)
+                self._transport.setExactSpeed(opening.project.speed)
             self._model.set_tracks(self._tracks, entries)
             self._client.set_tracks(self._tracks, thread.rate,
                                     self._model.gains(),

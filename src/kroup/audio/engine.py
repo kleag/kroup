@@ -13,9 +13,12 @@ from .mixer import Mixer
 
 # Slots of the status array, written here and read by the interface.
 # The loop is there once it has started again, so that what is heard may be
-# from its previous turn. It is 0, 0 otherwise.
-POSITION, PLAYING, LIMITED, UNDERRUNS, LATENCY, LOOP_START, LOOP_END = range(7)
-STATUS_SIZE = 7
+# from its previous turn. It is 0, 0 otherwise. Its count-in belongs to it.
+# The song is silent before SOUND_START: it is a count-in. NO_COUNT_IN otherwise.
+(POSITION, PLAYING, LIMITED, UNDERRUNS, LATENCY, LOOP_START, LOOP_END,
+ SOUND_START, STOPPING) = range(9)
+STATUS_SIZE = 9
+NO_COUNT_IN = -2 ** 62  # before any position
 
 LATENCY_SECONDS = 0.1  # we only play back, so safety matters more than speed
 POLL_SECONDS = 0.1
@@ -118,6 +121,8 @@ class Engine:
 
     def publish(self):
         self.status[LOOP_START], self.status[LOOP_END] = self.mixer.wrapped or (0, 0)
+        self.status[SOUND_START] = self.mixer.count.at if self.mixer.count else NO_COUNT_IN
+        self.status[STOPPING] = self.mixer.halt is not None
         self.status[POSITION] = self.mixer.position
         self.status[PLAYING] = self.mixer.playing
         self.status[LIMITED] = self.mixer.limited

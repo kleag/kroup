@@ -7,6 +7,7 @@ from PySide6.QtCore import Property, QObject, QThread, QTimer, Signal, Slot
 
 from kroup.audio.beat_detector import Cancelled
 from kroup.audio.beats import FPS, NO_BEATS, Activation, Beats, find_beats, follow_taps
+from kroup.audio.pulse import NO_PULSE, Pulse
 from kroup.beat_grid import snap_targets
 from kroup.project import CorrectedBeats
 
@@ -51,7 +52,8 @@ class Rhythm(QObject):
         self._rate = 1
         self._frames = 0
         self._beats = self._detected = NO_BEATS
-        self._periods = np.zeros(0)
+        self._pulse = NO_PULSE
+        self._periods = np.zeros(0)  # in seconds
         self._activation = None
         self._tempo = 0.0
         self._thread = None  # the one whose result is wanted
@@ -124,7 +126,9 @@ class Rhythm(QObject):
 
     def _set_beats(self, beats):
         self._beats = beats
-        self._periods = beats.periods() / self._rate
+        self._pulse = Pulse.of(beats)
+        self._periods = self._pulse.periods / self._rate
+        self._client.set_pulse(self._pulse)
         self.changed.emit()
         self._update_tempo()
 
@@ -141,6 +145,11 @@ class Rhythm(QObject):
         if tempo != self._tempo:
             self._tempo = tempo
             self.tempoChanged.emit()
+
+    @property
+    def pulse(self):
+        """The beats as the mixer knows them."""
+        return self._pulse
 
     @Property("QVariant", notify=changed)
     def beats(self):

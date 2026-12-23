@@ -6,7 +6,7 @@ AbstractButton {
     id: button
 
     required property Theme theme
-    property string symbol: "" // "play", "pause", "stop", "loop", "once" or "clear"
+    property string symbol: "" // "play", "pause", "stop", "loop", "once", "clear" or "metronome"
     property bool on: false // for a button that switches something
     property string tip: text
 
@@ -79,6 +79,15 @@ AbstractButton {
                     ctx.lineTo(13, 13)
                     ctx.moveTo(13, 3)
                     ctx.lineTo(3, 13)
+                    ctx.stroke()
+                } else if (button.symbol === "metronome") {
+                    ctx.moveTo(5, 1)
+                    ctx.lineTo(11, 1)
+                    ctx.lineTo(14, 15)
+                    ctx.lineTo(2, 15)
+                    ctx.closePath()
+                    ctx.moveTo(8, 11)
+                    ctx.lineTo(14, 3)
                     ctx.stroke()
                 } else {
                     ctx.fillRect(1, 1, 14, 14)

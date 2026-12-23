@@ -6,9 +6,11 @@ import numpy as np
 import pytest
 import soundfile as sf
 
+from kroup.audio.beats import Beats
 from kroup.audio.client import EngineClient
 from kroup.audio.engine import LATENCY, PLAYING, POSITION, STATUS_SIZE, Engine
 from kroup.audio.loader import load_track
+from kroup.audio.pulse import Pulse
 
 FLAGS = SimpleNamespace(output_underflow=False)
 
@@ -231,3 +233,58 @@ def test_client_survives_a_dead_engine(make_track):
     finally:
         client.close()
     assert client._process is None and not client._tracks
+
+
+def pulse():
+    return Pulse.of(Beats(np.arange(0, 100000, 5000), np.arange(0, 20, 4)))
+
+
+def test_heard_position_during_a_count_in(make_engine, make_track):
+    ours, engine = make_engine(FakeStream)
+    client = EngineClient()
+    client._status = engine.status
+    engine.handle("tracks", 1, describe(make_track(frames=100000)), [1.0], 44100, True)
+    engine.handle("beats", pulse())
+    engine.handle("count_in", (1, True))
+    engine.handle("loop", (20000, 40000))
+    engine.handle("seek", 30000)
+    engine.handle("play")
+    engine.stream.pull(1000)
+    assert client.position == 30000 and client.counting and client.playing
+    engine.stream.pull(20000)
+    assert client.counting, "the end of the count-in is still to be heard"
+    engine.stream.pull(4000)
+    assert client.position == 35000 - 4410 and not client.counting
+    engine.stream.pull(6000)  # counting before the second turn
+    assert client.position == 40000 - 3410 and not client.counting
+    engine.stream.pull(6000)
+    assert client.position == 20000 and client.counting
+
+
+def test_stopping_is_shown(make_engine, make_track):
+    ours, engine = make_engine(FakeStream)
+    client = EngineClient()
+    client._status = engine.status
+    engine.handle("tracks", 1, describe(make_track(frames=100000)), [1.0], 44100, True)
+    engine.handle("beats", pulse())
+    engine.handle("play")
+    engine.stream.pull(1000)
+    engine.handle("halt", "beat")
+    engine.stream.pull(1000)
+    assert client.stopping and client.playing
+    engine.stream.pull(4000)
+    assert not client.stopping and not client.playing and client.position == 5000
+
+
+@pytest.mark.parametrize("bars", [0, 1])
+def test_counting_at_the_start_of_the_song(bars, make_engine, make_track):
+    ours, engine = make_engine(FakeStream)
+    client = EngineClient()
+    client._status = engine.status
+    engine.handle("tracks", 1, describe(make_track(frames=100000)), [1.0], 44100, True)
+    engine.handle("beats", pulse())
+    engine.handle("count_in", (bars, False))
+    engine.handle("play")
+    engine.stream.pull(512)
+    assert client.playing and client.position == 0
+    assert client.counting == (bars > 0)
