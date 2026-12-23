@@ -145,7 +145,7 @@ def test_without_beats(song):
 def test_parts_stick_too(song):
     _, session, window = song
     x, view, selected = tools(session, window)
-    set_beats(session, np.arange(0, 20, 2.0))
+    set_beats(session, [0, 2, 4, 6, 8, 10.037, 12, 14, 16, 18])
 
     def times():
         [part] = session.parts.parts()
@@ -154,11 +154,11 @@ def test_parts_stick_too(song):
     session.parts.add("a", "#4f8a8b", "", 4.5, 9.3)
     QTest.qWait(20)
     width = x(9.3) - x(4.5)
-    slide(window, "part0", width - 2, width - 2 + x(10) - x(9.3) - 5)
-    assert times() == (4.5, 10)
+    slide(window, "part0", width - 2, width - 2 + x(10.037) - x(9.3) - 5)
+    assert times() == (4.5, 10.037)
     slide(window, "part0", 2, 2 + x(4) - x(4.5) + 5)
-    assert times() == (4, 10)
+    assert times() == (4, 10.037)
     slide(window, "part0", 50, 50 + x(8) - x(4) + 5)
-    assert times() == (8, 14), "keeps its length"
+    assert times() == (8, pytest.approx(14.037)), "keeps its length"
     slide(window, "part0", 50, 50 + x(8) - x(4) + 5, SHIFT)
-    assert times() == pytest.approx((12 + seconds(view, 5), 18 + seconds(view, 5)), abs=0.02)
+    assert times() == pytest.approx((12 + seconds(view, 5), 18.037 + seconds(view, 5)), abs=0.02)
