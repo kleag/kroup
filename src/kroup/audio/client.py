@@ -3,6 +3,7 @@
 import multiprocessing
 
 from . import engine
+from .pulse import NO_PULSE
 
 
 class EngineClient:
@@ -23,6 +24,9 @@ class EngineClient:
         self._rate = 0
         self._speed = 1.0
         self._loop = None
+        self._pulse = NO_PULSE
+        self._metronome = (False, 1.0)
+        self._count_in = (0, False)
 
     # Status
 
@@ -31,7 +35,11 @@ class EngineClient:
 
     @property
     def position(self):
-        """Song frame being heard."""
+        """Song frame being heard, or about to be after a count-in."""
+        return max(0, self._read(engine.SOUND_START), self._heard())
+
+    def _heard(self):
+        """The same, but before the start of the sound during a count-in."""
         position = self._read(engine.POSITION)
         if self.playing:
             latency = round(self._read(engine.LATENCY) * self._speed)
@@ -39,7 +47,18 @@ class EngineClient:
             start, end = self._read(engine.LOOP_START), self._read(engine.LOOP_END)
             if position < start < end:
                 position = start + (position - start) % (end - start)
-        return max(0, position)
+        return position
+
+    @property
+    def counting(self):
+        """Whether a count-in is being heard."""
+        # A song that starts at 0 without a count-in is not counting: hence the 0
+        return self.playing and self._heard() < self._read(engine.SOUND_START)
+
+    @property
+    def stopping(self):
+        """Whether playback goes on until a beat, to pause there."""
+        return bool(self._read(engine.STOPPING))
 
     @property
     def playing(self):
@@ -89,6 +108,24 @@ class EngineClient:
         if self._alive():  # otherwise sent at the next start
             self._send("loop", loop)
 
+    def set_pulse(self, pulse):
+        """Give the beats of the song, for the count-in, the metronome and pause_on()."""
+        self._pulse = pulse
+        if self._alive():  # otherwise sent at the next start
+            self._send("beats", pulse)
+
+    def set_metronome(self, on, gain):
+        """Click on each beat or not. The gain is also that of the count-in."""
+        self._metronome = (on, gain)
+        if self._alive():  # otherwise sent at the next start
+            self._send("metronome", self._metronome)
+
+    def set_count_in(self, bars, every_turn):
+        """Count before playing, 0 bars for none, and before each turn of a loop."""
+        self._count_in = (bars, every_turn)
+        if self._alive():  # otherwise sent at the next start
+            self._send("count_in", self._count_in)
+
     def play_once(self, start, end):
         """Play a part of the song then stop, even when a loop is set."""
         self._command("once", (start, end))
@@ -98,6 +135,10 @@ class EngineClient:
 
     def pause(self):
         self._command("pause")
+
+    def pause_on(self, unit):
+        """Pause on the next "beat" or "bar". At once if asked again or if it is far."""
+        self._command("halt", unit)
 
     def stop(self):
         self._command("stop")
@@ -151,6 +192,9 @@ class EngineClient:
         remote.close()
         self._send("speed", self._speed)
         self._send("loop", self._loop)
+        self._send("beats", self._pulse)
+        self._send("metronome", self._metronome)
+        self._send("count_in", self._count_in)
         self._send_tracks(True)
 
     def _discard_process(self):
