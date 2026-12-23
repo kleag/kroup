@@ -101,6 +101,14 @@ ApplicationWindow {
         held: seekArea.pressed || selection.held || partStrip.held
     }
 
+    Snap {
+        id: snapping
+        objectName: "snap"
+        view: timeView
+        rhythm: window.rhythm
+        step: ruler.step
+    }
+
     FileDialog {
         id: fileDialog
         objectName: "fileDialog"
@@ -179,6 +187,7 @@ ApplicationWindow {
     Shortcut { sequences: [StandardKey.ZoomOut]; onActivated: timeView.zoom(1 / 1.5) }
     Shortcut { sequence: "Ctrl+0"; onActivated: timeView.fit() }
     Shortcut { sequence: "F"; autoRepeat: false; onActivated: timeView.following = !timeView.following }
+    Shortcut { sequence: "G"; enabled: window.hasSong; autoRepeat: false; onActivated: snapping.nextMode() }
     Shortcut { sequence: "P"; autoRepeat: false; onActivated: window.createPart() }
     Shortcut { sequence: "Ctrl+S"; enabled: window.hasSong; autoRepeat: false; onActivated: window.save() }
     Shortcut { sequence: "Ctrl+Shift+S"; autoRepeat: false; onActivated: window.saveAs() }
@@ -277,6 +286,22 @@ ApplicationWindow {
                 tip: qsTr("Create a part from the selection (P)")
                 onClicked: window.createPart()
             }
+            LetterButton {
+                objectName: "snapButton"
+                x: 132
+                y: ruler.height + 4
+                implicitWidth: 100
+                implicitHeight: 20
+                theme: appTheme
+                enabled: window.hasSong
+                on: snapping.mode !== "off"
+                onColor: appTheme.muted
+                text: snapping.mode === "beats" ? qsTr("Snap: beats")
+                    : snapping.mode === "time" ? qsTr("Snap: time") : qsTr("Snap: off")
+                tip: qsTr("What the edges of the selection and the parts stick to: the beats, "
+                          + "the time marks or nothing (G). Hold Shift to place them freely.")
+                onClicked: snapping.nextMode()
+            }
 
             Ruler {
                 id: ruler
@@ -361,6 +386,7 @@ ApplicationWindow {
                 theme: appTheme
                 transport: window.transport
                 view: timeView
+                snap: snapping
             }
 
             PartStrip { // above the edges of the selection, to be grabbed first
@@ -375,6 +401,7 @@ ApplicationWindow {
                 transport: window.transport
                 parts: window.session.parts
                 view: timeView
+                snap: snapping
                 onEditRequested: (row, name, color, notes) => partEditor.edit(row, name, color, notes)
             }
 

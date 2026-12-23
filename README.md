@@ -50,6 +50,10 @@ converted to the rate of the first one.
   **L** switches looping on and off: only the selection is played, or the whole
   song when nothing is selected. **Shift+Space** plays the selection once, and
   **Escape** clears it.
+- The edges of the selection, and of the parts, stick to the beats, or to the
+  bars when the beats are too close to each other to be drawn. **G**, or the
+  **Snap** button, changes to the time marks of the ruler, then to nothing. Hold
+  **Shift** while dragging to place an edge freely.
 - **P** names the selected part: it is then shown above the tracks, with its
   color and notes. Click a part to select it, ready to loop. Drag it, or its
   ends, to change it: this does not happen when moving the selection on the
@@ -106,6 +110,7 @@ opened without some of its files still remembers them.
 - `session.py`, `transport.py`, `track_model.py` and `part_model.py` connect it to the QML
   interface in `qml/`. `waveform.py` draws the tracks. `TimeView.qml` holds the
   visible part of the song: everything along the time axis is placed by it.
+  `Snap.qml` attracts what is dragged to the beats or the time marks.
 
 ## License
 
