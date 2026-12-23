@@ -5,7 +5,7 @@ from pathlib import Path
 from PySide6.QtCore import Property, QObject, QThread, QUrl, Signal, Slot
 
 from kroup.audio.loader import TrackError, load_track
-from kroup.songs import common_title, find_others, find_songs, track_name
+from kroup.songs import common_title, find_others, find_songs, join_halves, other_half, track_name
 from kroup.track_model import TrackModel
 from kroup.transport import Transport
 
@@ -27,7 +27,7 @@ class LoadThread(QThread):
                 return
             self.progress.emit(done)
             try:
-                track = load_track(path, self.rate)
+                track = load_track(path, self.rate, other_half(path))
             except TrackError as error:
                 self.errors.append(f"{path}: {error}")
             except Exception as error:  # e.g. MemoryError: keep the others
@@ -182,6 +182,7 @@ class Session(QObject):
     def _load(self, paths, adding):
         if not paths:
             return
+        paths = join_halves(paths)
         self._set_songs([])
         self._set_others(None)
         self._adding = adding and bool(self._tracks)

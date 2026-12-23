@@ -3,6 +3,9 @@
 Two patterns are known, both written by Yaas:
     Song title_bass.wav
     Song title_(bass)_BS-Roformer-SW.wav
+
+Ardour splits the stereo files it imports into two mono ones, whose names end
+with %L and %R. Such a pair is a single stem, known by its left file.
 """
 
 import re
@@ -22,6 +25,8 @@ _INSTRUMENT = f"((?:no )?(?:{'|'.join(INSTRUMENTS)}))"
 _PATTERNS = [re.compile(pattern, re.IGNORECASE | re.DOTALL) for pattern in (
     rf"(?P<title>.+)_\({_INSTRUMENT}\)_(?P<model>.+)",
     rf"(?P<title>.+)_{_INSTRUMENT}")]
+
+_HALF = re.compile(r"(.+)%([LR])", re.DOTALL)
 
 
 @dataclass(frozen=True)
@@ -43,10 +48,38 @@ class Song:
     instruments: tuple[str, ...]
 
 
+def other_half(path):
+    """The file with the other channel of a stereo pair, or None."""
+    path = Path(path)
+    match = _HALF.fullmatch(path.stem)
+    if match:
+        side = "R" if match[2] == "L" else "L"
+        other = path.with_name(f"{match[1]}%{side}{path.suffix}")
+        if other.is_file():
+            return other
+    return None
+
+
+def join_halves(paths):
+    """These paths, with only the left file of each stereo pair."""
+    joined = []
+    for path in map(Path, paths):
+        other = other_half(path)
+        if other:
+            path = path if path.stem.endswith("%L") else other
+            if path in joined:
+                continue
+        joined.append(path)
+    return joined
+
+
 def parse(path):
     """The Stem a file name describes, or None if it matches no pattern."""
     # macOS may decompose the accents.
     name = unicodedata.normalize("NFC", Path(path).stem)
+    half = _HALF.fullmatch(name)
+    if half:
+        name = half[1]
     for pattern in _PATTERNS:
         match = pattern.fullmatch(name)
         if match:
@@ -62,10 +95,12 @@ def find_songs(folder):
     them together would double the instruments.
     """
     groups = {}
-    for path in sorted(Path(folder).iterdir()):
+    files = [path for path in sorted(Path(folder).iterdir())
+             if path.suffix.lower() in AUDIO_SUFFIXES and not path.name.startswith(".")]
+    for path in join_halves(files):
         suffix = path.suffix.lower()
-        if suffix not in AUDIO_SUFFIXES or path.name.startswith("."):
-            continue
+        if _HALF.fullmatch(path.stem):
+            suffix = "%L%R" + suffix
         stem = parse(path)
         if stem:
             groups.setdefault((stem.title, stem.model + suffix), []).append(
@@ -76,7 +111,7 @@ def find_songs(folder):
 
 def find_others(path):
     """The song a stem belongs to, without that stem, or None if it is alone."""
-    path = Path(path)
+    [path] = join_halves([path])
     if parse(path) is None:
         return None
     try:
@@ -104,4 +139,5 @@ def track_name(path, title, taken=()):
     stem = parse(path)
     if stem and stem.title == title and stem.instrument not in taken:
         return stem.instrument
-    return Path(path).stem
+    name = Path(path).stem
+    return name[:-2] if other_half(path) else name

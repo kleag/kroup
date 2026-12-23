@@ -53,3 +53,18 @@ def test_errors(tmp_path):
     for name in ("bad.wav", "empty.wav", "missing.wav"):
         with pytest.raises(TrackError):
             load_track(tmp_path / name)
+
+
+def test_two_mono_files(tmp_path):
+    left, right = tmp_path / "a%L.wav", tmp_path / "a%R.wav"
+    sf.write(left, np.full(500, 0.5), 44100, subtype="FLOAT")
+    sf.write(right, np.full(400, -0.25), 44100, subtype="FLOAT")
+    track = load_track(left, right=right)
+    data = as_array(track.memory, track.frames).copy()
+    track.release()
+    assert track.source_channels == 2 and track.frames == 500
+    assert (data[:, 0] == 0.5).all()
+    assert (data[:400, 1] == -0.25).all() and (data[400:, 1] == 0).all()
+    sf.write(right, np.zeros((500, 2)), 44100)
+    with pytest.raises(TrackError):
+        load_track(left, right=right)

@@ -9,6 +9,7 @@ from PySide6.QtQml import QQmlExpression, qmlContext
 from PySide6.QtTest import QTest
 
 from kroup.app import create_window
+from kroup.audio.loader import as_array
 from kroup.session import Session
 
 
@@ -106,9 +107,9 @@ def load(action, urls, session):
 
 def test_open_play_seek(gui, make_file):
     client, session, window = gui
-    load(session.openFiles, [make_file("é [4K]_bass%L.wav", 10), make_file("drums.wav", 5)], session)
+    load(session.openFiles, [make_file("é [4K]_tabla%L.wav", 10), make_file("drums.wav", 5)], session)
     assert session.tracks.rowCount() == 2
-    assert session.tracks.data(session.tracks.index(0)) == "é [4K]_bass%L"
+    assert session.tracks.data(session.tracks.index(0)) == "é [4K]_tabla%L"
     assert session.transport.duration == 10
 
     QTest.keyClick(window, Qt.Key.Key_Space)
@@ -402,3 +403,17 @@ def test_folder_without_songs(gui, make_file, tmp_path):
     session.openFiles([QUrl.fromLocalFile(str(tmp_path))])
     assert "no song found" in session.message and not session.loading
     assert not window.findChild(QObject, "songList").property("visible")
+
+
+def test_ardour_halves_are_one_track(gui, tmp_path):
+    client, session, window = gui
+    for name in ("a_b_bass", "a_b_drums"):
+        for side, value in (("L", 0.5), ("R", -0.5)):
+            sf.write(tmp_path / f"{name}%{side}.wav", np.full(800, value), 8000)
+    load(session.openFiles, [QUrl.fromLocalFile(str(tmp_path / "a_b_bass%R.wav"))], session)
+    assert names(session) == ["bass"] and session.others == "drums"
+    session.openFiles([QUrl.fromLocalFile(str(tmp_path))])
+    load(lambda _: session.openSong(0), None, session)
+    assert names(session) == ["bass", "drums"] and window.title() == "a_b"
+    for track in client.tracks:
+        assert as_array(track.memory, track.frames)[10].tolist() == [0.5, -0.5]

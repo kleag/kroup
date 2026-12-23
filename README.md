@@ -41,6 +41,9 @@ Songs are recognized from the file names Yaas gives: `Song title_bass.wav` or
 instrument. Stems made by different models, or in different formats, are listed
 as separate songs. Other files can still be opened together.
 
+The two mono files Ardour makes of a stereo one (`…%L.wav` and `…%R.wav`) are
+played as a single stereo track.
+
 `python -m kroup.audio.play FILE...` plays files without the interface.
 
 ## Development

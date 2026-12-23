@@ -2,7 +2,7 @@ import unicodedata
 
 import pytest
 
-from kroup.songs import common_title, find_others, find_songs, parse, track_name
+from kroup.songs import common_title, find_others, find_songs, join_halves, parse, track_name
 
 
 @pytest.mark.parametrize("title", [
@@ -23,7 +23,7 @@ def test_ambiguous_names():
 
 
 @pytest.mark.parametrize("name", [
-    "bass.wav", "_bass.wav", "my_recording.wav", "Song bass.wav", "Song_bass%L.wav",
+    "bass.wav", "_bass.wav", "my_recording.wav", "Song bass.wav", "Song_tabla%L.wav", "bass%L.wav",
     "Song_(live)_2019.wav", "Song_contrabass.wav", "Song_(bass).wav"])
 def test_no_pattern(name):
     assert parse(name) is None
@@ -62,3 +62,19 @@ def test_names():
     assert track_name("A_bass.wav", "A", ["bass"]) == "A_bass"
     assert track_name("B_bass.wav", "A") == "B_bass"
     assert track_name("click.wav", "") == "click"
+
+
+def test_ardour_halves(tmp_path):
+    for name in ("A_B_bass%L", "A_B_bass%R", "A_B_drums%L", "A_B_drums%R", "A_B_bass",
+                 "C_(bass)_X%L", "C_(bass)_X%R", "x%L", "x%R", "alone%R"):
+        (tmp_path / f"{name}.wav").touch()
+    assert [(song.title, song.variant, song.instruments) for song in find_songs(tmp_path)] == [
+        ("A_B", "%L%R.wav", ("bass", "drums")),
+        ("A_B", ".wav", ("bass",)),
+        ("C", "X%L%R.wav", ("bass",))]
+    assert find_others(tmp_path / "A_B_bass%R.wav").paths == (tmp_path / "A_B_drums%L.wav",)
+    names = ("x%R.wav", "alone%R.wav", "x%L.wav", "A_B_bass.wav")
+    joined = join_halves(tmp_path / name for name in names)
+    assert [path.name for path in joined] == ["x%L.wav", "alone%R.wav", "A_B_bass.wav"]
+    assert track_name(tmp_path / "x%L.wav", "") == "x"
+    assert track_name(tmp_path / "alone%R.wav", "") == "alone%R"
