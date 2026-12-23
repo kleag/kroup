@@ -22,6 +22,7 @@ class EngineClient:
         self._gains = []
         self._rate = 0
         self._speed = 1.0
+        self._loop = None
 
     # Status
 
@@ -34,8 +35,11 @@ class EngineClient:
         position = self._read(engine.POSITION)
         if self.playing:
             latency = round(self._read(engine.LATENCY) * self._speed)
-            position = max(0, position - latency)
-        return position
+            position -= latency
+            start, end = self._read(engine.LOOP_START), self._read(engine.LOOP_END)
+            if position < start < end:
+                position = start + (position - start) % (end - start)
+        return max(0, position)
 
     @property
     def playing(self):
@@ -75,6 +79,19 @@ class EngineClient:
         self._speed = speed
         if self._alive():  # otherwise sent at the next start
             self._send("speed", speed)
+
+    def set_loop(self, loop):
+        """Repeat a part of the song, (start, end) in frames, or None.
+
+        Only this part is played: playback moves to its start from elsewhere.
+        """
+        self._loop = loop
+        if self._alive():  # otherwise sent at the next start
+            self._send("loop", loop)
+
+    def play_once(self, start, end):
+        """Play a part of the song then stop, even when a loop is set."""
+        self._command("once", (start, end))
 
     def play(self):
         self._command("play")
@@ -133,6 +150,7 @@ class EngineClient:
         self._process.start()
         remote.close()
         self._send("speed", self._speed)
+        self._send("loop", self._loop)
         self._send_tracks(True)
 
     def _discard_process(self):

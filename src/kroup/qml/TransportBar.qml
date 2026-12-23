@@ -10,6 +10,7 @@ Rectangle {
     readonly property bool hasSong: transport.duration > 0
 
     signal stopRequested()
+    signal onceRequested()
     signal openRequested()
     signal folderRequested()
     signal addRequested()
@@ -37,6 +38,34 @@ Rectangle {
             symbol: "stop"
             tip: qsTr("Stop and go back to the start (Home)")
             onClicked: bar.stopRequested()
+        }
+        FlatButton {
+            objectName: "loopButton"
+            Layout.leftMargin: 8
+            theme: bar.theme
+            enabled: bar.hasSong
+            symbol: "loop"
+            on: bar.transport.looping
+            tip: bar.transport.hasSelection
+                 ? qsTr("Loop the selection (L)")
+                 : qsTr("Loop the song (L). Drag on the ruler to select a part.")
+            onClicked: bar.transport.toggleLooping()
+        }
+        FlatButton {
+            objectName: "onceButton"
+            theme: bar.theme
+            enabled: bar.transport.hasSelection
+            symbol: "once"
+            tip: qsTr("Play the selection once (Shift+Space)")
+            onClicked: bar.onceRequested()
+        }
+        FlatButton {
+            objectName: "clearButton"
+            theme: bar.theme
+            enabled: bar.transport.hasSelection
+            symbol: "clear"
+            tip: qsTr("Clear the selection (Escape)")
+            onClicked: bar.transport.clearSelection()
         }
         Text {
             Layout.leftMargin: 16
@@ -75,6 +104,7 @@ Rectangle {
             font.features: { "tnum": 1 }
         }
         Text {
+            objectName: "status"
             Layout.fillWidth: true
             Layout.leftMargin: 16
             elide: Text.ElideRight

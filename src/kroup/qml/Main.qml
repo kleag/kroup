@@ -10,9 +10,9 @@ ApplicationWindow {
     readonly property var transport: session.transport
     readonly property bool hasSong: transport.duration > 0
 
-    width: 1100
+    width: 1240
     height: 560
-    minimumWidth: 1060
+    minimumWidth: 1240
     minimumHeight: 320
     visible: true
     title: session.title || "Kroup"
@@ -41,6 +41,13 @@ ApplicationWindow {
         timeView.reveal(0)
     }
 
+    function playSelection() {
+        if (!transport.hasSelection)
+            return
+        transport.playSelection()
+        timeView.reveal(transport.selectionStart)
+    }
+
     Theme { id: appTheme }
 
     TimeView {
@@ -50,7 +57,7 @@ ApplicationWindow {
         position: window.transport.position
         playing: window.transport.playing
         width: seekArea.width
-        held: seekArea.pressed
+        held: seekArea.pressed || selection.held
     }
 
     FileDialog {
@@ -77,6 +84,9 @@ ApplicationWindow {
     }
 
     Shortcut { sequence: "Space"; enabled: window.hasSong; autoRepeat: false; onActivated: window.transport.toggle() }
+    Shortcut { sequence: "Shift+Space"; autoRepeat: false; onActivated: window.playSelection() }
+    Shortcut { sequence: "L"; enabled: window.hasSong; autoRepeat: false; onActivated: window.transport.toggleLooping() }
+    Shortcut { sequence: "Escape"; onActivated: window.transport.clearSelection() }
     Shortcut { sequence: "Home"; onActivated: window.stop() }
     Shortcut { sequence: "Left"; onActivated: window.seekBy(-5) }
     Shortcut { sequence: "Right"; onActivated: window.seekBy(5) }
@@ -103,6 +113,7 @@ ApplicationWindow {
             theme: appTheme
             session: window.session
             onStopRequested: window.stop()
+            onOnceRequested: window.playSelection()
             onOpenRequested: window.chooseFiles(false)
             onFolderRequested: window.chooseFolder()
             onAddRequested: window.chooseFiles(true)
@@ -204,6 +215,17 @@ ApplicationWindow {
                     else
                         wheel.accepted = false // scrolls the lanes
                 }
+            }
+
+            Selection {
+                id: selection
+                x: appTheme.headerWidth
+                width: parent.width - x
+                height: scrollBar.y
+                rulerHeight: ruler.height
+                theme: appTheme
+                transport: window.transport
+                view: timeView
             }
 
             Rectangle {

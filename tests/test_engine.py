@@ -118,20 +118,66 @@ def test_heard_position_accounts_for_speed():
     assert client.position == 9000
 
 
-def test_speed_is_sent_to_a_new_engine(make_track, monkeypatch):
+def test_heard_position_wraps_with_the_loop(make_engine, make_track):
+    ours, engine = make_engine(FakeStream)
+    client = EngineClient()
+    client._status = engine.status
+    engine.handle("tracks", 1, describe(make_track(frames=50000)), [1.0], 44100, True)
+    engine.handle("loop", (10000, 20000))
+    engine.handle("play")
+    assert engine.status[LATENCY] == 4410
+    engine.stream.pull(1000)
+    assert client.position == 11000 - 4410, "not at the end: it has not looped yet"
+    engine.stream.pull(10000)
+    assert engine.status[POSITION] == 11000 and client.position == 20000 - 3410
+    engine.stream.pull(5000)
+    assert client.position == 16000 - 4410
+    engine.handle("loop", (15000, 17000))  # shorter than the latency
+    engine.stream.pull(2000)
+    assert engine.status[POSITION] == 16000 and 15000 <= client.position < 17000
+    engine.handle("loop", None)
+    engine.stream.pull(100)
+    assert client.position == 16100 - 4410
+
+
+def test_play_once_opens_the_output(make_engine, make_track):
+    ours, engine = make_engine(FakeStream)
+    engine.handle("tracks", 1, describe(make_track(frames=50000)), [1.0], 44100, True)
+    engine.stream.active = False
+    engine.handle("once", (1000, 2000))
+    assert engine.stream.active
+    engine.stream.pull(1500)
+    assert engine.status[POSITION] == 2000 and not engine.status[PLAYING]
+
+
+def test_tracks_replaced_while_looping_slowly_are_freed(make_engine, make_track):
+    ours, engine = make_engine(FakeStream)
+    engine.handle("tracks", 1, describe(make_track(frames=50000)), [1.0], 44100, True)
+    engine.handle("speed", 0.5)
+    engine.handle("loop", (1000, 3000))
+    engine.handle("play")
+    engine.stream.pull(9000)
+    engine.handle("tracks", 2, describe(make_track(frames=50000)), [1.0], 44100, False)
+    engine.stream.pull(1000)
+    engine.check()
+    assert engine.status[PLAYING] and not engine.retired
+
+
+def test_speed_and_loop_are_sent_to_a_new_engine(make_track, monkeypatch):
     client = EngineClient()
     client.set_speed(0.5)
+    client.set_loop((1000, 4000))
     sent = []
     send = client._send
     monkeypatch.setattr(client, "_send", lambda *message: (sent.append(message), send(*message)))
     try:
         client.set_tracks([make_track()], 44100)
-        assert ("speed", 0.5) in sent
+        assert ("speed", 0.5) in sent and ("loop", (1000, 4000)) in sent
         client._process.kill()
         client._process.join()
         sent.clear()
         client.play()
-        assert ("speed", 0.5) in sent
+        assert ("speed", 0.5) in sent and ("loop", (1000, 4000)) in sent
     finally:
         client.close()
 
