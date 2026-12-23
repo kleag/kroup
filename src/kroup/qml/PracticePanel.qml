@@ -61,139 +61,161 @@ Popup {
         }
     }
 
-    contentItem: GridLayout {
-        columns: 4
-        columnSpacing: 8
-        rowSpacing: 8
-
-        Text {
-            Layout.columnSpan: 4
-            visible: !panel.ready
-            text: panel.rhythm.busy ? qsTr("Finding the beats…")
-                                    : qsTr("No beat was found. Tap the tempo (T) while playing.")
-            color: panel.theme.text
-            font.pixelSize: 14
+    // A click anywhere else gives the keyboard back. This only watches: whatever
+    // is below gets the click. The panel and the window get theirs separately.
+    component Watcher: MouseArea {
+        anchors.fill: parent
+        z: 1
+        visible: tempoField.activeFocus
+        onPressed: mouse => {
+            mouse.accepted = false
+            if (!tempoField.contains(mapToItem(tempoField, mouse.x, mouse.y)))
+                tempoField.focus = false
         }
+    }
+    contentItem: Item {
+        implicitWidth: grid.implicitWidth
+        implicitHeight: grid.implicitHeight
 
-        Label { text: qsTr("Tempo (BPM)") }
-        Action {
-            objectName: "slowerButton"
-            text: "−"
-            tip: qsTr("Slower by 1 BPM")
-            autoRepeat: true
-            onClicked: panel.practice.setTempo(Math.round(panel.rhythm.tempo) - 1)
-        }
-        TextField {
-            id: tempoField
-            objectName: "tempoField"
+        Watcher {}
+        Watcher { parent: panel.parent.Window.contentItem }
 
-            readonly property string shown: panel.rhythm.tempo ? Math.round(panel.rhythm.tempo) : "–"
+        GridLayout {
+            id: grid
+            anchors.fill: parent
+            columns: 4
+            columnSpacing: 8
+            rowSpacing: 8
 
-            Layout.fillWidth: true
-            Layout.preferredWidth: 84
-            implicitHeight: 30
-            padding: 0
-            enabled: panel.ready
-            opacity: enabled ? 1 : 0.4
-            focusPolicy: Qt.ClickFocus
-            horizontalAlignment: TextInput.AlignHCenter
-            verticalAlignment: TextInput.AlignVCenter
-            validator: IntValidator { bottom: 1; top: 999 }
-            color: panel.theme.text
-            selectionColor: panel.theme.accent
-            font.pixelSize: 14
-            Accessible.name: qsTr("Tempo")
-            background: Rectangle {
-                radius: 4
-                color: panel.theme.window
-                border.color: tempoField.activeFocus ? panel.theme.accent : panel.theme.line
+            Text {
+                Layout.columnSpan: 4
+                visible: !panel.ready
+                text: panel.rhythm.busy ? qsTr("Finding the beats…")
+                                        : qsTr("No beat was found. Tap the tempo (T) while playing.")
+                color: panel.theme.text
+                font.pixelSize: 14
             }
-            // It follows the playhead, except while typing.
-            Binding on text {
-                when: !tempoField.activeFocus
-                value: tempoField.shown
-                restoreMode: Binding.RestoreNone
-            }
-            onActiveFocusChanged: if (activeFocus) Qt.callLater(selectAll) // after the click that moves the cursor
-            onAccepted: {
-                panel.practice.setTempo(parseInt(text))
-                focus = false
-            }
-            Keys.onEscapePressed: focus = false
-        }
-        Action {
-            objectName: "fasterButton"
-            text: "+"
-            tip: qsTr("Faster by 1 BPM")
-            autoRepeat: true
-            onClicked: panel.practice.setTempo(Math.round(panel.rhythm.tempo) + 1)
-        }
 
-        Label { text: qsTr("Metronome") }
-        Action {
-            objectName: "metronomeButton"
-            text: panel.practice.metronome ? qsTr("On") : qsTr("Off")
-            tip: qsTr("Click on each beat (K)")
-            on: panel.practice.metronome
-            onClicked: panel.practice.toggleMetronome()
-        }
-        VolumeSlider {
-            objectName: "clickSlider"
-            Layout.columnSpan: 2
-            Layout.fillWidth: true
-            theme: panel.theme
-            gain: panel.practice.clickGain
-            onGainRequested: gain => panel.practice.setClickGain(gain)
-            Accessible.name: qsTr("Volume of the metronome and the count-in")
-        }
-
-        Label { text: qsTr("Count-in") }
-        Repeater {
-            model: [qsTr("None"), qsTr("1 bar"), qsTr("2 bars")]
+            Label { text: qsTr("Tempo (BPM)") }
             Action {
-                required property int index
-                required property string modelData
-                objectName: "countIn" + index
-                text: modelData
-                on: panel.practice.countIn === index
-                onClicked: panel.practice.setCountIn(index)
+                objectName: "slowerButton"
+                text: "−"
+                tip: qsTr("Slower by 1 BPM")
+                autoRepeat: true
+                onClicked: panel.practice.setTempo(Math.round(panel.rhythm.tempo) - 1)
             }
-        }
-        Item {}
-        Action {
-            objectName: "countTurnsButton"
-            Layout.columnSpan: 3
-            enabled: panel.ready && panel.practice.countIn > 0
-            text: qsTr("Before each turn of a loop")
-            on: panel.practice.countTurns
-            onClicked: panel.practice.toggleCountTurns()
-        }
+            TextField {
+                id: tempoField
+                objectName: "tempoField"
 
-        Label { text: qsTr("Pause") }
-        Repeater {
-            model: [{ unit: "", name: qsTr("At once") }, { unit: "beat", name: qsTr("On a beat") },
-                    { unit: "bar", name: qsTr("On a bar") }]
+                readonly property string shown: panel.rhythm.tempo ? Math.round(panel.rhythm.tempo) : "–"
+
+                Layout.fillWidth: true
+                Layout.preferredWidth: 84
+                implicitHeight: 30
+                padding: 0
+                enabled: panel.ready
+                opacity: enabled ? 1 : 0.4
+                focusPolicy: Qt.ClickFocus
+                horizontalAlignment: TextInput.AlignHCenter
+                verticalAlignment: TextInput.AlignVCenter
+                validator: IntValidator { bottom: 1; top: 999 }
+                color: panel.theme.text
+                selectionColor: panel.theme.accent
+                font.pixelSize: 14
+                Accessible.name: qsTr("Tempo")
+                background: Rectangle {
+                    radius: 4
+                    color: panel.theme.window
+                    border.color: tempoField.activeFocus ? panel.theme.accent : panel.theme.line
+                }
+                // It follows the playhead, except while typing.
+                Binding on text {
+                    when: !tempoField.activeFocus
+                    value: tempoField.shown
+                    restoreMode: Binding.RestoreNone
+                }
+                onActiveFocusChanged: if (activeFocus) Qt.callLater(selectAll) // after the click that moves the cursor
+                onAccepted: {
+                    panel.practice.setTempo(parseInt(text))
+                    focus = false
+                }
+                Keys.onEscapePressed: focus = false
+            }
             Action {
-                required property var modelData
-                objectName: "stopOn" + modelData.unit
-                text: modelData.name
-                tip: modelData.unit ? qsTr("Go on until then when pausing. Pause again to stop at once.") : text
-                on: panel.transport.stopOn === modelData.unit
-                onClicked: panel.transport.setStopOn(modelData.unit)
+                objectName: "fasterButton"
+                text: "+"
+                tip: qsTr("Faster by 1 BPM")
+                autoRepeat: true
+                onClicked: panel.practice.setTempo(Math.round(panel.rhythm.tempo) + 1)
             }
-        }
 
-        Label { text: qsTr("Selection") }
-        Action {
-            objectName: "selectBarsButton"
-            Layout.columnSpan: 3
-            text: qsTr("Whole bars (B)")
-            tip: qsTr("Select the bar at the playhead, or move the edges of the selection to the nearest bars")
-            onClicked: panel.practice.selectBars()
+            Label { text: qsTr("Metronome") }
+            Action {
+                objectName: "metronomeButton"
+                text: panel.practice.metronome ? qsTr("On") : qsTr("Off")
+                tip: qsTr("Click on each beat (K)")
+                on: panel.practice.metronome
+                onClicked: panel.practice.toggleMetronome()
+            }
+            VolumeSlider {
+                objectName: "clickSlider"
+                Layout.columnSpan: 2
+                Layout.fillWidth: true
+                theme: panel.theme
+                gain: panel.practice.clickGain
+                onGainRequested: gain => panel.practice.setClickGain(gain)
+                Accessible.name: qsTr("Volume of the metronome and the count-in")
+            }
+
+            Label { text: qsTr("Count-in") }
+            Repeater {
+                model: [qsTr("None"), qsTr("1 bar"), qsTr("2 bars")]
+                Action {
+                    required property int index
+                    required property string modelData
+                    objectName: "countIn" + index
+                    text: modelData
+                    on: panel.practice.countIn === index
+                    onClicked: panel.practice.setCountIn(index)
+                }
+            }
+            Item {}
+            Action {
+                objectName: "countTurnsButton"
+                Layout.columnSpan: 3
+                enabled: panel.ready && panel.practice.countIn > 0
+                text: qsTr("Before each turn of a loop")
+                on: panel.practice.countTurns
+                onClicked: panel.practice.toggleCountTurns()
+            }
+
+            Label { text: qsTr("Pause") }
+            Repeater {
+                model: [{ unit: "", name: qsTr("At once") }, { unit: "beat", name: qsTr("On a beat") },
+                        { unit: "bar", name: qsTr("On a bar") }]
+                Action {
+                    required property var modelData
+                    objectName: "stopOn" + modelData.unit
+                    text: modelData.name
+                    tip: modelData.unit ? qsTr("Go on until then when pausing. Pause again to stop at once.") : text
+                    on: panel.transport.stopOn === modelData.unit
+                    onClicked: panel.transport.setStopOn(modelData.unit)
+                }
+            }
+
+            Label { text: qsTr("Selection") }
+            Action {
+                objectName: "selectBarsButton"
+                Layout.columnSpan: 3
+                text: qsTr("Whole bars (B)")
+                tip: qsTr("Select the bar at the playhead, or move the edges of the selection to the nearest bars")
+                onClicked: panel.practice.selectBars()
+            }
+            Item {}
+            Resize { unit: "beat"; name: qsTr("1 beat"); keys: "Ctrl+Shift" }
+            Item {}
+            Resize { unit: "bar"; name: qsTr("1 bar"); keys: "Alt+Shift" }
         }
-        Item {}
-        Resize { unit: "beat"; name: qsTr("1 beat"); keys: "Ctrl+Shift" }
-        Item {}
-        Resize { unit: "bar"; name: qsTr("1 bar"); keys: "Alt+Shift" }
     }
 }

@@ -274,3 +274,17 @@ def test_stopping_is_shown(make_engine, make_track):
     assert client.stopping and client.playing
     engine.stream.pull(4000)
     assert not client.stopping and not client.playing and client.position == 5000
+
+
+@pytest.mark.parametrize("bars", [0, 1])
+def test_counting_at_the_start_of_the_song(bars, make_engine, make_track):
+    ours, engine = make_engine(FakeStream)
+    client = EngineClient()
+    client._status = engine.status
+    engine.handle("tracks", 1, describe(make_track(frames=100000)), [1.0], 44100, True)
+    engine.handle("beats", pulse())
+    engine.handle("count_in", (bars, False))
+    engine.handle("play")
+    engine.stream.pull(512)
+    assert client.playing and client.position == 0
+    assert client.counting == (bars > 0)

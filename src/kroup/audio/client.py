@@ -52,7 +52,6 @@ class EngineClient:
     @property
     def counting(self):
         """Whether a count-in is being heard."""
-        # A song that starts at 0 without a count-in is not counting: hence the 0
         return self.playing and self._heard() < self._read(engine.SOUND_START)
 
     @property

@@ -210,3 +210,17 @@ def test_count_in_is_shown(song):
     client, session, window = song
     client.playing = client.counting = True
     wait_for(lambda: window.findChild(QObject, "status").property("text") == "Count-in")
+
+
+@pytest.mark.parametrize("elsewhere", ["seekArea", "rulerArea", "fasterButton", "speedSlider"])
+def test_the_tempo_field_gives_the_keyboard_back(song, elsewhere):
+    client, session, window = song
+    session.transport.setSpeed(0.5)
+    click(window, "practiceButton")
+    QTest.qWait(300)
+    field = click(window, "tempoField")
+    assert field.property("activeFocus")
+    click(window, elsewhere, 0.1 if elsewhere != "fasterButton" else 0.5)
+    press(window, Qt.Key.Key_Space)
+    assert client.playing
+    assert field.property("text") == str(round(session.rhythm.tempo))
