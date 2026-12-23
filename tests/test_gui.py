@@ -203,6 +203,12 @@ def test_volume_steps_reach_silence_and_come_back(gui, make_file):
     for _ in range(60):
         session.tracks.stepGain(0, 1)
     assert client.gains == [2]
+    session.tracks.setGain(0, 0.001)  # the slider goes lower than the steps
+    session.tracks.stepGain(0, 1)
+    assert client.gains == [pytest.approx(0.01)]
+    session.tracks.setGain(0, 0.001)
+    session.tracks.stepGain(0, -1)
+    assert client.gains == [0]
     session.tracks.stepGain(5, 1)
     session.tracks.toggleMuted(-1)
 

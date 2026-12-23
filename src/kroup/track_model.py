@@ -76,7 +76,9 @@ class TrackModel(QAbstractListModel):
         if gain > 0:
             level = round(20 * math.log10(gain) + decibels, 1)
         else:
-            level = LOWEST_STEP_DB if decibels > 0 else -math.inf
+            level = -math.inf
+        if decibels > 0:
+            level = max(level, LOWEST_STEP_DB)
         self.setGain(row, 10 ** (level / 20) if level >= LOWEST_STEP_DB else 0.0)
 
     def rowCount(self, parent=QModelIndex()):
