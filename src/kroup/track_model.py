@@ -1,11 +1,14 @@
 """The tracks of the song and their controls, as shown by the interface."""
 
 import math
+import os
 from dataclasses import dataclass
+from pathlib import Path
 
 from PySide6.QtCore import QAbstractListModel, QByteArray, QModelIndex, Qt, Signal, Slot
 
 from kroup.audio.loader import Track
+from kroup.project import TrackEntry
 
 ROLES = ("name", "path", "duration", "details", "muted", "soloed", "gain", "audible",
          "peaks")
@@ -31,8 +34,11 @@ class TrackModel(QAbstractListModel):
         super().__init__(parent)
         self._strips = []
 
-    def set_tracks(self, tracks):
-        """Show these tracks. Those already there keep their controls."""
+    def set_tracks(self, tracks, entries=None):
+        """Show these tracks. Those already there keep their controls.
+
+        New tracks may come with their controls, as the entries of a project.
+        """
         current = [strip.track for strip in self._strips]
         kept = len(current)
         if kept and current == tracks[:kept]:
@@ -42,8 +48,18 @@ class TrackModel(QAbstractListModel):
                 self.endInsertRows()
         else:
             self.beginResetModel()
-            self._strips = [Strip(track) for track in tracks]
+            if entries is None:
+                self._strips = [Strip(track) for track in tracks]
+            else:
+                self._strips = [
+                    Strip(track, entry.muted, entry.soloed, min(max(entry.gain, 0.0), MAX_GAIN))
+                    for track, entry in zip(tracks, entries)]
             self.endResetModel()
+
+    def entries(self):
+        """The tracks and their controls, to save them."""
+        return [TrackEntry(Path(os.path.abspath(strip.track.path)),
+                           strip.muted, strip.soloed, strip.gain) for strip in self._strips]
 
     def gains(self):
         """The gain to play each track with, given mute and solo."""
