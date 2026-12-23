@@ -2,7 +2,8 @@ import QtQuick
 import QtQuick.Controls.Basic
 
 // The named parts of the song. Click one to select it, drag it to move it,
-// drag its ends to change them, double-click it to edit it.
+// drag its ends to change them, double-click it to edit it. What is dragged
+// sticks to useful places.
 Item {
     id: strip
 
@@ -10,6 +11,7 @@ Item {
     required property var transport
     required property var parts
     required property TimeView view
+    required property Snap snap
     readonly property real shortest: 0.1 // seconds
     property bool held: false // true while the user drags a part
     signal editRequested(int row, string name, string color, string notes)
@@ -75,17 +77,18 @@ Item {
             // The part moves under the mouse: measure from what does not.
             function stripX(mouse) { return mapToItem(strip, mouse.x, 0).x }
 
-            function dragTo(x) {
+            function dragTo(x, modifiers) {
                 const moved = strip.view.secondsAt(x) - pressedSeconds
                 const duration = strip.transport.duration
+                const to = strip.snap.at((grabbed > 0 ? end : start) + moved, modifiers)
                 newStart = start
                 newEnd = end
                 if (grabbed < 0) {
-                    newStart = Math.max(0, Math.min(start + moved, end - strip.shortest))
+                    newStart = Math.max(0, Math.min(to, end - strip.shortest))
                 } else if (grabbed > 0) {
-                    newEnd = Math.max(start + strip.shortest, Math.min(end + moved, Math.max(duration, end)))
+                    newEnd = Math.max(start + strip.shortest, Math.min(to, Math.max(duration, end)))
                 } else {
-                    newStart = Math.max(0, Math.min(start + moved, Math.max(duration - (end - start), start)))
+                    newStart = Math.max(0, Math.min(to, Math.max(duration - (end - start), start)))
                     newEnd = newStart + (end - start)
                 }
                 dragging = true
@@ -109,7 +112,7 @@ Item {
             onPositionChanged: mouse => {
                 if (pressedButtons & Qt.LeftButton
                         && (dragging || Math.abs(stripX(mouse) - pressedAt) >= Application.styleHints.startDragDistance))
-                    dragTo(stripX(mouse))
+                    dragTo(stripX(mouse), mouse.modifiers)
             }
             onReleased: mouse => {
                 strip.held = false
