@@ -82,7 +82,7 @@ class Engine:
             self.mixer.post("stop")
         self.mixer.post_tracks(
             [as_array(memory, frames)
-             for memory, (_, frames) in zip(memories, tracks)], gains)
+             for memory, (_, frames) in zip(memories, tracks)], gains, rate)
         self.retired += self.memories
         self.memories = memories
         self.connection.send(("tracks", generation))

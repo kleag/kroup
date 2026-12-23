@@ -4,8 +4,9 @@ Play along with the separate tracks (stems) of a song, for example the ones
 made by [Yaas](https://github.com/kleag/yaas).
 
 Kroup opens several audio files and plays them together, in sync.
-Each track can be muted, soloed and turned up or down. Looping a part, slowing
-down and annotating will come later.
+Each track can be muted, soloed and turned up or down, and the song can be
+slowed down or sped up without changing its pitch. Looping a part and annotating will come
+later.
 
 ## Install and run
 
@@ -26,6 +27,8 @@ converted to the rate of the first one.
 - **Add tracks…** adds files to the open song.
 - **Space** plays and pauses, **Home** stops and goes back to the start,
   **Left** and **Right** move by 5 seconds. Click or drag on the timeline to seek.
+- The slider next to the time changes the speed, from 25% to 125%, at the same
+  pitch.
 - **M** and **S** mute and solo the selected track, **Ctrl+Up** and **Ctrl+Down**
   change its volume by 1 dB. **Up** and **Down**, or a click, select a track.
   Several tracks can be soloed; a muted track stays silent even when soloed.
@@ -40,7 +43,7 @@ converted to the rate of the first one.
 ```
 
 - `kroup/audio/` does not depend on Qt. `mixer.py` sums the tracks from a single
-  position, counted in frames of the song. `engine.py` runs it in a separate
+  position, counted in frames of the song. `stretcher.py` changes the speed of the mix. `engine.py` runs it in a separate
   process, because a busy interface would otherwise make the sound drop out.
   `client.py` controls that process; `loader.py` decodes files into shared memory.
 - `session.py`, `transport.py` and `track_model.py` connect it to the QML

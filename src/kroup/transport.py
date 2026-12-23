@@ -5,12 +5,14 @@ import time
 from PySide6.QtCore import Property, QObject, QTimer, Signal, Slot
 
 REFRESH_MS = 33
+MIN_SPEED, MAX_SPEED = 0.25, 1.25
 LIMITED_SECONDS = 1.0  # how long the "too loud" light stays on
 
 
 class Transport(QObject):
     changed = Signal()
     songChanged = Signal()
+    speedChanged = Signal()
     error = Signal(str)
 
     def __init__(self, client, parent=None):
@@ -18,6 +20,7 @@ class Transport(QObject):
         self._client = client
         self._rate = 1
         self._frames = 0
+        self._speed = 1.0
         self._limited_count = 0
         self._limited_at = None
         self._state = (0.0, False, False, 0)
@@ -63,6 +66,27 @@ class Transport(QObject):
     @Property(float, notify=songChanged)
     def duration(self):
         return self._frames / self._rate
+
+    @Property(float, constant=True)
+    def minimumSpeed(self):
+        return MIN_SPEED
+
+    @Property(float, constant=True)
+    def maximumSpeed(self):
+        return MAX_SPEED
+
+    @Property(float, notify=speedChanged)
+    def speed(self):
+        return self._speed
+
+    @Slot(float)
+    def setSpeed(self, speed):
+        """Change the speed, to a whole percentage. The pitch does not change."""
+        speed = min(max(round(speed, 2), MIN_SPEED), MAX_SPEED)
+        if speed != self._speed:
+            self._speed = speed
+            self._client.set_speed(speed)
+            self.speedChanged.emit()
 
     @Slot()
     def toggle(self):
