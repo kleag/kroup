@@ -25,7 +25,28 @@ ApplicationWindow {
         fileDialog.open()
     }
 
+    function seekBy(seconds) {
+        const target = Math.max(0, Math.min(transport.position + seconds, transport.duration))
+        transport.seek(target)
+        timeView.reveal(target)
+    }
+
+    function stop() {
+        transport.stop()
+        timeView.reveal(0)
+    }
+
     Theme { id: appTheme }
+
+    TimeView {
+        id: timeView
+        objectName: "timeView"
+        duration: window.transport.duration
+        position: window.transport.position
+        playing: window.transport.playing
+        width: seekArea.width
+        held: seekArea.pressed
+    }
 
     FileDialog {
         id: fileDialog
@@ -40,15 +61,19 @@ ApplicationWindow {
     }
 
     Shortcut { sequence: "Space"; enabled: window.hasSong; autoRepeat: false; onActivated: window.transport.toggle() }
-    Shortcut { sequence: "Home"; onActivated: window.transport.stop() }
-    Shortcut { sequence: "Left"; onActivated: window.transport.seek(window.transport.position - 5) }
-    Shortcut { sequence: "Right"; onActivated: window.transport.seek(window.transport.position + 5) }
+    Shortcut { sequence: "Home"; onActivated: window.stop() }
+    Shortcut { sequence: "Left"; onActivated: window.seekBy(-5) }
+    Shortcut { sequence: "Right"; onActivated: window.seekBy(5) }
     Shortcut { sequence: "Up"; onActivated: lanes.decrementCurrentIndex() }
     Shortcut { sequence: "Down"; onActivated: lanes.incrementCurrentIndex() }
     Shortcut { sequence: "M"; autoRepeat: false; onActivated: window.session.tracks.toggleMuted(lanes.currentIndex) }
     Shortcut { sequence: "S"; autoRepeat: false; onActivated: window.session.tracks.toggleSoloed(lanes.currentIndex) }
     Shortcut { sequence: "Ctrl+Up"; onActivated: window.session.tracks.stepGain(lanes.currentIndex, 1) }
     Shortcut { sequence: "Ctrl+Down"; onActivated: window.session.tracks.stepGain(lanes.currentIndex, -1) }
+    Shortcut { sequences: [StandardKey.ZoomIn]; onActivated: timeView.zoom(1.5) }
+    Shortcut { sequences: [StandardKey.ZoomOut]; onActivated: timeView.zoom(1 / 1.5) }
+    Shortcut { sequence: "Ctrl+0"; onActivated: timeView.fit() }
+    Shortcut { sequence: "F"; autoRepeat: false; onActivated: timeView.following = !timeView.following }
     Shortcut { sequences: [StandardKey.Open]; onActivated: window.chooseFiles(false) }
     Shortcut { sequences: [StandardKey.Quit]; onActivated: window.close() }
 
@@ -60,6 +85,7 @@ ApplicationWindow {
             Layout.fillWidth: true
             theme: appTheme
             session: window.session
+            onStopRequested: window.stop()
             onOpenRequested: window.chooseFiles(false)
             onAddRequested: window.chooseFiles(true)
         }
@@ -69,12 +95,45 @@ ApplicationWindow {
             Layout.fillWidth: true
             Layout.fillHeight: true
 
+            Row {
+                x: 16
+                height: ruler.height
+                spacing: 6
+
+                LetterButton {
+                    objectName: "fitButton"
+                    anchors.verticalCenter: parent.verticalCenter
+                    implicitWidth: 44
+                    implicitHeight: 20
+                    theme: appTheme
+                    enabled: window.hasSong
+                    text: qsTr("Fit")
+                    tip: qsTr("Show the whole song (Ctrl+0)")
+                    on: timeView.fitted
+                    onColor: appTheme.muted
+                    onClicked: timeView.fit()
+                }
+                LetterButton {
+                    objectName: "followButton"
+                    anchors.verticalCenter: parent.verticalCenter
+                    implicitWidth: 60
+                    implicitHeight: 20
+                    theme: appTheme
+                    enabled: window.hasSong
+                    text: qsTr("Follow")
+                    tip: qsTr("Follow the playhead (F)")
+                    on: timeView.following
+                    onColor: appTheme.accent
+                    onClicked: timeView.following = !timeView.following
+                }
+            }
+
             Ruler {
                 id: ruler
                 x: appTheme.headerWidth
                 width: parent.width - x
                 theme: appTheme
-                duration: window.transport.duration
+                view: timeView
             }
 
             ListView {
@@ -82,21 +141,24 @@ ApplicationWindow {
                 objectName: "lanes"
                 highlightMoveDuration: 100
                 anchors.top: ruler.bottom
-                anchors.bottom: parent.bottom
+                anchors.bottom: scrollBar.top
                 width: parent.width
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
                 interactive: contentHeight > height
                 model: window.session.tracks
-                Connections { // a new song: select its first track
+                Connections { // a new song: show it whole, select its first track
                     target: window.session.tracks
-                    function onModelReset() { Qt.callLater(() => { lanes.currentIndex = 0 }) }
+                    function onModelReset() {
+                        timeView.fit()
+                        Qt.callLater(() => { lanes.currentIndex = 0 })
+                    }
                 }
                 delegate: TrackLane {
                     width: ListView.view.width
                     theme: appTheme
                     tracks: window.session.tracks
-                    songDuration: window.transport.duration
+                    view: timeView
                     selected: ListView.isCurrentItem
                     onSelectRequested: ListView.view.currentIndex = index
                 }
@@ -104,24 +166,56 @@ ApplicationWindow {
             }
 
             MouseArea {
+                id: seekArea
                 objectName: "seekArea"
                 x: appTheme.headerWidth
                 width: parent.width - x
                 height: ruler.height + Math.min(lanes.contentHeight, lanes.height)
                 enabled: window.hasSong
                 preventStealing: true
-                function seekTo(x) { window.transport.seek(x / width * window.transport.duration) }
+                function seekTo(x) { window.transport.seek(timeView.secondsAt(x)) }
                 onPressed: mouse => seekTo(mouse.x)
                 onPositionChanged: mouse => seekTo(mouse.x)
+                onWheel: wheel => {
+                    const delta = wheel.angleDelta
+                    const sideways = Math.abs(delta.x) > Math.abs(delta.y)
+                    if (wheel.modifiers & Qt.ControlModifier)
+                        timeView.zoomAt(wheel.x, Math.pow(1.25, delta.y / 120))
+                    else if (sideways || wheel.modifiers & Qt.ShiftModifier)
+                        timeView.scrollTo(timeView.start - (sideways ? delta.x : delta.y) / 120 * timeView.span / 10)
+                    else
+                        wheel.accepted = false // scrolls the lanes
+                }
             }
 
             Rectangle {
-                visible: window.hasSong
-                x: appTheme.headerWidth + (parent.width - appTheme.headerWidth - width)
-                   * window.transport.position / Math.max(window.transport.duration, 0.001)
+                objectName: "playhead"
+                visible: window.hasSong && timeView.contains(window.transport.position)
+                x: seekArea.x + Math.min(timeView.xAt(window.transport.position), seekArea.width - width)
                 width: 2
-                height: parent.height
+                height: scrollBar.y
                 color: appTheme.accent
+            }
+
+            ScrollBar {
+                id: scrollBar
+                objectName: "scrollBar"
+                x: appTheme.headerWidth
+                anchors.bottom: parent.bottom
+                width: parent.width - x
+                height: 12
+                orientation: Qt.Horizontal
+                policy: ScrollBar.AlwaysOn
+                visible: !timeView.fitted
+                focusPolicy: Qt.NoFocus
+                minimumSize: 0.03
+                size: timeView.duration > 0 ? timeView.span / timeView.duration : 1
+                onPositionChanged: if (pressed) timeView.scrollTo(position * timeView.duration)
+                Binding on position {
+                    when: !scrollBar.pressed
+                    value: timeView.start / Math.max(timeView.duration, 0.001)
+                    restoreMode: Binding.RestoreNone
+                }
             }
 
             Column {
