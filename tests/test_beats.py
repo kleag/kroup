@@ -156,7 +156,8 @@ def test_the_model_finds_beats_and_bars(bpm):
     distances = np.array([(beats.positions / RATE - beat)[abs(beats.positions / RATE - beat).argmin()]
                           for beat in expected])
     assert np.mean(abs(distances) < 0.03) > 0.95
-    assert abs(np.median(distances)) < 0.008, "no constant delay"
+    # About half the time between two outputs of the model; 0.016 at 97 without DELAY
+    assert abs(np.median(distances)) < 0.012, "no constant delay"
     played = (beats.positions >= 0.4 * RATE) & (beats.positions < (expected[-1] + 0.1) * RATE)
     assert np.count_nonzero(played) == len(expected)
     assert beats.bar == 4

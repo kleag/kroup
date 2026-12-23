@@ -201,7 +201,10 @@ class Rhythm(QObject):
             if not MIN_TAP_PERIOD <= period <= MAX_TAP_PERIOD:  # e.g. the loop started again
                 self._taps = []
         self._taps.append(position)
-        wait = TAPPED_AFTER * (now - self._tapped_at) if len(self._taps) > 1 else MAX_TAP_PERIOD
+        if len(self._taps) > 1:
+            wait = TAPPED_AFTER * (now - self._tapped_at)
+        else:
+            wait = MAX_TAP_PERIOD / self._transport.speed
         self._tapped_at = now
         self._tap_timer.start(round(1000 * max(wait, 1)))
         self._update_tempo()

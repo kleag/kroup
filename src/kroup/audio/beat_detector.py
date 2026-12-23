@@ -85,12 +85,12 @@ def detect(mono, cancelled=lambda: False):
     logits = np.full((2, len(spectrum)), UNLIKELY, np.float32)
     padded = np.pad(spectrum, ((BORDER, CHUNK), (0, 0)))
     useful = CHUNK - 2 * BORDER
-    for start in range(0, len(spectrum), useful):
+    for done in range(0, len(spectrum), useful):
         if cancelled():
             raise Cancelled
         # The last chunk ends with the song when possible, to know what comes before.
-        start = max(0, min(start, len(spectrum) - useful))
+        start = max(0, min(done, len(spectrum) - useful))
         found, = model.run(None, {"spectrogram": padded[start:start + CHUNK]})
         end = min(start + useful, len(spectrum))
-        logits[:, start:end] = found[:, BORDER:BORDER + end - start]
+        logits[:, done:end] = found[:, BORDER + done - start:BORDER + end - start]
     return Activation(*logits)

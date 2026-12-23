@@ -158,6 +158,14 @@ def test_tap(song):
     assert seconds(rhythm) == [float(second) for second in range(len(rhythm.beats))]
 
 
+def test_tapping_slowly(song):
+    client, session, window = song
+    client.playing = True
+    session.transport.setSpeed(0.25)
+    session.rhythm.tap()
+    assert session.rhythm._tap_timer.interval() == 12000, "3 seconds of the song"
+
+
 def test_taps_restart_with_the_loop(song):
     client, session, window = song
     client.playing = True
