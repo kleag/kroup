@@ -2,8 +2,11 @@
 
 import time
 
+import numpy as np
 from PySide6.QtCore import QObject, QPointF, Qt
 from PySide6.QtTest import QTest
+
+from kroup.audio.beats import Activation
 
 
 class FakeClient:
@@ -58,6 +61,11 @@ class FakeClient:
     def close(self):
         self.release(self.tracks)
         self.tracks = []
+
+
+def no_beats(mono, cancelled):
+    nothing = np.full(len(mono) // 441 + 1, -10.0)
+    return Activation(nothing, nothing)
 
 
 def wait_for(condition):

@@ -1,6 +1,7 @@
 import QtQuick
 
-// Time marks, spaced to stay readable at any width and zoom.
+// Time marks, spaced to stay readable at any width and zoom. The numbers of the
+// bars go below them: see beat_grid.py.
 Item {
     id: ruler
 
@@ -14,7 +15,10 @@ Item {
     }
     readonly property int first: Math.floor(view.start / step)
 
-    implicitHeight: 28
+    readonly property int barsHeight: 16
+    readonly property int timesHeight: 28
+
+    implicitHeight: timesHeight + barsHeight
     clip: true
 
     Repeater {
@@ -28,7 +32,7 @@ Item {
 
             objectName: "mark" + index
             x: ruler.view.xAt(seconds)
-            height: ruler.height
+            height: ruler.timesHeight
             visible: seconds <= ruler.view.duration
 
             Rectangle {

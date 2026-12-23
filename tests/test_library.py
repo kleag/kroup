@@ -1,12 +1,11 @@
 import json
-import os
 from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QObject, Qt, QUrl
 from PySide6.QtTest import QTest
 
-from gui_tools import click, descendants, load, names, wait_for
+from gui_tools import click, descendants, load, names, no_beats, wait_for
 from kroup import library as library_module
 from kroup.app import create_window
 from kroup.library import Library, LibraryError, status
@@ -276,7 +275,7 @@ def test_moved_songs(songs, tmp_path):
 def test_library_that_cannot_be_saved(songs, tmp_path):
     client, _, _ = songs
     (tmp_path / "library.json").write_text("{")
-    session = Session(client, library_file=os.path.join(tmp_path, "library.json"))
+    session = Session(client, library_file=tmp_path / "library.json", detect_beats=no_beats)
     assert "damaged" in session.message
     engine = create_window(session)
     window = engine.rootObjects()[0]

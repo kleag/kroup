@@ -7,10 +7,12 @@ from pathlib import Path
 from PySide6.QtCore import Property, QObject, QThread, QUrl, Signal, Slot
 
 from kroup import project as project_file
+from kroup.audio.beat_detector import detect
 from kroup.audio.loader import TrackError, load_track
 from kroup.library import SORTS, Library, LibraryError, status
 from kroup.part_model import PartModel
 from kroup.project import SUFFIX, Project, ProjectError, is_project
+from kroup.rhythm import Rhythm
 from kroup.songs import common_title, find_others, find_songs, join_halves, other_half, track_name
 from kroup.track_model import TrackModel
 from kroup.transport import Transport
@@ -78,7 +80,7 @@ class Session(QObject):
     libraryChanged = Signal()
     closeConfirmed = Signal()
 
-    def __init__(self, client, parent=None, library_file=None):
+    def __init__(self, client, parent=None, library_file=None, detect_beats=detect):
         super().__init__(parent)
         self._client = client
         self._tracks = []
@@ -108,6 +110,9 @@ class Session(QObject):
         self._transport = Transport(client, self)
         self._transport.error.connect(self._show)
         self._transport.speedChanged.connect(self._check_modified)
+        self._rhythm = Rhythm(client, self._transport, detect_beats, self)
+        self._rhythm.error.connect(self._show_more)
+        self._rhythm.changed.connect(self._check_modified)
         self._use_library(self._library.load)
         self._show(self._library_problem)
 
@@ -122,6 +127,10 @@ class Session(QObject):
     @Property(QObject, constant=True)
     def transport(self):
         return self._transport
+
+    @Property(QObject, constant=True)
+    def rhythm(self):
+        return self._rhythm
 
     @Property(str, notify=loadingChanged)
     def loading(self):
@@ -382,6 +391,7 @@ class Session(QObject):
             for track in self._thread.tracks:
                 track.release()
             self._thread.tracks = []
+        self._rhythm.close()
         self._client.close()
 
     def _local_paths(self, urls):
@@ -409,7 +419,7 @@ class Session(QObject):
         if ignored:
             errors.append("The files dropped along with a folder were ignored.")
         if errors:
-            self._show("\n".join(filter(None, [self._message, *errors])))
+            self._show_more(*errors)
         self._set_songs(songs)
 
     def _state(self):
@@ -417,13 +427,14 @@ class Session(QObject):
         entries = self._model.entries()
         for position, entry in self._unloaded:
             entries.insert(position, entry)
-        return Project(tuple(entries), self._parts.parts(), self._transport.speed)
+        return Project(tuple(entries), self._parts.parts(), self._transport.speed,
+                       self._rhythm.corrections())
 
     def _check_modified(self):
         if self._project_path:
             modified = self._state() != self._saved
         else:
-            modified = self._parts.rowCount() > 0
+            modified = self._parts.rowCount() > 0 or self._rhythm.corrected
         if modified != self._modified:
             self._modified = modified
             self.modifiedChanged.emit()
@@ -469,7 +480,7 @@ class Session(QObject):
         if path:
             self._use_library(self._library.touch, path)
             if self._library_problem:
-                self._show("\n".join(filter(None, [self._message, self._library_problem])))
+                self._show_more(self._library_problem)
 
     def _open_project(self, path):
         try:
@@ -538,6 +549,8 @@ class Session(QObject):
             self._transport.set_song(
                 max(track.frames for track in self._tracks), thread.rate,
                 keep_selection=self._adding)
+            self._rhythm.set_song(self._tracks, thread.rate, keep=self._adding,
+                                  saved=opening.project.beats if opening else None)
             if self._adding:  # what was missing may be back
                 paths = {entry.path for entry in self._model.entries()}
                 self._unloaded = [item for item in self._unloaded if item[1].path not in paths]
@@ -546,7 +559,7 @@ class Session(QObject):
             self._check_modified()
             self.projectChanged.emit()
         if thread.errors:
-            self._show("\n".join(filter(None, [self._message, *thread.errors])))
+            self._show_more(*thread.errors)
         self._set_loading("")
         thread.deleteLater()
 
@@ -601,6 +614,9 @@ class Session(QObject):
     def _set_others(self, others):
         self._others = others
         self.othersChanged.emit()
+
+    def _show_more(self, *messages):
+        self._show("\n".join(filter(None, [self._message, *messages])))
 
     def _show(self, message):
         self._message = message

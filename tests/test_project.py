@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from kroup.project import Part, Project, ProjectError, TrackEntry, read, write
+from kroup.project import CorrectedBeats, Part, Project, ProjectError, TrackEntry, read, write
 
 
 def test_round_trip_in_a_moved_folder(tmp_path):
@@ -20,6 +20,13 @@ def test_round_trip_in_a_moved_folder(tmp_path):
     project = read(new / "a.kroup")
     assert project == Project((TrackEntry(new / "é stems" / "b.wav", True, False, 0.0),
                                TrackEntry(tmp_path / "c.wav", False, True, 1.7)), parts, 0.5)
+
+
+def test_corrected_beats(tmp_path):
+    project = Project((TrackEntry(tmp_path / "a.wav"),),
+                      beats=CorrectedBeats((0.5, 1.012345, 1.5), (0, 2)))
+    write(tmp_path / "a.kroup", project)
+    assert read(tmp_path / "a.kroup") == project
 
 
 def test_minimal_project(tmp_path):
@@ -48,6 +55,12 @@ PART = {"name": "a", "color": "#123456", "start": 0, "end": 1}
     ({"parts": [PART | {"start": -1}]}, "times"),
     ({"parts": [PART | {"color": "red"}]}, "color"),
     ({"parts": [PART | {"name": None}]}, "name"),
+    ({"beats": None}, "structure"),
+    ({"beats": {"times": [1]}}, "firsts"),
+    ({"beats": {"times": ["1"], "firsts": []}}, "beat"),
+    ({"beats": {"times": [2, 1], "firsts": []}}, "wrong beats"),
+    ({"beats": {"times": [-1, 1], "firsts": []}}, "wrong beats"),
+    ({"beats": {"times": [1, 2], "firsts": [0, 2]}}, "wrong beats"),
 ])
 def test_bad_projects(tmp_path, content, reason):
     if isinstance(content, dict):

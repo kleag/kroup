@@ -7,8 +7,8 @@ Kroup opens several audio files and plays them together, in sync.
 Each track can be muted, soloed and turned up or down, and the song can be
 slowed down or sped up without changing its pitch. The waveforms show where the
 parts start, and a difficult part can be played in a loop, at any speed.
-The parts can
-be named and annotated, and everything is found again in a project file.
+The beats and bars are found and shown. The parts can be named and annotated, and
+everything is found again in a project file.
 
 ## Install and run
 
@@ -39,6 +39,12 @@ converted to the rate of the first one.
 - **Follow** (F) turns the page when the playhead leaves the view.
 - The slider next to the time changes the speed, from 25% to 125%, at the same
   pitch.
+- The beats and bars are found in the background when a song is opened, which
+  takes a few seconds. They are drawn over the tracks when there is enough room.
+- The tempo at the playhead is shown next to the speed, which it follows. Click
+  on it to correct the beats: half or double tempo, first beat of the bar, small shifts.
+  Or tap **T** on at least 4 beats while playing: once you stop, all the beats
+  follow. The project keeps the corrected beats.
 - Drag on the ruler to select a part, then drag its edges, there or over the
   tracks, to move them.
   **L** switches looping on and off: only the selection is played, or the whole
@@ -49,7 +55,7 @@ converted to the rate of the first one.
   ends, to change it: this does not happen when moving the selection on the
   ruler. Double-click it to edit or delete it.
 - **Ctrl+S** saves the project: the tracks with their mute, solo and volume, the
-  speed and the parts. **Open song…** also opens projects, and the **Project**
+  speed, the parts and the corrected beats. **Open song…** also opens projects, and the **Project**
   menu lists the last ones.
 - **Ctrl+L** opens the library: all the songs that were saved as projects, or
   opened from one. Click a song to open it. Give it a label to group it with
@@ -89,6 +95,11 @@ opened without some of its files still remembers them.
   otherwise make the sound drop out.
   `client.py` controls that process; `loader.py` decodes files into shared memory.
   `peaks.py` summarizes each track when it is loaded, to draw its waveform.
+- `beat_detector.py` finds the beats in the mix of all tracks, with the small
+  model of [Beat This!](https://github.com/CPJKU/beat_this) (`beat_this.onnx`,
+  made by `tools/export_beat_model.py`). `beats.py` turns its output into a list
+  of positions, in frames of the song, and corrects them. `rhythm.py` and
+  `beat_grid.py` connect it to the interface.
 - `songs.py` recognizes the stems of a song from their names.
 - `project.py` reads and writes project files; `library.py` remembers them, with
   their labels, in the user's application data folder.
@@ -99,3 +110,5 @@ opened without some of its files still remembers them.
 ## License
 
 MIT. The dependencies keep their own licenses; PySide6 and soxr are LGPL.
+The model that finds the beats is MIT, by the Institute of Computational
+Perception, JKU Linz: see `src/kroup/audio/beat_this.LICENSE`.
