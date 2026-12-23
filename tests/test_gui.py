@@ -167,6 +167,36 @@ def test_mute_solo_volume(gui, make_file):
     assert slider.property("value") == pytest.approx(slider.property("unity"))
 
 
+def test_volume_handle_sticks_to_unity(gui, make_file):
+    client, session, window = gui
+    load(session.openFiles, [make_file("a.wav")], session)
+    session.tracks.setGain(0, 0.25)
+    slider = click(window, "volume0", 0.2)
+    unity = slider.property("unity")
+    mark = 5 + unity * (slider.width() - 10)  # the handle is 10 wide
+    button, no_key = Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier
+
+    def at(x):
+        return slider.mapToScene(QPointF(x, slider.height() / 2)).toPoint()
+
+    def stuck():
+        return client.gains == [1] and slider.property("value") == pytest.approx(unity)
+
+    QTest.mousePress(window, button, no_key, at(mark - 40))
+    seen = []
+    for offset in range(-39, 13):
+        QTest.mouseMove(window, at(mark + offset))
+        QTest.qWait(1)
+        seen.append((offset, stuck()))
+    assert all(state == (abs(offset) <= 5) for offset, state in seen
+               if abs(abs(offset) - 5) > 1), seen
+    assert client.gains[0] > 1
+    QTest.mouseMove(window, at(mark + 3))
+    QTest.mouseRelease(window, button, no_key, at(mark + 3))
+    QTest.qWait(20)
+    assert stuck(), "it stays there when released"
+
+
 def test_track_shortcuts(gui, make_file):
     client, session, window = gui
     load(session.openFiles, [make_file("a.wav"), make_file("b.wav")], session)
