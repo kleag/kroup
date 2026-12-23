@@ -5,7 +5,8 @@ made by [Yaas](https://github.com/kleag/yaas).
 
 Kroup opens several audio files and plays them together, in sync.
 Each track can be muted, soloed and turned up or down, and the song can be
-slowed down or sped up without changing its pitch. Looping a part and annotating will come
+slowed down or sped up without changing its pitch. The waveforms show where the
+parts start. Looping a part and annotating will come
 later.
 
 ## Install and run
@@ -27,6 +28,10 @@ converted to the rate of the first one.
 - **Add tracks…** adds files to the open song.
 - **Space** plays and pauses, **Home** stops and goes back to the start,
   **Left** and **Right** move by 5 seconds. Click or drag on the timeline to seek.
+- **Ctrl+wheel** zooms around the mouse pointer, **Ctrl++** and **Ctrl+-** around
+  the playhead. **Shift+wheel**, a sideways wheel or the scroll bar moves along
+  the song. **Fit** (Ctrl+0) shows the whole song.
+- **Follow** (F) turns the page when the playhead leaves the view.
 - The slider next to the time changes the speed, from 25% to 125%, at the same
   pitch.
 - **M** and **S** mute and solo the selected track, **Ctrl+Up** and **Ctrl+Down**
@@ -46,8 +51,10 @@ converted to the rate of the first one.
   position, counted in frames of the song. `stretcher.py` changes the speed of the mix. `engine.py` runs it in a separate
   process, because a busy interface would otherwise make the sound drop out.
   `client.py` controls that process; `loader.py` decodes files into shared memory.
+  `peaks.py` summarizes each track when it is loaded, to draw its waveform.
 - `session.py`, `transport.py` and `track_model.py` connect it to the QML
-  interface in `qml/`.
+  interface in `qml/`. `waveform.py` draws the tracks. `TimeView.qml` holds the
+  visible part of the song: everything along the time axis is placed by it.
 
 ## License
 

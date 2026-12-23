@@ -11,7 +11,7 @@ from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuickControls2 import QQuickStyle
 
-from kroup import __version__
+from kroup import __version__, waveform
 from kroup.audio.client import EngineClient
 from kroup.session import Session
 
@@ -28,6 +28,7 @@ def parse_args(argv):
 
 def create_window(session):
     """Load the QML window. The returned engine owns it."""
+    waveform.register()
     engine = QQmlApplicationEngine()
     engine.setInitialProperties({"session": session})
     engine.load(QUrl.fromLocalFile(str(QML)))
