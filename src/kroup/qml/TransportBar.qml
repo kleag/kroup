@@ -9,6 +9,7 @@ Rectangle {
     readonly property var transport: session.transport
     readonly property bool hasSong: transport.duration > 0
 
+    signal stopRequested()
     signal openRequested()
     signal folderRequested()
     signal addRequested()
@@ -35,7 +36,7 @@ Rectangle {
             enabled: bar.hasSong
             symbol: "stop"
             tip: qsTr("Stop and go back to the start (Home)")
-            onClicked: bar.transport.stop()
+            onClicked: bar.stopRequested()
         }
         Text {
             Layout.leftMargin: 16

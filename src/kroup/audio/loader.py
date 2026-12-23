@@ -2,13 +2,15 @@
 
 import shutil
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from multiprocessing.shared_memory import SharedMemory
 from pathlib import Path
 
 import numpy as np
 import soundfile as sf
 import soxr
+
+from .peaks import Peaks
 
 CHANNELS = 2
 FRAME_BYTES = CHANNELS * 4
@@ -29,6 +31,7 @@ class Track:
     source_channels: int
     memory: SharedMemory
     name: str  # to show; the file name unless changed
+    peaks: Peaks = field(compare=False, repr=False)
 
     def release(self):
         self.memory.close()
@@ -100,6 +103,8 @@ def load_track(path, rate=None, right=None):
     rate = rate or source_rate
     if rate != source_rate:
         data = soxr.resample(data, source_rate, rate)
+    peaks = Peaks(data, rate)
     memory = _allocate(len(data) * FRAME_BYTES)
     as_array(memory, len(data))[:] = data
-    return Track(path, len(data), rate, source_rate, source_channels, memory, path.stem)
+    return Track(path, len(data), rate, source_rate, source_channels, memory,
+                 path.stem, peaks)

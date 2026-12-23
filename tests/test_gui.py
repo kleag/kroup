@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 import soundfile as sf
 from PySide6.QtCore import QObject, QPoint, QPointF, Qt, QUrl, qInstallMessageHandler
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtGui import QGuiApplication, QWheelEvent
 from PySide6.QtQml import QQmlExpression, qmlContext
 from PySide6.QtTest import QTest
 
@@ -417,3 +417,231 @@ def test_ardour_halves_are_one_track(gui, tmp_path):
     assert names(session) == ["bass", "drums"] and window.title() == "a_b"
     for track in client.tracks:
         assert as_array(track.memory, track.frames)[10].tolist() == [0.5, -0.5]
+
+
+def wheel(window, x, y=0, sideways=0, modifier=Qt.KeyboardModifier.NoModifier):
+    """Turn the wheel over a point of the timeline, from its left end."""
+    area = window.findChild(QObject, "seekArea")
+    point = area.mapToScene(QPointF(x, 60))
+    event = QWheelEvent(point, window.mapToGlobal(point), QPoint(), QPoint(sideways, y),
+                        Qt.MouseButton.NoButton, modifier, Qt.ScrollPhase.NoScrollPhase, False)
+    QGuiApplication.sendEvent(window, event)
+    QTest.qWait(20)
+
+
+def view_of(window):
+    view = window.findChild(QObject, "timeView")
+    return view, lambda: (view.property("start"), view.property("span"))
+
+
+CTRL, SHIFT = Qt.KeyboardModifier.ControlModifier, Qt.KeyboardModifier.ShiftModifier
+
+
+def test_zoom_and_seek(gui, make_file):
+    client, session, window = gui
+    load(session.openFiles, [make_file("a.wav", 100), make_file("b.wav", 50)], session)
+    view, shown = view_of(window)
+    area = window.findChild(QObject, "seekArea")
+    assert shown() == (0, 100)
+
+    def under(x):
+        return view.property("start") + x / area.width() * view.property("span")
+
+    before = under(300)
+    for _ in range(6):
+        wheel(window, 300, 120, modifier=CTRL)
+        assert under(300) == pytest.approx(before)
+    start, span = shown()
+    assert span == pytest.approx(100 / 1.25 ** 6)
+
+    point = area.mapToScene(QPointF(500, 60)).toPoint()
+    QTest.mouseClick(window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, point)
+    assert client.position / 8000 == pytest.approx(under(500), abs=0.01)
+    wait_for(lambda: session.transport.position > 0)
+    playhead = window.findChild(QObject, "playhead")
+    assert playhead.x() - area.x() == pytest.approx(500, abs=1)
+    waveform = next(item for item in descendants(window.contentItem())
+                    if item.objectName() == "waveform1")
+    assert (waveform.property("start"), waveform.property("span")) == shown()
+    mark = next(item for item in descendants(window.contentItem())
+                if item.objectName() == "mark3")
+    assert under(mark.x()) == pytest.approx(mark.property("seconds"))
+
+    # Dragging out of the view stays in it.
+    QTest.mousePress(window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, point)
+    QTest.mouseMove(window, QPoint(5, point.y()))
+    QTest.mouseRelease(window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
+                       QPoint(5, point.y()))
+    assert client.position / 8000 == pytest.approx(start, abs=0.01)
+
+    wheel(window, 300, -120, modifier=SHIFT)
+    assert shown() == (pytest.approx(start + span / 10), span)
+    wheel(window, 300, sideways=120)
+    assert shown() == (pytest.approx(start), span)
+    wheel(window, 300, -120)
+    assert shown() == (pytest.approx(start), span), "a plain wheel is for the lanes"
+    for _ in range(30):
+        wheel(window, 300, 1200, modifier=SHIFT)
+    assert shown() == (0, span)
+    for _ in range(60):
+        wheel(window, 300, 120, modifier=CTRL)
+    assert shown()[1] == 1, "the closest zoom"
+    click(window, "fitButton")
+    assert shown() == (0, 100)
+
+
+def test_plain_wheel_scrolls_lanes(gui, make_file):
+    _, session, window = gui
+    load(session.openFiles, [make_file(f"{i}.wav") for i in range(12)], session)
+    wheel(window, 300, -120)
+    wait_for(lambda: window.findChild(QObject, "lanes").property("contentY") > 0)
+
+
+def test_scroll_bar(gui, make_file):
+    _, session, window = gui
+    load(session.openFiles, [make_file("a.wav", 100)], session)
+    view, shown = view_of(window)
+    bar = window.findChild(QObject, "scrollBar")
+    assert not bar.property("visible")
+    for _ in range(4):
+        QTest.keyClick(window, Qt.Key.Key_Plus, CTRL)
+    QTest.qWait(20)
+    assert bar.property("visible") and shown() == (0, pytest.approx(100 / 1.5 ** 4))
+    left, no_key = Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier
+    grab = bar.mapToScene(QPointF(20, 6)).toPoint()
+    QTest.mousePress(window, left, no_key, grab)
+    for x in range(0, 211, 10):
+        QTest.mouseMove(window, grab + QPoint(x, 0))
+    QTest.mouseRelease(window, left, no_key, grab + QPoint(210, 0))
+    QTest.qWait(20)
+    assert shown()[0] == pytest.approx(210 / bar.width() * 100, abs=2)
+    view.scrollTo(50)
+    assert bar.property("position") == pytest.approx(0.5), "still follows the view"
+
+
+def test_zoom_survives_adding_but_not_opening(gui, make_file):
+    _, session, window = gui
+    load(session.openFiles, [make_file("a.wav", 10)], session)
+    _, shown = view_of(window)
+    load(session.addFiles, [make_file("b.wav", 20)], session)
+    assert shown() == (0, 20), "still the whole song"
+    wheel(window, 300, 240, modifier=CTRL)
+    before = shown()
+    assert before[1] < 20
+    load(session.addFiles, [make_file("c.wav", 30)], session)
+    assert shown() == before
+    load(session.openFiles, [make_file("d.wav", 40)], session)
+    assert shown() == (0, 40)
+
+
+def test_view_follows_the_playhead(gui, make_file):
+    client, session, window = gui
+    load(session.openFiles, [make_file("a.wav", 100)], session)
+    view, shown = view_of(window)
+
+    def go(seconds):
+        client.position = round(seconds * 8000)
+        session.transport.refresh()
+
+    view.zoomAt(0, 10)
+    assert shown() == (0, 10)
+    client.play()
+    go(9.9)
+    assert shown() == (0, 10), "does not scroll before the end"
+    go(10.1)
+    assert shown() == (pytest.approx(9.6, abs=0.01), 10)
+
+    view.scrollTo(50)  # look elsewhere while it plays
+    go(19)
+    go(20)
+    assert shown() == (50, 10)
+    go(50.1)
+    go(60.1)
+    assert shown()[0] == pytest.approx(59.6, abs=0.01), "follows once back in sight"
+
+    QTest.keyClick(window, Qt.Key.Key_F)
+    go(69.7)
+    assert shown()[0] == pytest.approx(59.6, abs=0.01), "following is off"
+    QTest.keyClick(window, Qt.Key.Key_F)
+    assert view.property("start") < 69.7 < view.property("end")
+
+    go(99)
+    assert shown() == (90, 10)
+    go(100)
+    assert window.findChild(QObject, "playhead").property("visible"), "at the very end"
+    QTest.keyClick(window, Qt.Key.Key_Home)
+    assert shown() == (0, 10)
+
+    # What is heard starts slightly before what was asked for.
+    client.pause()
+    view.scrollTo(30)
+    go(30.05)
+    client.play()
+    go(29.95)
+    assert shown() == (30, 10)
+    client.pause()
+    go(5)
+    client.play()
+    go(5)
+    assert view.property("start") < 5, "playing shows the playhead"
+
+
+def test_following_survives_drags_and_restarts(gui, make_file):
+    client, session, window = gui
+    load(session.openFiles, [make_file("a.wav", 100)], session)
+    view, shown = view_of(window)
+    left, no_key = Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier
+    area = window.findChild(QObject, "seekArea")
+    edge = area.mapToScene(QPointF(area.width() - 3, 60)).toPoint()
+
+    def go(seconds):
+        client.position = round(seconds * 8000)
+        session.transport.refresh()
+
+    view.zoomAt(0, 10)
+    client.play()
+    go(5)
+    QTest.mousePress(window, left, no_key, edge)
+    go(9.98)
+    go(10.5)
+    assert shown() == (0, 10), "stays still during a drag"
+    QTest.mouseRelease(window, left, no_key, edge)
+    go(10.6)
+    assert view.property("start") == pytest.approx(10.1, abs=0.01)
+
+    view.scrollTo(50)
+    QTest.mouseClick(window, left, no_key, area.mapToScene(QPointF(3, 60)).toPoint())
+    go(49.9)
+    go(50.1)
+    assert shown() == (50, 10), "a click in the view does not move it"
+
+    for playing_first in (False, True):
+        client.pause()
+        view.scrollTo(90)
+        go(100)
+        client.play()  # starts again from the beginning
+        if playing_first:
+            session.transport.refresh()
+        go(0)
+        assert shown() == (0, 10)
+
+
+def test_lanes_are_not_redrawn_while_playing(gui, make_file, monkeypatch):
+    from kroup import waveform
+    client, session, window = gui
+    drawn = []
+    draw = waveform.draw
+    monkeypatch.setattr(waveform, "draw", lambda *args: drawn.append(1) or draw(*args))
+    load(session.openFiles, [make_file("a.wav", 100), make_file("b.wav", 10)], session)
+    wait_for(lambda: len(drawn) >= 2)
+    QTest.qWait(100)
+    drawn.clear()
+    client.play()
+    for position in range(20):
+        client.position = position * 8000
+        QTest.qWait(20)
+    session.tracks.toggleMuted(0)
+    QTest.qWait(50)
+    assert not drawn
+    wheel(window, 300, 120, modifier=CTRL)
+    wait_for(lambda: len(drawn) >= 2)
