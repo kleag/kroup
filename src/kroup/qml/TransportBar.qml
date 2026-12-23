@@ -1,0 +1,78 @@
+import QtQuick
+import QtQuick.Layouts
+
+Rectangle {
+    id: bar
+
+    required property Theme theme
+    required property var session
+    readonly property var transport: session.transport
+    readonly property bool hasSong: transport.duration > 0
+
+    signal openRequested()
+    signal addRequested()
+
+    color: theme.panel
+    implicitHeight: 64
+
+    RowLayout {
+        anchors.fill: parent
+        anchors.leftMargin: 12
+        anchors.rightMargin: 12
+        spacing: 8
+
+        FlatButton {
+            objectName: "playButton"
+            theme: bar.theme
+            enabled: bar.hasSong
+            symbol: bar.transport.playing ? "pause" : "play"
+            tip: bar.transport.playing ? qsTr("Pause (Space)") : qsTr("Play (Space)")
+            onClicked: bar.transport.toggle()
+        }
+        FlatButton {
+            theme: bar.theme
+            enabled: bar.hasSong
+            symbol: "stop"
+            tip: qsTr("Stop and go back to the start (Home)")
+            onClicked: bar.transport.stop()
+        }
+        Text {
+            Layout.leftMargin: 16
+            Layout.preferredWidth: 104
+            horizontalAlignment: Text.AlignRight
+            text: bar.theme.time(bar.transport.position, 1)
+            color: bar.hasSong ? bar.theme.text : bar.theme.muted
+            font.pixelSize: 30
+            font.features: { "tnum": 1 }
+        }
+        Text {
+            Layout.alignment: Qt.AlignBaseline
+            text: "/ " + bar.theme.time(bar.transport.duration, 1)
+            color: bar.theme.muted
+            font.pixelSize: 15
+            font.features: { "tnum": 1 }
+        }
+        Text {
+            Layout.fillWidth: true
+            Layout.leftMargin: 16
+            elide: Text.ElideRight
+            text: bar.session.loading ? bar.session.loading
+                : bar.transport.limited ? qsTr("Too loud, volume reduced") : ""
+            color: bar.session.loading ? bar.theme.muted : bar.theme.warning
+            font.pixelSize: 14
+        }
+        FlatButton {
+            theme: bar.theme
+            enabled: !bar.session.loading
+            visible: bar.hasSong
+            text: qsTr("Add tracks…")
+            onClicked: bar.addRequested()
+        }
+        FlatButton {
+            theme: bar.theme
+            enabled: !bar.session.loading
+            text: qsTr("Open song…")
+            onClicked: bar.openRequested()
+        }
+    }
+}

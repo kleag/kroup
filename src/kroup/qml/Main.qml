@@ -1,0 +1,190 @@
+import QtQuick
+import QtQuick.Controls.Basic
+import QtQuick.Dialogs
+import QtQuick.Layouts
+
+ApplicationWindow {
+    id: window
+
+    required property var session
+    readonly property var transport: session.transport
+    readonly property bool hasSong: transport.duration > 0
+
+    width: 1100
+    height: 560
+    minimumWidth: 720
+    minimumHeight: 320
+    visible: true
+    title: "Kroup"
+    color: appTheme.window
+
+    function chooseFiles(adding) {
+        if (session.loading)
+            return
+        fileDialog.adding = adding
+        fileDialog.open()
+    }
+
+    Theme { id: appTheme }
+
+    FileDialog {
+        id: fileDialog
+        objectName: "fileDialog"
+        property bool adding: false
+        title: adding ? qsTr("Add tracks") : qsTr("Open the tracks of a song")
+        fileMode: FileDialog.OpenFiles
+        nameFilters: [qsTr("Audio files") + " (*.wav *.flac *.ogg *.mp3 *.aif *.aiff *.WAV *.FLAC *.OGG *.MP3)",
+                      qsTr("All files") + " (*)"]
+        onAccepted: adding ? window.session.addFiles(selectedFiles)
+                           : window.session.openFiles(selectedFiles)
+    }
+
+    Shortcut { sequence: "Space"; enabled: window.hasSong; autoRepeat: false; onActivated: window.transport.toggle() }
+    Shortcut { sequence: "Home"; onActivated: window.transport.stop() }
+    Shortcut { sequence: "Left"; onActivated: window.transport.seek(window.transport.position - 5) }
+    Shortcut { sequence: "Right"; onActivated: window.transport.seek(window.transport.position + 5) }
+    Shortcut { sequences: [StandardKey.Open]; onActivated: window.chooseFiles(false) }
+    Shortcut { sequences: [StandardKey.Quit]; onActivated: window.close() }
+
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: 0
+
+        TransportBar {
+            Layout.fillWidth: true
+            theme: appTheme
+            session: window.session
+            onOpenRequested: window.chooseFiles(false)
+            onAddRequested: window.chooseFiles(true)
+        }
+
+        Item {
+            id: timeline
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+
+            Ruler {
+                id: ruler
+                x: appTheme.headerWidth
+                width: parent.width - x
+                theme: appTheme
+                duration: window.transport.duration
+            }
+
+            ListView {
+                id: lanes
+                anchors.top: ruler.bottom
+                anchors.bottom: parent.bottom
+                width: parent.width
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                interactive: contentHeight > height
+                model: window.session.tracks
+                delegate: TrackLane {
+                    width: ListView.view.width
+                    theme: appTheme
+                    songDuration: window.transport.duration
+                }
+                ScrollBar.vertical: ScrollBar {}
+            }
+
+            MouseArea {
+                objectName: "seekArea"
+                x: appTheme.headerWidth
+                width: parent.width - x
+                height: ruler.height + Math.min(lanes.contentHeight, lanes.height)
+                enabled: window.hasSong
+                preventStealing: true
+                function seekTo(x) { window.transport.seek(x / width * window.transport.duration) }
+                onPressed: mouse => seekTo(mouse.x)
+                onPositionChanged: mouse => seekTo(mouse.x)
+            }
+
+            Rectangle {
+                visible: window.hasSong
+                x: appTheme.headerWidth + (parent.width - appTheme.headerWidth - width)
+                   * window.transport.position / Math.max(window.transport.duration, 0.001)
+                width: 2
+                height: parent.height
+                color: appTheme.accent
+            }
+
+            Column {
+                anchors.centerIn: parent
+                visible: !window.hasSong
+                spacing: 16
+
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: window.session.loading ? window.session.loading
+                        : qsTr("Open all the tracks of a song, or drop them here")
+                    color: appTheme.muted
+                    font.pixelSize: 17
+                }
+                FlatButton {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    visible: !window.session.loading
+                    theme: appTheme
+                    text: qsTr("Open song…")
+                    onClicked: window.chooseFiles(false)
+                }
+            }
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            visible: window.session.message
+            implicitHeight: Math.min(messageText.implicitHeight, 120) + 24
+            color: appTheme.panel
+            clip: true
+
+            Rectangle {
+                width: 4
+                height: parent.height
+                color: appTheme.warning
+            }
+            Text {
+                id: messageText
+                objectName: "message"
+                anchors.left: parent.left
+                anchors.right: dismiss.left
+                anchors.top: parent.top
+                anchors.margins: 12
+                anchors.leftMargin: 16
+                text: window.session.message
+                textFormat: Text.PlainText
+                wrapMode: Text.Wrap
+                color: appTheme.text
+                font.pixelSize: 13
+            }
+            FlatButton {
+                id: dismiss
+                anchors.right: parent.right
+                anchors.rightMargin: 12
+                anchors.verticalCenter: parent.verticalCenter
+                implicitHeight: 28
+                theme: appTheme
+                text: qsTr("Dismiss")
+                onClicked: window.session.dismissMessage()
+            }
+        }
+    }
+
+    DropArea {
+        id: dropArea
+        anchors.fill: parent
+        enabled: !window.session.loading
+        onEntered: drag => drag.accepted = drag.hasUrls
+        onDropped: drop => {
+            window.session.openFiles(drop.urls)
+            drop.accept(Qt.CopyAction)
+        }
+        Rectangle {
+            anchors.fill: parent
+            visible: dropArea.containsDrag
+            color: "transparent"
+            border.color: appTheme.accent
+            border.width: 3
+        }
+    }
+}

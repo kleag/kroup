@@ -1,0 +1,148 @@
+import time
+from multiprocessing import Pipe
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+import soundfile as sf
+
+from kroup.audio.client import EngineClient
+from kroup.audio.engine import PLAYING, POSITION, STATUS_SIZE, Engine
+from kroup.audio.loader import load_track
+
+FLAGS = SimpleNamespace(output_underflow=False)
+
+
+class FakeStream:
+    latency = 0.1
+
+    def __init__(self, rate, callback):
+        self.rate, self.callback, self.active = rate, callback, False
+
+    def start(self):
+        self.active = True
+
+    def close(self):
+        self.active = False
+
+    def pull(self, frames):
+        out = np.empty((frames, 2), dtype=np.float32)
+        self.callback(out, frames, None, FLAGS)
+        return out
+
+
+@pytest.fixture
+def make_track(tmp_path):
+    tracks = []
+
+    def make(level=0.5, frames=5000, rate=44100):
+        path = tmp_path / f"{len(tracks)}.wav"
+        sf.write(path, np.full((frames, 2), level), rate, subtype="FLOAT")
+        tracks.append(load_track(path))
+        return tracks[-1]
+    yield make
+    for track in tracks:
+        try:
+            track.release()
+        except FileNotFoundError:
+            pass
+
+
+@pytest.fixture
+def make_engine():
+    engines = []
+
+    def make(open_stream):
+        ours, theirs = Pipe()
+        engines.append(Engine(theirs, [0] * STATUS_SIZE, open_stream))
+        return ours, engines[-1]
+    yield make
+    for engine in engines:
+        engine.close()
+
+
+def describe(*tracks):
+    return [(track.memory.name, track.frames) for track in tracks]
+
+
+def test_engine_plays_and_swaps_songs(make_engine, make_track):
+    ours, engine = make_engine(FakeStream)
+    engine.handle("tracks", 1, describe(make_track(0.25), make_track(0.5)), 44100, True)
+    assert ours.recv() == ("tracks", 1)
+    engine.handle("play")
+    np.testing.assert_allclose(engine.stream.pull(100), 0.75)
+    assert engine.status[POSITION] == 100 and engine.status[PLAYING]
+
+    first = engine.stream
+    engine.handle("tracks", 2, describe(make_track(0.1, rate=48000)), 48000, True)
+    assert not first.active and engine.stream.rate == 48000
+    engine.stream.pull(100)
+    engine.check()
+    assert not engine.retired
+    assert engine.status[POSITION] == 0 and not engine.status[PLAYING]
+
+
+def test_replaced_tracks_stay_mapped_while_in_use(make_engine, make_track):
+    ours, engine = make_engine(FakeStream)
+    engine.handle("tracks", 1, describe(make_track(0.25)), 44100, True)
+    engine.handle("play")
+    engine.stream.pull(1000)
+    engine.handle("tracks", 2, describe(make_track(0.5)), 44100, False)
+    engine.check()  # the callback has not seen the new tracks yet
+    assert engine.retired
+    out = engine.stream.pull(1000)
+    np.testing.assert_allclose(out[0], 0.25)
+    np.testing.assert_allclose(out[500:], 0.5)
+    engine.check()
+    assert not engine.retired
+
+
+def test_no_output_device(make_engine, make_track):
+    def fail(rate, callback):
+        raise RuntimeError("no device")
+    ours, engine = make_engine(fail)
+    engine.handle("tracks", 1, describe(make_track()), 44100, True)
+    engine.handle("play")
+    engine.check()
+    events = [ours.recv() for _ in range(3)]
+    assert [kind for kind, _ in events] == ["tracks", "error", "error"]
+    assert "no device" in events[1][1]
+    assert not engine.status[PLAYING]
+
+
+def test_output_lost_while_playing(make_engine, make_track):
+    ours, engine = make_engine(FakeStream)
+    engine.handle("tracks", 1, describe(make_track()), 44100, True)
+    engine.handle("play")
+    engine.stream.pull(100)
+    engine.stream.active = False
+    engine.check()
+    assert not engine.status[PLAYING] and engine.status[POSITION] == 100
+    engine.handle("play")
+    assert engine.stream.active
+
+
+def wait_for(condition):
+    deadline = time.monotonic() + 15
+    while not condition():
+        assert time.monotonic() < deadline, "timed out"
+        time.sleep(0.02)
+
+
+def test_client_survives_a_dead_engine(make_track):
+    """Runs the real process; works with or without an audio device."""
+    client = EngineClient()
+    try:
+        client.set_tracks([make_track()], 44100)
+        client.set_tracks([make_track()], 44100)
+        wait_for(lambda: client.poll() is not None and not client._retired)
+        client._process.kill()
+        errors = []
+        wait_for(lambda: errors.extend(client.poll()) or errors)
+        assert "stopped" in errors[-1]
+        assert client.position == 0 and not client.playing
+        client.seek(1000)
+        assert client._alive()
+    finally:
+        client.close()
+    assert client._process is None and not client._tracks

@@ -1,0 +1,147 @@
+"""The audio process.
+
+Playback has its own process because a busy interpreter thread would otherwise
+delay the audio callback and make the sound drop out.
+"""
+
+import gc
+import signal
+from multiprocessing.shared_memory import SharedMemory
+
+from .loader import CHANNELS, as_array
+from .mixer import Mixer
+
+# Slots of the status array, written here and read by the interface.
+POSITION, PLAYING, LIMITED, UNDERRUNS, LATENCY = range(5)
+STATUS_SIZE = 5
+
+LATENCY_SECONDS = 0.1  # we only play back, so safety matters more than speed
+POLL_SECONDS = 0.1
+
+
+def open_output(rate, callback):
+    import sounddevice as sd
+    return sd.OutputStream(samplerate=rate, channels=CHANNELS, dtype="float32",
+                           latency=LATENCY_SECONDS, callback=callback)
+
+
+class Engine:
+    def __init__(self, connection, status, open_stream=open_output):
+        self.connection = connection
+        self.status = status
+        self.open_stream = open_stream
+        self.mixer = Mixer()
+        self.stream = None
+        self.rate = 0
+        self.underruns = 0
+        self.memories = []
+        self.retired = []
+
+    def run(self):
+        """Handle commands until told to quit or the interface goes away."""
+        try:
+            while True:
+                if self.connection.poll(POLL_SECONDS):
+                    command, *args = self.connection.recv()
+                    if command == "quit":
+                        break
+                    self.handle(command, *args)
+                self.check()
+        except (EOFError, OSError):
+            pass  # the interface is gone
+        self.close()
+
+    def close(self):
+        self.close_stream()
+        self.mixer = Mixer()  # lets go of the tracks
+        for memory in self.memories + self.retired:
+            _try_close(memory)
+
+    def handle(self, command, *args):
+        if command == "tracks":
+            self.set_tracks(*args)
+        else:
+            if command == "play" and not self.ensure_stream():
+                return
+            self.mixer.post(command, *args)
+
+    def set_tracks(self, generation, tracks, rate, restart):
+        memories = []
+        try:
+            for name, _ in tracks:
+                memories.append(SharedMemory(name=name))
+        except OSError as error:
+            for memory in memories:
+                memory.close()
+            self.connection.send(("error", f"Cannot read the tracks: {error}"))
+            return
+        if rate != self.rate:
+            self.close_stream()
+            self.rate = rate
+        if restart:
+            self.mixer.post("stop")
+        self.mixer.post("tracks", [
+            as_array(memory, frames)
+            for memory, (_, frames) in zip(memories, tracks)])
+        self.retired += self.memories
+        self.memories = memories
+        self.connection.send(("tracks", generation))
+        if tracks:
+            self.ensure_stream()
+
+    def ensure_stream(self):
+        if self.stream is not None and self.stream.active:
+            return True
+        self.close_stream()
+        try:
+            self.stream = self.open_stream(self.rate, self.callback)
+            self.stream.start()
+            self.status[LATENCY] = int(self.stream.latency * self.rate)
+        except Exception as error:  # PortAudio missing, no device, bad rate...
+            self.close_stream()
+            self.connection.send(("error", f"Cannot open the audio output: {error}"))
+            return False
+        return True
+
+    def close_stream(self):
+        if self.stream is not None:
+            self.stream.close()
+            self.stream = None
+
+    def callback(self, out, frames, time, flags):
+        if flags.output_underflow:
+            self.underruns += 1
+        self.mixer.render(out)
+        self.publish()
+
+    def publish(self):
+        self.status[POSITION] = self.mixer.position
+        self.status[PLAYING] = self.mixer.playing
+        self.status[LIMITED] = self.mixer.limited
+        self.status[UNDERRUNS] = self.underruns
+
+    def check(self):
+        if self.stream is not None and not self.stream.active:
+            self.close_stream()
+            self.mixer.post("pause")
+            self.connection.send(("error", "The audio output stopped."))
+        if self.stream is None:  # no callback to do it
+            self.mixer.apply_commands()
+            self.publish()
+        self.retired = [memory for memory in self.retired
+                        if not _try_close(memory)]
+
+
+def _try_close(memory):
+    try:
+        memory.close()
+    except BufferError:  # the mixer still uses it
+        return False
+    return True
+
+
+def run_engine(connection, status):
+    """Main function of the audio process."""
+    signal.signal(signal.SIGINT, signal.SIG_IGN)  # the interface handles it
+    gc.disable()  # no collection pause in the callback
+    Engine(connection, status).run()

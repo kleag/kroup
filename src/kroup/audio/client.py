@@ -1,0 +1,148 @@
+"""Control the audio process from the interface."""
+
+import multiprocessing
+
+from . import engine
+
+
+class EngineClient:
+    """Starts the audio process, sends it commands and reads its status.
+
+    Owns the tracks given to set_tracks() and frees them when replaced.
+    """
+
+    def __init__(self):
+        self._context = multiprocessing.get_context("spawn")
+        self._status = None
+        self._process = None
+        self._connection = None
+        self._generation = 0
+        self._tracks = []
+        self._retired = []  # (generation from which it is unused, track)
+        self._rate = 0
+
+    # Status
+
+    def _read(self, slot):
+        return self._status[slot] if self._status is not None else 0
+
+    @property
+    def position(self):
+        """Song frame being heard."""
+        position = self._read(engine.POSITION)
+        if self.playing:
+            position = max(0, position - self._read(engine.LATENCY))
+        return position
+
+    @property
+    def playing(self):
+        return bool(self._read(engine.PLAYING))
+
+    @property
+    def limited(self):
+        return self._read(engine.LIMITED)
+
+    @property
+    def underruns(self):
+        return self._read(engine.UNDERRUNS)
+
+    # Commands
+
+    def set_tracks(self, tracks, rate, restart=True):
+        self._generation += 1
+        self._retired += [(self._generation, track) for track in self._tracks
+                          if track not in tracks]
+        self._tracks = list(tracks)
+        self._rate = rate
+        if self._alive():
+            self._send_tracks(restart)
+        else:
+            self._start()
+
+    def play(self):
+        self._command("play")
+
+    def pause(self):
+        self._command("pause")
+
+    def stop(self):
+        self._command("stop")
+
+    def seek(self, frame):
+        self._command("seek", int(frame))
+
+    def poll(self):
+        """Return the error messages received since the last call."""
+        errors = []
+        if self._process is None:
+            return errors
+        alive = self._alive()
+        try:
+            while self._connection.poll():
+                kind, value = self._connection.recv()
+                if kind == "tracks":
+                    self._release(value)
+                else:
+                    errors.append(value)
+        except (EOFError, OSError):
+            alive = False
+        if not alive:
+            self._discard_process()
+            errors.append("The audio engine stopped. Press play to restart it.")
+        return errors
+
+    def close(self):
+        if self._process is not None:
+            self._send("quit")
+            self._process.join(2)
+            self._discard_process()
+        self._retired += [(0, track) for track in self._tracks]
+        self._tracks = []
+        self._release(self._generation)
+
+    # Internals
+
+    def _alive(self):
+        return self._process is not None and self._process.is_alive()
+
+    def _start(self):
+        if self._process is not None:
+            self._discard_process()
+        self._status = self._context.RawArray("q", engine.STATUS_SIZE)
+        self._connection, remote = self._context.Pipe()
+        self._process = self._context.Process(
+            target=engine.run_engine, args=(remote, self._status),
+            name="kroup-audio", daemon=True)
+        self._process.start()
+        remote.close()
+        self._send_tracks(True)
+
+    def _discard_process(self):
+        self._process.kill()
+        self._process.join()
+        self._connection.close()
+        self._process = self._connection = self._status = None
+
+    def _command(self, *message):
+        if not self._tracks:
+            return
+        if not self._alive():
+            self._start()
+        self._send(*message)
+
+    def _send_tracks(self, restart):
+        self._send("tracks", self._generation,
+                   [(track.memory.name, track.frames) for track in self._tracks],
+                   self._rate, restart)
+
+    def _send(self, *message):
+        try:
+            self._connection.send(message)
+        except OSError:
+            pass  # it just died: poll() will report it
+
+    def _release(self, generation):
+        for since, track in self._retired:
+            if since <= generation:
+                track.release()
+        self._retired = [item for item in self._retired if item[0] > generation]

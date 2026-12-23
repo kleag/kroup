@@ -1,0 +1,61 @@
+"""Build and run the interface."""
+
+import argparse
+import os
+import signal
+import sys
+from pathlib import Path
+
+from PySide6.QtCore import QUrl
+from PySide6.QtGui import QGuiApplication
+from PySide6.QtQml import QQmlApplicationEngine
+from PySide6.QtQuickControls2 import QQuickStyle
+
+from kroup import __version__
+from kroup.audio.client import EngineClient
+from kroup.session import Session
+
+QML = Path(__file__).parent / "qml" / "Main.qml"
+
+
+def parse_args(argv):
+    parser = argparse.ArgumentParser(
+        prog="kroup", description="Play along with the separate tracks of a song.")
+    parser.add_argument("files", nargs="*", help="audio files to open together")
+    parser.add_argument("--version", action="version", version=__version__)
+    return parser.parse_args(argv[1:])
+
+
+def create_window(session):
+    """Load the QML window. The returned engine owns it."""
+    engine = QQmlApplicationEngine()
+    engine.setInitialProperties({"session": session})
+    engine.load(QUrl.fromLocalFile(str(QML)))
+    return engine
+
+
+def run(argv):
+    args = parse_args(argv)
+    if sys.platform == "linux":
+        # Qt's PyPI packages lack the desktops' own plugins. The portal gives
+        # the system file dialog on KDE, GNOME, etc.
+        os.environ.setdefault("QT_QPA_PLATFORMTHEME", "xdgdesktopportal")
+    signal.signal(signal.SIGINT, lambda *_: QGuiApplication.quit())
+    app = QGuiApplication(argv[:1])
+    app.setApplicationName("kroup")
+    app.setApplicationDisplayName("Kroup")
+    app.setApplicationVersion(__version__)
+    QQuickStyle.setStyle("Basic")
+    session = Session(EngineClient())
+    try:
+        engine = create_window(session)
+        if not engine.rootObjects():
+            return 1
+        if args.files:
+            session.openFiles([QUrl.fromLocalFile(os.path.abspath(file))
+                               for file in args.files])
+        status = app.exec()
+        del engine  # before the objects it shows
+        return status
+    finally:
+        session.close()
