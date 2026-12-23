@@ -32,6 +32,11 @@ ApplicationWindow {
             folderDialog.open()
     }
 
+    function openLibrary() {
+        if (!session.loading)
+            library.open()
+    }
+
     function save() {
         if (session.hasProject)
             session.save()
@@ -131,6 +136,11 @@ ApplicationWindow {
         theme: appTheme
         session: window.session
     }
+    LibraryView {
+        id: library
+        theme: appTheme
+        session: window.session
+    }
     PartEditor {
         id: partEditor
         theme: appTheme
@@ -174,6 +184,7 @@ ApplicationWindow {
     Shortcut { sequence: "Ctrl+Shift+S"; autoRepeat: false; onActivated: window.saveAs() }
     Shortcut { sequences: [StandardKey.Open]; onActivated: window.chooseFiles(false) }
     Shortcut { sequence: "Ctrl+Shift+O"; onActivated: window.chooseFolder() }
+    Shortcut { sequence: "Ctrl+L"; autoRepeat: false; onActivated: window.openLibrary() }
     Shortcut { sequences: [StandardKey.Quit]; onActivated: window.close() }
 
     ColumnLayout {
@@ -237,7 +248,7 @@ ApplicationWindow {
                     on: false
                     onColor: appTheme.accent
                     text: qsTr("Project ▾")
-                    tip: qsTr("Save the project or open a recent one")
+                    tip: qsTr("Save the project or open a known song")
                     onClicked: projectMenu.popup(projectButton, 0, projectButton.height + 4)
 
                     ProjectMenu {
@@ -246,6 +257,7 @@ ApplicationWindow {
                         session: window.session
                         onSaveRequested: window.save()
                         onSaveAsRequested: window.saveAs()
+                        onLibraryRequested: window.openLibrary()
                     }
                 }
             }
@@ -422,6 +434,14 @@ ApplicationWindow {
                         text: qsTr("Open folder…")
                         onClicked: window.chooseFolder()
                     }
+                    FlatButton {
+                        objectName: "libraryButton"
+                        visible: window.session.recents.length > 0
+                        theme: appTheme
+                        text: qsTr("Library…")
+                        tip: qsTr("All the known songs (Ctrl+L)")
+                        onClicked: window.openLibrary()
+                    }
                 }
                 Column {
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -452,7 +472,7 @@ ApplicationWindow {
                                 id: recentHover
                                 cursorShape: Qt.PointingHandCursor
                             }
-                            TapHandler { onTapped: window.session.openRecent(modelData.path) }
+                            TapHandler { onTapped: window.session.openKnown(modelData.path) }
                             ToolTip.text: modelData.path
                             ToolTip.visible: recentHover.hovered
                             ToolTip.delay: 600
@@ -511,7 +531,8 @@ ApplicationWindow {
         id: dropArea
         anchors.fill: parent
         enabled: !window.session.loading && !partEditor.visible && !missingFiles.visible
-                 && !unsavedPrompt.visible && !songList.visible && !window.session.confirming
+                 && !unsavedPrompt.visible && !songList.visible && !library.visible
+                 && !window.session.confirming
         onEntered: drag => drag.accepted = drag.hasUrls
         onDropped: drop => {
             window.session.openFiles(drop.urls)

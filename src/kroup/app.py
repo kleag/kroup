@@ -50,7 +50,7 @@ def run(argv):
     app.setApplicationVersion(__version__)
     QQuickStyle.setStyle("Basic")
     data = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppDataLocation)
-    session = Session(EngineClient(), recent_file=os.path.join(data, "recent.json"))
+    session = Session(EngineClient(), library_file=os.path.join(data, "library.json"))
     try:
         engine = create_window(session)
         if not engine.rootObjects():

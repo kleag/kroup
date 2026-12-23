@@ -4,7 +4,6 @@ from pathlib import Path
 import pytest
 
 from kroup.project import CorrectedBeats, Part, Project, ProjectError, TrackEntry, read, write
-from kroup.recent import LONGEST, RecentProjects
 
 
 def test_round_trip_in_a_moved_folder(tmp_path):
@@ -86,19 +85,3 @@ def test_failed_write_keeps_the_file(tmp_path, monkeypatch):
     assert read(path) == project and list(tmp_path.iterdir()) == [path]
     with pytest.raises(ProjectError, match="not valid text"):
         write(path, Project((TrackEntry(Path("/\udcff.wav")),)))
-
-
-def test_recent_projects(tmp_path):
-    file = tmp_path / "data" / "recent.json"
-    recent = RecentProjects(file)
-    for number in range(LONGEST + 2):
-        recent.add(f"/{number}.kroup")
-    recent.add("/5.kroup")
-    other = RecentProjects(file)
-    assert len(other.paths) == LONGEST
-    assert [Path(path).stem for path in other.paths[:2]] == ["5", str(LONGEST + 1)]
-    other.remove("/5.kroup")
-    recent.add("/x.kroup")
-    assert Path(recent.paths[1]).stem == str(LONGEST + 1), "sees the other window's change"
-    file.write_text("{")
-    assert RecentProjects(file).paths == []

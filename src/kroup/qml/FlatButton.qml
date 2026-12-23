@@ -34,6 +34,7 @@ AbstractButton {
             anchors.centerIn: parent
             visible: !button.symbol
             text: button.text
+            textFormat: Text.PlainText
             color: button.theme.text
             font.pixelSize: 14
         }
