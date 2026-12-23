@@ -11,6 +11,17 @@ NUMBER_SPACE = 36  # pixels between bar numbers
 BEAT_OPACITY, BAR_OPACITY, NUMBER_OPACITY = 0.12, 0.35, 0.65
 
 
+def snap_targets(beats, scale):
+    """Return the positions an edge can stick to, at `scale` pixels per frame.
+
+    They are the beats, or only the bars when the beats are too close to be drawn.
+    """
+    beat_space = np.median(np.diff(beats.positions)) * scale
+    if beat_space < CLOSEST and len(beats.firsts):
+        return beats.positions[beats.firsts]
+    return beats.positions
+
+
 def visible_lines(beats, start, end, width):
     """Return the lines to draw between two frames, `width` pixels apart.
 

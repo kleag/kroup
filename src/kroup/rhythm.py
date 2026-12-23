@@ -7,6 +7,7 @@ from PySide6.QtCore import Property, QObject, QThread, QTimer, Signal, Slot
 
 from kroup.audio.beat_detector import Cancelled
 from kroup.audio.beats import FPS, NO_BEATS, Activation, Beats, find_beats, follow_taps
+from kroup.beat_grid import snap_targets
 from kroup.project import CorrectedBeats
 
 MIN_PERIOD, MAX_PERIOD = 0.1, 4.0  # seconds; no correction goes beyond
@@ -158,6 +159,14 @@ class Rhythm(QObject):
     @Property(bool, notify=changed)
     def found(self):
         return len(self._beats) > 1
+
+    @Slot(float, float, result=float)
+    def nearest(self, seconds, pixels):
+        """The nearest beat, or bar when there are few `pixels` per second."""
+        if not self.found:
+            return seconds
+        targets = snap_targets(self._beats, pixels / self._rate)
+        return float(targets[abs(targets - seconds * self._rate).argmin()] / self._rate)
 
     @Property(bool, notify=changed)
     def corrected(self):

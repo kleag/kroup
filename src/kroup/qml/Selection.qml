@@ -1,13 +1,14 @@
 import QtQuick
 
 // The selected part of the song. Drag on the ruler to select, drag an edge
-// anywhere to move it, click to seek. The transport is told when the drag ends.
+// anywhere to move it, click to seek. Edges stick to useful places. The transport is told when the drag ends.
 Item {
     id: selection
 
     required property Theme theme
     required property var transport
     required property TimeView view
+    required property Snap snap
     required property real rulerHeight
     readonly property real reach: 6 // how close to an edge to grab it, in pixels
 
@@ -43,8 +44,8 @@ Item {
     }
 
     // Follows a drag, from the edge or the point that stays.
-    function dragTo(x) {
-        moving = view.secondsAt(x)
+    function dragTo(x, modifiers) {
+        moving = snap.at(view.secondsAt(x), modifiers)
         dragging = true
     }
     function endDrag() {
@@ -65,11 +66,11 @@ Item {
 
         onPressed: mouse => {
             pressedAt = mouse.x
-            selection.anchor = selection.view.secondsAt(mouse.x)
+            selection.anchor = selection.snap.at(selection.view.secondsAt(mouse.x), mouse.modifiers)
         }
         onPositionChanged: mouse => {
             if (selection.dragging || Math.abs(mouse.x - pressedAt) >= Application.styleHints.startDragDistance)
-                selection.dragTo(mouse.x)
+                selection.dragTo(mouse.x, mouse.modifiers)
         }
         onReleased: mouse => {
             if (selection.dragging)
@@ -112,7 +113,7 @@ Item {
         }
         onPositionChanged: mouse => {
             if (pressed && (selection.dragging || Math.abs(songX(mouse) - pressedAt) >= 2))
-                selection.dragTo(songX(mouse) + offset)
+                selection.dragTo(songX(mouse) + offset, mouse.modifiers)
         }
         onReleased: mouse => {
             if (selection.dragging)
