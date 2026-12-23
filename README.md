@@ -17,13 +17,16 @@ are untested.
 ```bash
 uv venv
 uv pip install -e . --group dev
-.venv/bin/kroup                  # or: .venv/bin/kroup song_*.wav
+.venv/bin/kroup                  # or: .venv/bin/kroup song_*.wav, or a folder
 ```
 
 It reads WAV, FLAC, OGG, MP3 and AIFF. Files with different sample rates are
 converted to the rate of the first one.
 
 - **Open song…** (Ctrl+O) replaces the song. Dropping files does the same.
+- **Open folder…** (Ctrl+Shift+O), or dropping a folder, lists the songs it
+  contains, without looking into its subfolders.
+- When you open a single stem, Kroup offers to add the others of the same song.
 - **Add tracks…** adds files to the open song.
 - **Space** plays and pauses, **Home** stops and goes back to the start,
   **Left** and **Right** move by 5 seconds. Click or drag on the timeline to seek.
@@ -32,6 +35,11 @@ converted to the rate of the first one.
 - **M** and **S** mute and solo the selected track, **Ctrl+Up** and **Ctrl+Down**
   change its volume by 1 dB. **Up** and **Down**, or a click, select a track.
   Several tracks can be soloed; a muted track stays silent even when soloed.
+
+Songs are recognized from the file names Yaas gives: `Song title_bass.wav` or
+`Song title_(bass)_BS-Roformer-SW.wav`. Tracks are then named after the
+instrument. Stems made by different models, or in different formats, are listed
+as separate songs. Other files can still be opened together.
 
 `python -m kroup.audio.play FILE...` plays files without the interface.
 
@@ -46,6 +54,7 @@ converted to the rate of the first one.
   position, counted in frames of the song. `stretcher.py` changes the speed of the mix. `engine.py` runs it in a separate
   process, because a busy interface would otherwise make the sound drop out.
   `client.py` controls that process; `loader.py` decodes files into shared memory.
+- `songs.py` recognizes the stems of a song from their names.
 - `session.py`, `transport.py` and `track_model.py` connect it to the QML
   interface in `qml/`.
 

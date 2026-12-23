@@ -1,8 +1,11 @@
 """The open song: loads files in the background and hands them to the player."""
 
+from pathlib import Path
+
 from PySide6.QtCore import Property, QObject, QThread, QUrl, Signal, Slot
 
 from kroup.audio.loader import TrackError, load_track
+from kroup.songs import common_title, find_others, find_songs, track_name
 from kroup.track_model import TrackModel
 from kroup.transport import Transport
 
@@ -13,6 +16,7 @@ class LoadThread(QThread):
     def __init__(self, paths, rate, parent=None):
         super().__init__(parent)
         self._paths = paths
+        self.count = len(paths)
         self.rate = rate
         self.tracks = []
         self.errors = []
@@ -36,6 +40,9 @@ class LoadThread(QThread):
 class Session(QObject):
     loadingChanged = Signal()
     messageChanged = Signal()
+    titleChanged = Signal()
+    songsChanged = Signal()
+    othersChanged = Signal()
 
     def __init__(self, client, parent=None):
         super().__init__(parent)
@@ -45,6 +52,9 @@ class Session(QObject):
         self._adding = False
         self._loading = ""
         self._message = ""
+        self._title = ""
+        self._songs = []  # to choose from
+        self._others = None  # the rest of the song, when a single stem was opened
         self._model = TrackModel(self)
         self._model.gainsChanged.connect(
             lambda: client.set_gains(self._model.gains()))
@@ -69,15 +79,64 @@ class Session(QObject):
         """Problems to show, one per line."""
         return self._message
 
+    @Property(str, notify=titleChanged)
+    def title(self):
+        """The title of the song, empty if the files do not tell."""
+        return self._title
+
+    @Property("QVariantList", notify=songsChanged)
+    def songs(self):
+        """The songs of the opened folder, to choose from."""
+        titles = [song.title for song in self._songs]
+        return [{"title": song.title,
+                 "variant": song.variant if titles.count(song.title) > 1 else "",
+                 "instruments": ", ".join(song.instruments)} for song in self._songs]
+
+    @Property(str, notify=othersChanged)
+    def others(self):
+        """The instruments of the song that are not open, empty if none is known."""
+        return ", ".join(self._others.instruments) if self._others else ""
+
     @Slot("QVariantList")
     def openFiles(self, urls):
-        """Replace the song with these files."""
-        self._load(urls, adding=False)
+        """Replace the song with these files, or list the songs of a folder."""
+        if self._thread is not None:
+            return
+        paths = self._local_paths(urls)
+        folders = [path for path in paths if path.is_dir()]
+        if folders:
+            self._list_songs(folders, ignored=len(folders) < len(paths))
+        else:
+            self._load(paths, adding=False)
 
     @Slot("QVariantList")
     def addFiles(self, urls):
         """Add these files to the song."""
-        self._load(urls, adding=True)
+        if self._thread is None:
+            self._load(self._local_paths(urls), adding=True)
+
+    @Slot(int)
+    def openSong(self, index):
+        """Open one of the listed songs."""
+        if self._thread is None and 0 <= index < len(self._songs):
+            paths = self._songs[index].paths
+            self._show("")
+            self._load(paths, adding=False)
+
+    @Slot()
+    def dismissSongs(self):
+        self._set_songs([])
+
+    @Slot()
+    def addOthers(self):
+        """Add the other stems of the song."""
+        if self._thread is None and self._others:
+            self._show("")
+            self._load(self._others.paths, adding=True)
+
+    @Slot()
+    def dismissOthers(self):
+        self._set_others(None)
 
     @Slot()
     def dismissMessage(self):
@@ -92,18 +151,39 @@ class Session(QObject):
             self._thread.tracks = []
         self._client.close()
 
-    def _load(self, urls, adding):
-        if self._thread is not None:
-            return
+    def _local_paths(self, urls):
+        """The paths of these URLs. Shows which ones have none."""
         paths, errors = [], []
         for url in map(QUrl, urls):
             if url.isLocalFile():
-                paths.append(url.toLocalFile())
+                paths.append(Path(url.toLocalFile()))
             else:
                 errors.append(f"{url.toString()}: not a local file")
         self._show("\n".join(errors))
+        return paths
+
+    def _list_songs(self, folders, ignored):
+        songs, errors = [], []
+        for folder in folders:
+            try:
+                found = find_songs(folder)
+            except OSError as error:
+                errors.append(f"{folder}: cannot be read ({error.strerror})")
+                continue
+            if not found:
+                errors.append(f"{folder}: no song found. Its files can still be opened together.")
+            songs += found
+        if ignored:
+            errors.append("The files dropped along with a folder were ignored.")
+        if errors:
+            self._show("\n".join(filter(None, [self._message, *errors])))
+        self._set_songs(songs)
+
+    def _load(self, paths, adding):
         if not paths:
             return
+        self._set_songs([])
+        self._set_others(None)
         self._adding = adding and bool(self._tracks)
         rate = self._tracks[0].rate if self._adding else None
         self._thread = LoadThread(paths, rate, self)
@@ -118,7 +198,16 @@ class Session(QObject):
         if thread is None:
             return
         if thread.tracks:  # otherwise keep the current song
-            self._tracks = (self._tracks if self._adding else []) + thread.tracks
+            if not self._adding:
+                self._tracks = []
+                self._title = common_title(track.path for track in thread.tracks)
+                self.titleChanged.emit()
+                if thread.count == 1:
+                    self._set_others(find_others(thread.tracks[0].path))
+            for track in thread.tracks:
+                track.name = track_name(track.path, self._title,
+                                        [other.name for other in self._tracks])
+                self._tracks = [*self._tracks, track]
             self._model.set_tracks(self._tracks)
             self._client.set_tracks(self._tracks, thread.rate,
                                     self._model.gains(),
@@ -133,6 +222,14 @@ class Session(QObject):
     def _set_loading(self, text):
         self._loading = text
         self.loadingChanged.emit()
+
+    def _set_songs(self, songs):
+        self._songs = songs
+        self.songsChanged.emit()
+
+    def _set_others(self, others):
+        self._others = others
+        self.othersChanged.emit()
 
     def _show(self, message):
         self._message = message

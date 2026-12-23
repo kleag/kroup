@@ -28,10 +28,7 @@ class Track:
     source_rate: int
     source_channels: int
     memory: SharedMemory
-
-    @property
-    def name(self):
-        return self.path.stem
+    name: str  # to show; the file name unless changed
 
     def release(self):
         self.memory.close()
@@ -85,4 +82,4 @@ def load_track(path, rate=None):
         data = soxr.resample(data, source_rate, rate)
     memory = _allocate(len(data) * FRAME_BYTES)
     as_array(memory, len(data))[:] = data
-    return Track(path, len(data), rate, source_rate, source_channels, memory)
+    return Track(path, len(data), rate, source_rate, source_channels, memory, path.stem)

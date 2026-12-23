@@ -12,10 +12,10 @@ ApplicationWindow {
 
     width: 1100
     height: 560
-    minimumWidth: 940
+    minimumWidth: 1060
     minimumHeight: 320
     visible: true
-    title: "Kroup"
+    title: session.title || "Kroup"
     color: appTheme.window
 
     function chooseFiles(adding) {
@@ -23,6 +23,11 @@ ApplicationWindow {
             return
         fileDialog.adding = adding
         fileDialog.open()
+    }
+
+    function chooseFolder() {
+        if (!session.loading)
+            folderDialog.open()
     }
 
     Theme { id: appTheme }
@@ -39,6 +44,17 @@ ApplicationWindow {
                            : window.session.openFiles(selectedFiles)
     }
 
+    FolderDialog {
+        id: folderDialog
+        title: qsTr("Open a folder of songs")
+        onAccepted: window.session.openFiles([selectedFolder])
+    }
+
+    SongList {
+        theme: appTheme
+        session: window.session
+    }
+
     Shortcut { sequence: "Space"; enabled: window.hasSong; autoRepeat: false; onActivated: window.transport.toggle() }
     Shortcut { sequence: "Home"; onActivated: window.transport.stop() }
     Shortcut { sequence: "Left"; onActivated: window.transport.seek(window.transport.position - 5) }
@@ -50,6 +66,7 @@ ApplicationWindow {
     Shortcut { sequence: "Ctrl+Up"; onActivated: window.session.tracks.stepGain(lanes.currentIndex, 1) }
     Shortcut { sequence: "Ctrl+Down"; onActivated: window.session.tracks.stepGain(lanes.currentIndex, -1) }
     Shortcut { sequences: [StandardKey.Open]; onActivated: window.chooseFiles(false) }
+    Shortcut { sequence: "Ctrl+Shift+O"; onActivated: window.chooseFolder() }
     Shortcut { sequences: [StandardKey.Quit]; onActivated: window.close() }
 
     ColumnLayout {
@@ -61,6 +78,7 @@ ApplicationWindow {
             theme: appTheme
             session: window.session
             onOpenRequested: window.chooseFiles(false)
+            onFolderRequested: window.chooseFolder()
             onAddRequested: window.chooseFiles(true)
         }
 
@@ -132,18 +150,32 @@ ApplicationWindow {
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: window.session.loading ? window.session.loading
-                        : qsTr("Open all the tracks of a song, or drop them here")
+                        : qsTr("Open the tracks of a song or a folder, or drop them here")
                     color: appTheme.muted
                     font.pixelSize: 17
                 }
-                FlatButton {
+                Row {
                     anchors.horizontalCenter: parent.horizontalCenter
                     visible: !window.session.loading
-                    theme: appTheme
-                    text: qsTr("Open song…")
-                    onClicked: window.chooseFiles(false)
+                    spacing: 8
+                    FlatButton {
+                        theme: appTheme
+                        text: qsTr("Open song…")
+                        onClicked: window.chooseFiles(false)
+                    }
+                    FlatButton {
+                        theme: appTheme
+                        text: qsTr("Open folder…")
+                        onClicked: window.chooseFolder()
+                    }
                 }
             }
+        }
+
+        OthersBar {
+            Layout.fillWidth: true
+            theme: appTheme
+            session: window.session
         }
 
         Rectangle {
