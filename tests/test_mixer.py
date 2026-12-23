@@ -15,7 +15,7 @@ def ramp(frames):
 
 def make(*tracks, play=True):
     mixer = Mixer()
-    mixer.post("tracks", tracks)
+    mixer.post_tracks(tracks)
     if play:
         mixer.post("play")
     return mixer
@@ -106,7 +106,7 @@ def test_stop_rewinds():
 def test_adding_a_track_keeps_playing():
     mixer = make(constant(5000, 0.25))
     render(mixer, 1000)
-    mixer.post("tracks", [constant(5000, 0.25), constant(5000, 0.5)])
+    mixer.post_tracks([constant(5000, 0.25), constant(5000, 0.5)])
     out = render(mixer, 1000)
     np.testing.assert_allclose(out[FADE_FRAMES:], 0.75)
     assert mixer.position == 2000
@@ -128,3 +128,42 @@ def test_no_tracks():
     mixer = make()
     assert not render(mixer, 100).any()
     assert not mixer.playing
+
+
+def test_gains_glide_without_moving():
+    mixer = make(constant(9000, 0.25), constant(9000, 0.5))
+    render(mixer, 1000)
+    mixer.post("gains", [1, 0])
+    out = render(mixer, 1000)
+    np.testing.assert_allclose(out[0], 0.75)
+    assert np.abs(np.diff(out[:, 0])).max() < 0.01
+    np.testing.assert_allclose(render(mixer, 1000), 0.25)
+    mixer.post("gains", [0.5, 1])
+    render(mixer, 1000)
+    np.testing.assert_allclose(render(mixer, 1000), 0.625)
+    assert mixer.position == 5000
+
+
+def test_track_muted_during_pause_is_never_heard():
+    mixer = make(constant(9000, 0.5), play=False)
+    render(mixer, 1000)
+    mixer.post("gains", [0])
+    mixer.post("play")
+    assert not render(mixer, 1000).any()
+
+
+def test_new_tracks_start_with_their_gains():
+    mixer = make(constant(9000, 0.5))
+    render(mixer, 1000)
+    mixer.post_tracks([constant(9000, 0.5), constant(9000, 0.8)], [0.5, 0])
+    out = render(mixer, 1000)
+    np.testing.assert_allclose(out[0], 0.5, atol=1e-6)
+    np.testing.assert_allclose(out[FADE_FRAMES:], 0.25)
+
+
+def test_seek_with_reduced_gain():
+    mixer = make(constant(9000, 0.5))
+    mixer.post("gains", [0.5])
+    render(mixer, 1000)
+    mixer.post("seek", 5000)
+    np.testing.assert_allclose(render(mixer, 1000), 0.25, rtol=1e-5)

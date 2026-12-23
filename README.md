@@ -3,8 +3,9 @@
 Play along with the separate tracks (stems) of a song, for example the ones
 made by [Yaas](https://github.com/kleag/yaas).
 
-This first version opens several audio files and plays them together, in sync.
-Muting tracks, looping a part, slowing down and annotating will come later.
+Kroup opens several audio files and plays them together, in sync.
+Each track can be muted, soloed and turned up or down. Looping a part, slowing
+down and annotating will come later.
 
 ## Install and run
 
@@ -25,6 +26,9 @@ converted to the rate of the first one.
 - **Add tracks…** adds files to the open song.
 - **Space** plays and pauses, **Home** stops and goes back to the start,
   **Left** and **Right** move by 5 seconds. Click or drag on the timeline to seek.
+- **M** and **S** mute and solo the selected track, **Ctrl+Up** and **Ctrl+Down**
+  change its volume by 1 dB. **Up** and **Down**, or a click, select a track.
+  Several tracks can be soloed; a muted track stays silent even when soloed.
 
 `python -m kroup.audio.play FILE...` plays files without the interface.
 

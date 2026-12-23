@@ -43,6 +43,12 @@ ApplicationWindow {
     Shortcut { sequence: "Home"; onActivated: window.transport.stop() }
     Shortcut { sequence: "Left"; onActivated: window.transport.seek(window.transport.position - 5) }
     Shortcut { sequence: "Right"; onActivated: window.transport.seek(window.transport.position + 5) }
+    Shortcut { sequence: "Up"; onActivated: lanes.decrementCurrentIndex() }
+    Shortcut { sequence: "Down"; onActivated: lanes.incrementCurrentIndex() }
+    Shortcut { sequence: "M"; autoRepeat: false; onActivated: window.session.tracks.toggleMuted(lanes.currentIndex) }
+    Shortcut { sequence: "S"; autoRepeat: false; onActivated: window.session.tracks.toggleSoloed(lanes.currentIndex) }
+    Shortcut { sequence: "Ctrl+Up"; onActivated: window.session.tracks.stepGain(lanes.currentIndex, 1) }
+    Shortcut { sequence: "Ctrl+Down"; onActivated: window.session.tracks.stepGain(lanes.currentIndex, -1) }
     Shortcut { sequences: [StandardKey.Open]; onActivated: window.chooseFiles(false) }
     Shortcut { sequences: [StandardKey.Quit]; onActivated: window.close() }
 
@@ -73,6 +79,8 @@ ApplicationWindow {
 
             ListView {
                 id: lanes
+                objectName: "lanes"
+                highlightMoveDuration: 100
                 anchors.top: ruler.bottom
                 anchors.bottom: parent.bottom
                 width: parent.width
@@ -80,10 +88,17 @@ ApplicationWindow {
                 boundsBehavior: Flickable.StopAtBounds
                 interactive: contentHeight > height
                 model: window.session.tracks
+                Connections { // a new song: select its first track
+                    target: window.session.tracks
+                    function onModelReset() { Qt.callLater(() => { lanes.currentIndex = 0 }) }
+                }
                 delegate: TrackLane {
                     width: ListView.view.width
                     theme: appTheme
+                    tracks: window.session.tracks
                     songDuration: window.transport.duration
+                    selected: ListView.isCurrentItem
+                    onSelectRequested: ListView.view.currentIndex = index
                 }
                 ScrollBar.vertical: ScrollBar {}
             }

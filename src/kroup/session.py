@@ -46,6 +46,8 @@ class Session(QObject):
         self._loading = ""
         self._message = ""
         self._model = TrackModel(self)
+        self._model.gainsChanged.connect(
+            lambda: client.set_gains(self._model.gains()))
         self._transport = Transport(client, self)
         self._transport.error.connect(self._show)
 
@@ -117,9 +119,10 @@ class Session(QObject):
             return
         if thread.tracks:  # otherwise keep the current song
             self._tracks = (self._tracks if self._adding else []) + thread.tracks
-            self._client.set_tracks(self._tracks, thread.rate,
-                                    restart=not self._adding)
             self._model.set_tracks(self._tracks)
+            self._client.set_tracks(self._tracks, thread.rate,
+                                    self._model.gains(),
+                                    restart=not self._adding)
             self._transport.set_song(
                 max(track.frames for track in self._tracks), thread.rate)
         if thread.errors:

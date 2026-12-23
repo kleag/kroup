@@ -19,13 +19,17 @@ class FakeClient:
         self.position = self.limited = self.underruns = self.rate = 0
         self.playing = False
         self.tracks = []
+        self.gains = []
         self.errors = []
 
-    def set_tracks(self, tracks, rate, restart=True):
+    def set_tracks(self, tracks, rate, gains, restart=True):
         self.release([track for track in self.tracks if track not in tracks])
-        self.tracks, self.rate = list(tracks), rate
+        self.tracks, self.rate, self.gains = list(tracks), rate, gains
         if restart:
             self.stop()
+
+    def set_gains(self, gains):
+        self.gains = gains
 
     def play(self):
         self.playing = True
@@ -119,6 +123,88 @@ def test_open_play_seek(gui, make_file):
     wait_for(lambda: session.transport.position == pytest.approx(5, rel=0.01))
     QTest.keyClick(window, Qt.Key.Key_Home)
     assert client.position == 0
+
+
+def click(window, name, x=0.5):
+    item = window.findChild(QObject, name) or next(
+        child for child in descendants(window.contentItem()) if child.objectName() == name)
+    point = item.mapToScene(QPointF(item.width() * x, item.height() / 2)).toPoint()
+    QTest.mouseClick(window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, point)
+    QTest.qWait(20)
+    return item
+
+
+def descendants(item):
+    for child in item.childItems():
+        yield child
+        yield from descendants(child)
+
+
+def test_mute_solo_volume(gui, make_file):
+    client, session, window = gui
+    load(session.openFiles, [make_file(f"{name}.wav") for name in "abc"], session)
+    assert client.gains == [1, 1, 1]
+    click(window, "mute0")
+    assert client.gains == [0, 1, 1]
+    click(window, "solo0")
+    assert client.gains == [0, 0, 0], "mute wins over solo"
+    click(window, "solo2")
+    click(window, "mute0")
+    assert client.gains == [1, 0, 1]
+    click(window, "solo0")
+    click(window, "solo2")
+
+    slider = click(window, "volume1", 0.5)
+    assert client.gains[1] == pytest.approx(0.25, abs=0.03)
+    assert slider.property("value") == pytest.approx(0.5, abs=0.03)
+    unity = 5 + slider.property("unity") * (slider.width() - 10)  # the handle is 10 wide
+    click(window, "volume1", unity / slider.width())
+    assert client.gains[1] == 1, "snaps to 0 dB"
+    click(window, "volume1", 0.01)
+    assert client.gains[1] == pytest.approx(0, abs=0.001)
+    level = click(window, "level1")
+    assert client.gains == [1, 1, 1] and level.property("text") == "0.0"
+    assert slider.property("value") == pytest.approx(slider.property("unity"))
+
+
+def test_track_shortcuts(gui, make_file):
+    client, session, window = gui
+    load(session.openFiles, [make_file("a.wav"), make_file("b.wav")], session)
+    assert window.findChild(QObject, "lanes").property("currentIndex") == 0
+    QTest.keyClick(window, Qt.Key.Key_Down)
+    QTest.keyClick(window, Qt.Key.Key_M)
+    assert client.gains == [1, 0]
+    QTest.keyClick(window, Qt.Key.Key_M)
+    QTest.keyClick(window, Qt.Key.Key_S)
+    assert client.gains == [0, 1]
+    for _ in range(6):
+        QTest.keyClick(window, Qt.Key.Key_Down, Qt.KeyboardModifier.ControlModifier)
+    assert client.gains[1] == pytest.approx(0.501, abs=0.001)
+    click(window, "level0")
+    assert window.findChild(QObject, "lanes").property("currentIndex") == 0, "a click selects"
+    QTest.keyClick(window, Qt.Key.Key_Down)
+
+    load(session.addFiles, [make_file("c.wav")], session)
+    assert client.gains == [0, pytest.approx(0.501, abs=0.001), 0], "controls are kept"
+    assert window.findChild(QObject, "lanes").property("currentIndex") == 1
+    load(session.openFiles, [make_file("d.wav")], session)
+    assert client.gains == [1]
+    assert window.findChild(QObject, "lanes").property("currentIndex") == 0
+
+
+def test_volume_steps_reach_silence_and_come_back(gui, make_file):
+    client, session, _ = gui
+    load(session.openFiles, [make_file("a.wav")], session)
+    for _ in range(50):
+        session.tracks.stepGain(0, -1)
+    assert client.gains == [0]
+    session.tracks.stepGain(0, 1)
+    assert client.gains == [pytest.approx(0.01)]
+    for _ in range(60):
+        session.tracks.stepGain(0, 1)
+    assert client.gains == [2]
+    session.tracks.stepGain(5, 1)
+    session.tracks.toggleMuted(-1)
 
 
 def test_add_keeps_song_and_rate(gui, make_file):
