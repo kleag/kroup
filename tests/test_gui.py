@@ -1,115 +1,13 @@
-import time
-
 import numpy as np
 import pytest
 import soundfile as sf
-from PySide6.QtCore import QObject, QPoint, QPointF, Qt, QUrl, qInstallMessageHandler
+from PySide6.QtCore import QObject, QPoint, QPointF, Qt, QUrl
 from PySide6.QtGui import QGuiApplication, QWheelEvent
 from PySide6.QtQml import QQmlExpression, qmlContext
 from PySide6.QtTest import QTest
 
-from kroup.app import create_window
+from gui_tools import click, descendants, drag, load, names, wait_for
 from kroup.audio.loader import as_array
-from kroup.session import Session
-
-
-class FakeClient:
-    """Obeys commands at once, without sound."""
-
-    def __init__(self):
-        self.position = self.limited = self.underruns = self.rate = 0
-        self.playing = False
-        self.loop = self.once = None
-        self.tracks = []
-        self.gains = []
-        self.errors = []
-
-    def set_tracks(self, tracks, rate, gains, restart=True):
-        self.release([track for track in self.tracks if track not in tracks])
-        self.tracks, self.rate, self.gains = list(tracks), rate, gains
-        if restart:
-            self.stop()
-
-    def set_gains(self, gains):
-        self.gains = gains
-
-    def set_speed(self, speed):
-        self.speed = speed
-
-    def set_loop(self, loop):
-        self.loop = loop
-
-    def play_once(self, start, end):
-        self.position, self.playing, self.once = start, True, (start, end)
-
-    def play(self):
-        self.playing = True
-
-    def pause(self):
-        self.playing = False
-
-    def stop(self):
-        self.position, self.playing = 0, False
-
-    def seek(self, frame):
-        self.position = frame
-
-    def poll(self):
-        errors, self.errors = self.errors, []
-        return errors
-
-    def release(self, tracks):
-        for track in tracks:
-            track.release()
-
-    def close(self):
-        self.release(self.tracks)
-        self.tracks = []
-
-
-@pytest.fixture(scope="module")
-def app():
-    return QGuiApplication.instance() or QGuiApplication([])
-
-
-@pytest.fixture
-def gui(app):
-    """The session and its window; fails on any QML warning."""
-    warnings = []
-    previous = qInstallMessageHandler(lambda kind, context, text: warnings.append(text))
-    client = FakeClient()
-    session = Session(client)
-    engine = create_window(session)
-    assert engine.rootObjects(), warnings
-    yield client, session, engine.rootObjects()[0]
-    del engine
-    session.close()
-    app.processEvents()
-    qInstallMessageHandler(previous)
-    assert not [text for text in warnings if ".qml" in text], warnings
-
-
-@pytest.fixture
-def make_file(tmp_path):
-    def make(name, seconds=1, rate=8000):
-        path = tmp_path / name
-        sf.write(path, np.zeros((seconds * rate, 2)), rate)
-        return QUrl.fromLocalFile(str(path))
-    return make
-
-
-def wait_for(condition):
-    deadline = time.monotonic() + 10
-    while not condition():
-        assert time.monotonic() < deadline, "timed out"
-        QTest.qWait(10)
-
-
-def load(action, urls, session):
-    action(urls)
-    assert session.loading
-    wait_for(lambda: not session.loading)
-    QTest.qWait(50)
 
 
 def test_open_play_seek(gui, make_file):
@@ -134,21 +32,6 @@ def test_open_play_seek(gui, make_file):
     wait_for(lambda: session.transport.position == pytest.approx(5, rel=0.01))
     QTest.keyClick(window, Qt.Key.Key_Home)
     assert client.position == 0
-
-
-def click(window, name, x=0.5):
-    item = window.findChild(QObject, name) or next(
-        child for child in descendants(window.contentItem()) if child.objectName() == name)
-    point = item.mapToScene(QPointF(item.width() * x, item.height() / 2)).toPoint()
-    QTest.mouseClick(window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, point)
-    QTest.qWait(20)
-    return item
-
-
-def descendants(item):
-    for child in item.childItems():
-        yield child
-        yield from descendants(child)
 
 
 def test_mute_solo_volume(gui, make_file):
@@ -198,21 +81,6 @@ def test_speed(gui, make_file):
     mark = 5 + (slider.width() - 10) * 3 / 4
     click(window, "speedSlider", (mark + 3) / slider.width())
     assert client.speed == 1, "sticks to normal speed"
-
-
-def drag(window, name, start, end):
-    """Drag inside an item, from and to fractions of its width."""
-    item = window.findChild(QObject, name)
-    button, no_key = Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier
-    # All computed first, because the item may follow the mouse.
-    points = [item.mapToScene(QPointF(item.width() * (start + (end - start) * step / 10),
-                                      item.height() / 2)).toPoint() for step in range(11)]
-    QTest.mousePress(window, button, no_key, points[0])
-    for point in points[1:]:
-        QTest.mouseMove(window, point)
-        QTest.qWait(1)
-    QTest.mouseRelease(window, button, no_key, points[-1])
-    QTest.qWait(20)
 
 
 def test_select_and_loop(gui, make_file):
@@ -431,11 +299,6 @@ def test_file_dialog_selects_several_files(gui, make_file):
     expression.evaluate()
     assert not expression.hasError(), expression.error().toString()
     wait_for(lambda: len(client.tracks) == 2)
-
-
-def names(session):
-    return [session.tracks.data(session.tracks.index(row))
-            for row in range(session.tracks.rowCount())]
 
 
 def test_one_stem_offers_the_others(gui, make_file):

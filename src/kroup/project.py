@@ -1,0 +1,151 @@
+"""Project files: the tracks of a song, how they are played, and its parts.
+
+They are JSON, meant to be readable. Times are in seconds. The paths of the
+tracks are relative to the project file, except on another Windows drive.
+"""
+
+import json
+import math
+import os
+import re
+from dataclasses import dataclass
+from pathlib import Path
+
+SUFFIX = ".kroup"
+VERSION = 1
+
+_COLOR = re.compile(r"#[0-9a-fA-F]{6}")
+
+
+class ProjectError(Exception):
+    """A project cannot be read or written; the message is meant for the user."""
+
+
+@dataclass(frozen=True)
+class TrackEntry:
+    path: Path  # absolute
+    muted: bool = False
+    soloed: bool = False
+    gain: float = 1.0
+
+
+@dataclass(frozen=True)
+class Part:
+    """A named part of the song."""
+
+    name: str
+    color: str  # #rrggbb
+    notes: str
+    start: float
+    end: float
+
+
+@dataclass(frozen=True)
+class Project:
+    tracks: tuple[TrackEntry, ...]
+    parts: tuple[Part, ...] = ()
+    speed: float = 1.0
+
+
+def is_project(path):
+    return Path(path).suffix.lower() == SUFFIX
+
+
+def write(path, project):
+    """Write a project file, replacing it only once complete."""
+    folder = os.path.dirname(os.path.abspath(path))
+    content = {
+        "version": VERSION,
+        "speed": project.speed,
+        "tracks": [{"path": _relative(track.path, folder), "muted": track.muted,
+                    "soloed": track.soloed, "gain": track.gain}
+                   for track in project.tracks],
+        "parts": [{"name": part.name, "start": part.start, "end": part.end,
+                   "color": part.color, "notes": part.notes} for part in project.parts],
+    }
+    target = Path(os.path.realpath(path))  # keeps a symbolic link
+    temporary = target.with_name(f".{target.name}.tmp")
+    try:
+        data = json.dumps(content, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
+        try:
+            temporary.write_bytes(data.encode())
+            os.replace(temporary, target)
+        except OSError:
+            temporary.unlink(missing_ok=True)
+            raise
+    except OSError as error:
+        raise ProjectError(f"{path}: cannot be saved ({error.strerror})") from error
+    except UnicodeError as error:
+        raise ProjectError(f"{path}: cannot be saved (a file name is not valid text)") from error
+
+
+def read(path):
+    """Read a project file. The tracks may be missing."""
+    try:
+        content = json.loads(Path(path).read_bytes())
+    except FileNotFoundError as error:
+        raise ProjectError(f"{path}: file not found") from error
+    except OSError as error:
+        raise ProjectError(f"{path}: cannot be read ({error.strerror})") from error
+    except (ValueError, RecursionError) as error:
+        raise ProjectError(f"{path}: not a Kroup project") from error
+    try:
+        version = _get(content, "version", int)
+        if version > VERSION:
+            raise ProjectError(f"{path}: made by a newer version of Kroup")
+        folder = os.path.dirname(os.path.abspath(path))
+        tracks = tuple(_track(item, folder) for item in _get(content, "tracks", list))
+        if not tracks:
+            raise ValueError("no track")
+        return Project(tracks, tuple(map(_part, _get(content, "parts", list, []))),
+                       _number(content, "speed", 1.0))
+    except ValueError as error:
+        raise ProjectError(f"{path}: damaged project ({error})") from error
+
+
+def _relative(path, folder):
+    try:
+        path = Path(os.path.relpath(path, folder))
+    except ValueError:  # another drive
+        pass
+    return Path(path).as_posix()
+
+
+def _get(item, key, kind, default=None):
+    """A value of this type. Raises ValueError."""
+    if not isinstance(item, dict):
+        raise ValueError("unexpected structure")
+    value = item.get(key, default)
+    # For Python, True is also an int.
+    if not isinstance(value, kind) or isinstance(value, bool) and kind is not bool:
+        raise ValueError(f"wrong or missing {key}")
+    return value
+
+
+def _number(item, key, default=None):
+    try:
+        value = float(_get(item, key, (int, float), default))
+    except OverflowError:
+        value = math.inf
+    if not math.isfinite(value):
+        raise ValueError(f"wrong {key}")
+    return value
+
+
+def _track(item, folder):
+    path = _get(item, "path", str)
+    if not path:
+        raise ValueError("empty path")
+    return TrackEntry(Path(os.path.normpath(os.path.join(folder, path))),
+                      _get(item, "muted", bool, False), _get(item, "soloed", bool, False),
+                      _number(item, "gain", 1.0))
+
+
+def _part(item):
+    part = Part(_get(item, "name", str), _get(item, "color", str),
+                _get(item, "notes", str, ""), _number(item, "start"), _number(item, "end"))
+    if not 0 <= part.start < part.end:
+        raise ValueError(f"wrong times for {part.name}")
+    if not _COLOR.fullmatch(part.color):
+        raise ValueError(f"wrong color for {part.name}")
+    return part
