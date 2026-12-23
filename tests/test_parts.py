@@ -137,7 +137,7 @@ def test_save_and_open(song, make_file, tmp_path):
     load(session.openFiles, [make_file("x.wav", 2)], session)
     session.transport.setSpeed(1)
     assert session.parts.rowCount() == 0 and not session.hasProject and not session.modified
-    load(session.openRecent, str(tmp_path / "p.kroup"), session)
+    load(session.openKnown, str(tmp_path / "p.kroup"), session)
     assert names(session) == ["bass", "drums"] and session.others == ""
     assert client.gains == [0, 0.5] and client.speed == 0.75
     assert times(session) == [(3, 5)] and not session.modified
@@ -168,8 +168,9 @@ def test_projects_that_cannot_be_opened(song, make_file, tmp_path):
     session.saveAs(url(tmp_path / "p.kroup"))
     (tmp_path / "p.kroup").unlink()
     assert len(session.recents) == 1
-    session.openRecent(str(tmp_path / "p.kroup"))
-    assert "file not found" in session.message and session.recents == []
+    session.openKnown(str(tmp_path / "p.kroup"))
+    assert "file not found" in session.message and "library" in session.message
+    assert len(session.recents) == 1, "it may be located again"
 
 
 def test_locate_missing_files(song, tmp_path):
