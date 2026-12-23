@@ -67,14 +67,14 @@ def describe(*tracks):
 
 def test_engine_plays_and_swaps_songs(make_engine, make_track):
     ours, engine = make_engine(FakeStream)
-    engine.handle("tracks", 1, describe(make_track(0.25), make_track(0.5)), 44100, True)
+    engine.handle("tracks", 1, describe(make_track(0.25), make_track(0.5)), [1.0, 1.0], 44100, True)
     assert ours.recv() == ("tracks", 1)
     engine.handle("play")
     np.testing.assert_allclose(engine.stream.pull(100), 0.75)
     assert engine.status[POSITION] == 100 and engine.status[PLAYING]
 
     first = engine.stream
-    engine.handle("tracks", 2, describe(make_track(0.1, rate=48000)), 48000, True)
+    engine.handle("tracks", 2, describe(make_track(0.1, rate=48000)), [1.0], 48000, True)
     assert not first.active and engine.stream.rate == 48000
     engine.stream.pull(100)
     engine.check()
@@ -84,10 +84,10 @@ def test_engine_plays_and_swaps_songs(make_engine, make_track):
 
 def test_replaced_tracks_stay_mapped_while_in_use(make_engine, make_track):
     ours, engine = make_engine(FakeStream)
-    engine.handle("tracks", 1, describe(make_track(0.25)), 44100, True)
+    engine.handle("tracks", 1, describe(make_track(0.25)), [1.0], 44100, True)
     engine.handle("play")
     engine.stream.pull(1000)
-    engine.handle("tracks", 2, describe(make_track(0.5)), 44100, False)
+    engine.handle("tracks", 2, describe(make_track(0.5)), [1.0], 44100, False)
     engine.check()  # the callback has not seen the new tracks yet
     assert engine.retired
     out = engine.stream.pull(1000)
@@ -101,7 +101,7 @@ def test_no_output_device(make_engine, make_track):
     def fail(rate, callback):
         raise RuntimeError("no device")
     ours, engine = make_engine(fail)
-    engine.handle("tracks", 1, describe(make_track()), 44100, True)
+    engine.handle("tracks", 1, describe(make_track()), [1.0], 44100, True)
     engine.handle("play")
     engine.check()
     events = [ours.recv() for _ in range(3)]
@@ -112,7 +112,7 @@ def test_no_output_device(make_engine, make_track):
 
 def test_output_lost_while_playing(make_engine, make_track):
     ours, engine = make_engine(FakeStream)
-    engine.handle("tracks", 1, describe(make_track()), 44100, True)
+    engine.handle("tracks", 1, describe(make_track()), [1.0], 44100, True)
     engine.handle("play")
     engine.stream.pull(100)
     engine.stream.active = False

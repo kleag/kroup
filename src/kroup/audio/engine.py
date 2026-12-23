@@ -65,7 +65,7 @@ class Engine:
                 return
             self.mixer.post(command, *args)
 
-    def set_tracks(self, generation, tracks, rate, restart):
+    def set_tracks(self, generation, tracks, gains, rate, restart):
         memories = []
         try:
             for name, _ in tracks:
@@ -80,9 +80,9 @@ class Engine:
             self.rate = rate
         if restart:
             self.mixer.post("stop")
-        self.mixer.post("tracks", [
-            as_array(memory, frames)
-            for memory, (_, frames) in zip(memories, tracks)])
+        self.mixer.post_tracks(
+            [as_array(memory, frames)
+             for memory, (_, frames) in zip(memories, tracks)], gains)
         self.retired += self.memories
         self.memories = memories
         self.connection.send(("tracks", generation))

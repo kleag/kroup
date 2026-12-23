@@ -1,31 +1,98 @@
-"""The tracks of the song, as shown by the interface."""
+"""The tracks of the song and their controls, as shown by the interface."""
 
-from PySide6.QtCore import QAbstractListModel, QByteArray, QModelIndex, Qt
+import math
+from dataclasses import dataclass
 
-ROLES = ("name", "path", "duration", "details")
+from PySide6.QtCore import QAbstractListModel, QByteArray, QModelIndex, Qt, Signal, Slot
+
+from kroup.audio.loader import Track
+
+ROLES = ("name", "path", "duration", "details", "muted", "soloed", "gain", "audible")
+
+MAX_GAIN = 2.0  # +6 dB
+LOWEST_STEP_DB = -40  # stepping below this silences the track
+
+
+@dataclass
+class Strip:
+    """A track and its controls."""
+
+    track: Track
+    muted: bool = False
+    soloed: bool = False
+    gain: float = 1.0
 
 
 class TrackModel(QAbstractListModel):
+    gainsChanged = Signal()
+
     def __init__(self, parent=None):
         super().__init__(parent)
-        self._tracks = []
+        self._strips = []
 
     def set_tracks(self, tracks):
-        self.beginResetModel()
-        self._tracks = list(tracks)
-        self.endResetModel()
+        """Show these tracks. Those already there keep their controls."""
+        current = [strip.track for strip in self._strips]
+        kept = len(current)
+        if kept and current == tracks[:kept]:
+            if len(tracks) > kept:
+                self.beginInsertRows(QModelIndex(), kept, len(tracks) - 1)
+                self._strips += map(Strip, tracks[kept:])
+                self.endInsertRows()
+        else:
+            self.beginResetModel()
+            self._strips = [Strip(track) for track in tracks]
+            self.endResetModel()
+
+    def gains(self):
+        """The gain to play each track with, given mute and solo."""
+        return [strip.gain if self._audible(strip) else 0.0
+                for strip in self._strips]
+
+    @Slot(int)
+    def toggleMuted(self, row):
+        if self._valid(row):
+            self._strips[row].muted = not self._strips[row].muted
+            self._changed()
+
+    @Slot(int)
+    def toggleSoloed(self, row):
+        if self._valid(row):
+            self._strips[row].soloed = not self._strips[row].soloed
+            self._changed()
+
+    @Slot(int, float)
+    def setGain(self, row, gain):
+        if self._valid(row):
+            self._strips[row].gain = min(max(gain, 0.0), MAX_GAIN)
+            self._changed()
+
+    @Slot(int, float)
+    def stepGain(self, row, decibels):
+        """Turn a track up or down."""
+        if not self._valid(row):
+            return
+        gain = self._strips[row].gain
+        if gain > 0:
+            level = round(20 * math.log10(gain) + decibels, 1)
+        else:
+            level = -math.inf
+        if decibels > 0:
+            level = max(level, LOWEST_STEP_DB)
+        self.setGain(row, 10 ** (level / 20) if level >= LOWEST_STEP_DB else 0.0)
 
     def rowCount(self, parent=QModelIndex()):
-        return 0 if parent.isValid() else len(self._tracks)
+        return 0 if parent.isValid() else len(self._strips)
 
     def roleNames(self):
         return {Qt.ItemDataRole.UserRole + i: QByteArray(name.encode())
                 for i, name in enumerate(ROLES)}
 
     def data(self, index, role=Qt.ItemDataRole.DisplayRole):
-        if not index.isValid() or not 0 <= index.row() < len(self._tracks):
+        if not index.isValid() or not self._valid(index.row()):
             return None
-        track = self._tracks[index.row()]
+        strip = self._strips[index.row()]
+        track = strip.track
         if role == Qt.ItemDataRole.DisplayRole:
             return track.name
         position = role - Qt.ItemDataRole.UserRole
@@ -38,4 +105,20 @@ class TrackModel(QAbstractListModel):
             "path": str(track.path),
             "duration": track.frames / track.rate,
             "details": f"{channels}, {track.source_rate / 1000:g} kHz",
+            "muted": strip.muted,
+            "soloed": strip.soloed,
+            "gain": strip.gain,
+            "audible": self._audible(strip),
         }[ROLES[position]]
+
+    def _valid(self, row):
+        return 0 <= row < len(self._strips)
+
+    def _audible(self, strip):
+        soloing = any(other.soloed for other in self._strips)
+        return not strip.muted and (strip.soloed or not soloing)
+
+    def _changed(self):
+        # A solo changes whether the other tracks are heard.
+        self.dataChanged.emit(self.index(0), self.index(len(self._strips) - 1))
+        self.gainsChanged.emit()

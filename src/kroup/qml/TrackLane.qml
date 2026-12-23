@@ -1,17 +1,25 @@
 import QtQuick
 import QtQuick.Controls.Basic
+import QtQuick.Layouts
 
 Item {
     id: lane
 
     required property Theme theme
+    required property var tracks
     required property real songDuration
+    required property bool selected
+    signal selectRequested()
 
     required property int index
     required property string name
     required property string path
     required property string details
     required property real duration
+    required property bool muted
+    required property bool soloed
+    required property real gain
+    required property bool audible
 
     readonly property color regionColor: theme.regions[Math.max(index, 0) % theme.regions.length] // -1 while being removed
 
@@ -21,41 +29,82 @@ Item {
         id: header
         width: lane.theme.headerWidth
         height: parent.height - 1
-        color: lane.theme.panel
+        color: lane.selected ? lane.theme.selected : lane.theme.panel
+
+        TapHandler { onTapped: lane.selectRequested() }
 
         Rectangle {
-            width: 4
+            width: lane.selected ? 8 : 4
             height: parent.height
             color: lane.regionColor
         }
-        Column {
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.left: parent.left
-            anchors.right: parent.right
+        ColumnLayout {
+            anchors.fill: parent
             anchors.leftMargin: 16
-            anchors.rightMargin: 12
+            anchors.rightMargin: 10
+            anchors.topMargin: 8
+            anchors.bottomMargin: 8
             spacing: 4
 
             Text {
-                width: parent.width
+                Layout.fillWidth: true
                 text: lane.name
                 textFormat: Text.PlainText
                 elide: Text.ElideMiddle // the end tells the stems apart
                 color: lane.theme.text
                 font.pixelSize: 14
+
+                HoverHandler { id: hover }
+                ToolTip.text: lane.path + "\n" + lane.theme.time(lane.duration, 0) + ", " + lane.details
+                ToolTip.visible: hover.hovered
+                ToolTip.delay: 600
             }
-            Text {
-                width: parent.width
-                text: lane.theme.time(lane.duration, 0) + "  " + lane.details
-                elide: Text.ElideRight
-                color: lane.theme.muted
-                font.pixelSize: 12
+            RowLayout {
+                spacing: 6
+
+                LetterButton {
+                    objectName: "mute" + lane.index
+                    theme: lane.theme
+                    text: "M"
+                    tip: qsTr("Mute (M)")
+                    on: lane.muted
+                    onColor: lane.theme.warning
+                    onClicked: lane.tracks.toggleMuted(lane.index)
+                }
+                LetterButton {
+                    objectName: "solo" + lane.index
+                    theme: lane.theme
+                    text: "S"
+                    tip: qsTr("Solo (S)")
+                    on: lane.soloed
+                    onColor: lane.theme.solo
+                    onClicked: lane.tracks.toggleSoloed(lane.index)
+                }
+                VolumeSlider {
+                    objectName: "volume" + lane.index
+                    Layout.fillWidth: true
+                    Layout.leftMargin: 4
+                    theme: lane.theme
+                    gain: lane.gain
+                    onGainRequested: gain => lane.tracks.setGain(lane.index, gain)
+                }
+                Text {
+                    objectName: "level" + lane.index
+                    Layout.preferredWidth: 36
+                    horizontalAlignment: Text.AlignRight
+                    text: lane.theme.decibels(lane.gain)
+                    color: lane.theme.muted
+                    font.pixelSize: 12
+                    font.features: { "tnum": 1 }
+
+                    HoverHandler { id: levelHover }
+                    TapHandler { onTapped: lane.tracks.setGain(lane.index, 1) }
+                    ToolTip.text: qsTr("Volume in dB. Click to go back to 0.")
+                    ToolTip.visible: levelHover.hovered
+                    ToolTip.delay: 600
+                }
             }
         }
-        HoverHandler { id: hover }
-        ToolTip.text: lane.path
-        ToolTip.visible: hover.hovered
-        ToolTip.delay: 600
     }
 
     Rectangle {
@@ -69,6 +118,7 @@ Item {
             width: lane.songDuration > 0 ? parent.width * Math.min(1, lane.duration / lane.songDuration) : 0
             height: parent.height - 12
             radius: 3
+            opacity: lane.audible ? 1 : 0.3
             color: Qt.alpha(lane.regionColor, 0.45)
             border.color: lane.regionColor
         }

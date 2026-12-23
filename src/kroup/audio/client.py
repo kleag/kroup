@@ -19,6 +19,7 @@ class EngineClient:
         self._generation = 0
         self._tracks = []
         self._retired = []  # (generation from which it is unused, track)
+        self._gains = []
         self._rate = 0
 
     # Status
@@ -48,16 +49,24 @@ class EngineClient:
 
     # Commands
 
-    def set_tracks(self, tracks, rate, restart=True):
+    def set_tracks(self, tracks, rate, gains=None, restart=True):
+        """Replace the tracks. Each has a gain, 1 by default."""
         self._generation += 1
         self._retired += [(self._generation, track) for track in self._tracks
                           if track not in tracks]
         self._tracks = list(tracks)
+        self._gains = list(gains) if gains is not None else [1.0] * len(tracks)
         self._rate = rate
         if self._alive():
             self._send_tracks(restart)
         else:
             self._start()
+
+    def set_gains(self, gains):
+        """Change the gain of every track, in order."""
+        self._gains = list(gains)
+        if self._alive():  # otherwise sent with the tracks at the next start
+            self._send("gains", self._gains)
 
     def play(self):
         self._command("play")
@@ -133,7 +142,7 @@ class EngineClient:
     def _send_tracks(self, restart):
         self._send("tracks", self._generation,
                    [(track.memory.name, track.frames) for track in self._tracks],
-                   self._rate, restart)
+                   self._gains, self._rate, restart)
 
     def _send(self, *message):
         try:
