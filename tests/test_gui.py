@@ -477,6 +477,46 @@ def test_view_follows_the_playhead(gui, make_file):
     assert view.property("start") < 5, "playing shows the playhead"
 
 
+def test_following_survives_drags_and_restarts(gui, make_file):
+    client, session, window = gui
+    load(session.openFiles, [make_file("a.wav", 100)], session)
+    view, shown = view_of(window)
+    left, no_key = Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier
+    area = window.findChild(QObject, "seekArea")
+    edge = area.mapToScene(QPointF(area.width() - 3, 60)).toPoint()
+
+    def go(seconds):
+        client.position = round(seconds * 8000)
+        session.transport.refresh()
+
+    view.zoomAt(0, 10)
+    client.play()
+    go(5)
+    QTest.mousePress(window, left, no_key, edge)
+    go(9.98)
+    go(10.5)
+    assert shown() == (0, 10), "stays still during a drag"
+    QTest.mouseRelease(window, left, no_key, edge)
+    go(10.6)
+    assert view.property("start") == pytest.approx(10.1, abs=0.01)
+
+    view.scrollTo(50)
+    QTest.mouseClick(window, left, no_key, area.mapToScene(QPointF(3, 60)).toPoint())
+    go(49.9)
+    go(50.1)
+    assert shown() == (50, 10), "a click in the view does not move it"
+
+    for playing_first in (False, True):
+        client.pause()
+        view.scrollTo(90)
+        go(100)
+        client.play()  # starts again from the beginning
+        if playing_first:
+            session.transport.refresh()
+        go(0)
+        assert shown() == (0, 10)
+
+
 def test_lanes_are_not_redrawn_while_playing(gui, make_file, monkeypatch):
     from kroup import waveform
     client, session, window = gui

@@ -17,6 +17,9 @@ QtObject {
     property real zoomedStart: 0
     property real zoomedSpan: 0
     property real lastPosition: 0
+    // After a seek, the position heard starts a little before the one asked
+    // for, which must not turn the page back.
+    readonly property real latencyMargin: 0.3
 
     readonly property real minimumSpan: Math.min(1, duration)
     readonly property real span: fitted ? duration : Math.min(zoomedSpan, duration)
@@ -58,14 +61,15 @@ QtObject {
 
     onPositionChanged: {
         // Only when it was visible: the user may be looking elsewhere.
-        if (playing && following && !held && contains(lastPosition) && position >= end)
+        if (playing && following && !held && contains(lastPosition)
+                && (position >= end || position < start - latencyMargin))
             reveal(position + 0.001)
-        lastPosition = position
+        // When it runs out of the view during a drag, turn the page afterwards.
+        if (!held || contains(position))
+            lastPosition = position
     }
     onPlayingChanged: {
-        // The position heard starts a little before the one asked for, which
-        // must not turn the page back.
-        if (playing && following && !contains(position + 0.3))
+        if (playing && following && !contains(position + latencyMargin))
             reveal(position)
     }
     onFollowingChanged: if (following) reveal(position)
