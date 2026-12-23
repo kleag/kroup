@@ -1,0 +1,295 @@
+import json
+import os
+from pathlib import Path
+
+import pytest
+from PySide6.QtCore import QObject, Qt, QUrl
+from PySide6.QtTest import QTest
+
+from gui_tools import click, descendants, load, names, wait_for
+from kroup import library as library_module
+from kroup.app import create_window
+from kroup.library import Library, LibraryError, status
+from kroup.project import Project, TrackEntry, write
+from kroup.session import Session
+
+
+@pytest.fixture
+def clock(monkeypatch):
+    """Each use of a song is one second after the previous one."""
+    seconds = iter(range(1000, 2000))
+    monkeypatch.setattr(library_module.time, "time", lambda: next(seconds))
+
+
+def shown(library, order):
+    return [song.name for song in library.sorted(order)]
+
+
+def test_sorting(clock):
+    library = Library()
+    for name in ("Zoé", "été", "Eté 2", "abc", "Fin"):
+        library.touch(f"/{name}.kroup")
+    library.touch("/abc.kroup")
+    assert shown(library, "name") == ["abc", "été", "Eté 2", "Fin", "Zoé"]
+    assert shown(library, "used") == ["abc", "Fin", "Eté 2", "été", "Zoé"]
+    library.set_label("/Zoé.kroup", "  Rock  lent ")
+    library.set_label("/abc.kroup", "rock LENT")
+    library.set_label("/Fin.kroup", "à jouer")
+    assert library.labels() == ["à jouer", "Rock lent"], "the same label, as first spelled"
+    assert shown(library, "label") == ["Fin", "abc", "Zoé", "été", "Eté 2"]
+    library.set_label("/Fin.kroup", "À jouer")
+    assert "À jouer" in library.labels(), "its only song may change the spelling"
+
+
+def test_two_windows(tmp_path):
+    file = tmp_path / "data" / "library.json"
+    first, second = Library(file), Library(file)
+    first.touch("/a.kroup")
+    second.touch("/b.kroup")
+    first.set_label("/b.kroup", "x")
+    second.remove("/a.kroup")
+    first.load()
+    assert [(song.path, song.label) for song in first.sorted("name")] == [("/b.kroup", "x")]
+    assert [path.name for path in file.parent.iterdir()] == ["library.json"]
+
+
+def test_relocate():
+    library = Library()
+    for path in ("/old.kroup", "/new.kroup"):
+        library.touch(path)
+        library.set_label(path, path)
+    library.relocate("/old.kroup", "/new.kroup")
+    [song] = library.sorted("name")
+    assert (song.path, song.label) == ("/new.kroup", "/old.kroup")
+    library.relocate("/gone.kroup", "/other.kroup")
+    assert "/other.kroup" not in library
+
+
+@pytest.mark.parametrize("content", [
+    "{", "[]", '"a"', "{}", '{"version": 1, "songs": [3]}',
+    '{"version": 1, "songs": [{"path": "/a", "label": null, "used": 1}]}',
+    '{"version": 1, "songs": [{"path": "/a", "label": "", "used": NaN}]}'])
+def test_damaged_library_is_kept(tmp_path, content):
+    file = tmp_path / "library.json"
+    file.write_text(content)
+    library = Library(file)
+    with pytest.raises(LibraryError, match="damaged"):
+        library.load()
+    assert file.read_text() == content
+    with pytest.raises(LibraryError, match="kept as library.json.damaged1"):
+        library.touch("/a.kroup")
+    assert (tmp_path / "library.json.damaged1").read_text() == content
+    library.load()
+    assert "/a.kroup" in library
+
+
+def test_library_of_a_newer_version(tmp_path):
+    file = tmp_path / "library.json"
+    file.write_text('{"version": 2}')
+    with pytest.raises(LibraryError, match="newer"):
+        Library(file).touch("/a.kroup")
+    assert file.read_text() == '{"version": 2}'
+
+
+def test_failed_write_keeps_the_library(tmp_path, monkeypatch):
+    file = tmp_path / "library.json"
+    library = Library(file)
+    library.touch("/a.kroup")
+    before = file.read_text()
+
+    def fail(*_):
+        raise OSError(28, "No space left")
+    monkeypatch.setattr("os.replace", fail)
+    with pytest.raises(LibraryError, match="No space left"):
+        library.touch("/b.kroup")
+    assert file.read_text() == before and list(tmp_path.iterdir()) == [file]
+
+
+def test_starts_with_the_recent_projects(tmp_path):
+    (tmp_path / "recent.json").write_text(json.dumps(["/b.kroup", "/a.kroup"]))
+    library = Library(tmp_path / "library.json")
+    library.load()
+    assert shown(library, "used") == ["b", "a"]
+    library.remove("/a.kroup")
+    library.remove("/b.kroup")
+    library.load()
+    assert shown(library, "used") == [], "only once"
+
+
+def test_status(tmp_path):
+    path = tmp_path / "a.kroup"
+    assert status(path) == "missing"
+    path.write_text("no")
+    assert status(path) == "damaged"
+    write(path, Project((TrackEntry(tmp_path / "a.wav"),)))
+    assert status(path) == "incomplete"
+    (tmp_path / "a.wav").touch()
+    assert status(path) == ""
+
+
+# Through the interface
+
+def url(path):
+    return QUrl.fromLocalFile(str(path))
+
+
+def popup(window, name):
+    return window.findChild(QObject, name)
+
+
+def open_library(window):
+    QTest.keyClick(window, Qt.Key.Key_L, Qt.KeyboardModifier.ControlModifier)
+    wait_for(lambda: popup(window, "library").property("opened"))
+    rows = popup(window, "librarySongs")
+    wait_for(lambda: rows.property("count") == 0 or
+             any(item.objectName() == "forget0" and item.width() for item in descendants(rows)))
+    QTest.qWait(20)
+
+
+def texts(window):
+    root = window.contentItem().parentItem() or window.contentItem()
+    return [item.property("text") for item in descendants(root)
+            if item.isVisible() and item.property("text")]
+
+
+@pytest.fixture
+def songs(gui, make_file, tmp_path, clock):
+    """Three saved songs: c, then b, then a, which is open."""
+    client, session, window = gui
+    for name in "cba":
+        load(session.openFiles, [make_file(f"{name}.wav")], session)
+        assert session.saveAs(url(tmp_path / f"{name}.kroup"))
+    return client, session, window
+
+
+def test_only_projects_are_added(gui, make_file, tmp_path):
+    _, session, window = gui
+    load(session.openFiles, [make_file("a.wav")], session)
+    open_library(window)
+    assert session.library == [] and any("No song yet" in text for text in texts(window))
+    assert session.saveAs(url(tmp_path / "a.kroup"))
+    session.listLibrary()
+    assert [song["name"] for song in session.library] == ["a"]
+
+
+def test_open_from_the_library(songs):
+    client, session, window = songs
+    session.parts.add("solo", "#a86f5b", "", 0, 1)
+    open_library(window)
+    assert [song["name"] for song in session.library] == ["a", "b", "c"]
+    QTest.keyClick(window, Qt.Key.Key_Down)
+    QTest.keyClick(window, Qt.Key.Key_Return)
+    wait_for(lambda: popup(window, "unsavedPrompt").property("opened"))
+    click(window, "discardChanges")
+    wait_for(lambda: names(session) == ["b"] and not session.loading)
+    wait_for(lambda: not popup(window, "library").property("visible"))
+    open_library(window)
+    assert [song["name"] for song in session.library] == ["b", "a", "c"], "it was just used"
+    click(window, "librarySong2")
+    wait_for(lambda: names(session) == ["c"] and not session.loading)
+    assert not client.playing
+
+
+def test_open_from_the_project_menu(songs):
+    _, session, window = songs
+    click(window, "projectButton")
+    wait_for(lambda: popup(window, "projectMenu").property("opened"))
+    click(window, "libraryItem")
+    wait_for(lambda: popup(window, "library").property("opened"))
+    wait_for(lambda: not popup(window, "projectMenu").property("visible"))
+    QTest.keyClick(window, Qt.Key.Key_Down)
+    QTest.keyClick(window, Qt.Key.Key_Return)
+    wait_for(lambda: names(session) == ["b"] and not session.loading)
+
+
+def test_label_and_group(songs):
+    client, session, window = songs
+    open_library(window)
+    click(window, "label1")
+    wait_for(lambda: popup(window, "labelEditor").property("opened"))
+    for key in "m s lpf":
+        QTest.keyClick(window, key)
+    QTest.keyClick(window, Qt.Key.Key_Return)
+    assert not client.playing and client.gains == [1] and client.loop is None
+    assert [song["label"] for song in session.library] == ["", "m s lpf", ""]
+    wait_for(lambda: not popup(window, "labelEditor").property("visible"))
+    assert popup(window, "librarySongs").property("currentIndex") == 1
+
+    click(window, "sort_label")
+    assert [song["name"] for song in session.library] == ["b", "a", "c"]
+    assert [song["startsGroup"] for song in session.library] == [True, True, False]
+    assert "No label" in texts(window)
+    click(window, "label2")
+    wait_for(lambda: popup(window, "labelEditor").property("opened"))
+    click(window, "knownLabel0")
+    assert [song["name"] for song in session.library] == ["b", "c", "a"]
+    wait_for(lambda: not popup(window, "labelEditor").property("visible"))
+    click(window, "sort_name")
+    assert [song["name"] for song in session.library] == ["a", "b", "c"]
+    QTest.keyClick(window, Qt.Key.Key_Escape)
+    wait_for(lambda: not popup(window, "library").property("visible"))
+
+
+def test_remove_keeps_the_files(songs, tmp_path):
+    _, session, window = songs
+    before = sorted(tmp_path.iterdir())
+    open_library(window)
+    click(window, "forget1")
+    assert [song["name"] for song in session.library] == ["a", "c"]
+    assert [song["name"] for song in session.recents] == ["a", "c"]
+    assert sorted(tmp_path.iterdir()) == before and len(before) == 6
+    assert popup(window, "library").property("opened")
+
+
+def test_moved_songs(songs, tmp_path):
+    _, session, window = songs
+    session.setLabel(str(tmp_path / "b.kroup"), "x")
+    (tmp_path / "new").mkdir()
+    for name in ("b.kroup", "b.wav", "c.wav"):
+        (tmp_path / name).rename(tmp_path / "new" / name)
+    open_library(window)
+    assert [song["status"] for song in session.library] == ["", "missing", "incomplete"]
+    assert any(text.startswith("Moved or deleted") for text in texts(window))
+
+    click(window, "locate1")
+    dialog = popup(window, "locateSong")
+    assert dialog.property("visible") and dialog.property("path") == str(tmp_path / "b.kroup")
+    dialog.reject()
+    session.relocateSong(str(tmp_path / "b.kroup"), url(tmp_path / "new" / "b.wav"))
+    QTest.qWait(20)
+    assert "not a Kroup project" in popup(window, "libraryProblem").property("text")
+    assert session.library[1]["status"] == "missing"
+    session.relocateSong(str(tmp_path / "b.kroup"), url(tmp_path / "new" / "b.kroup"))
+    song = session.library[1]
+    assert (Path(song["folder"]), song["label"], song["status"]) == (tmp_path / "new", "x", "")
+    assert session.libraryProblem == ""
+
+    click(window, "locate2")
+    wait_for(lambda: popup(window, "missingFiles").property("opened"))
+    session.locate(session.missing[0], url(tmp_path / "new" / "c.wav"))
+    wait_for(lambda: names(session) == ["c"] and not session.loading)
+    session.save()
+    session.listLibrary()
+    assert [song["status"] for song in session.library] == ["", "", ""]
+
+
+def test_library_that_cannot_be_saved(songs, tmp_path):
+    client, _, _ = songs
+    (tmp_path / "library.json").write_text("{")
+    session = Session(client, library_file=os.path.join(tmp_path, "library.json"))
+    assert "damaged" in session.message
+    engine = create_window(session)
+    window = engine.rootObjects()[0]
+    for _ in range(2):
+        open_library(window)
+        problem = popup(window, "libraryProblem")
+        assert problem.isVisible() and problem.property("text").count("damaged") == 1
+        assert not any("No song yet" in text for text in texts(window))
+        QTest.keyClick(window, Qt.Key.Key_Escape)
+        wait_for(lambda: not popup(window, "library").property("visible"))
+    assert session.message.count("damaged") == 1
+    load(session.openKnown, str(tmp_path / "a.kroup"), session)
+    assert names(session) == ["a"] and "kept as library.json.damaged1" in session.message
+    session.saveAs(url(tmp_path / "a.kroup"))
+    assert session.message == ""
+    del engine

@@ -51,6 +51,11 @@ converted to the rate of the first one.
 - **Ctrl+S** saves the project: the tracks with their mute, solo and volume, the
   speed and the parts. **Open song…** also opens projects, and the **Project**
   menu lists the last ones.
+- **Ctrl+L** opens the library: all the songs that were saved as projects, or
+  opened from one. Click a song to open it. Give it a label to group it with
+  others, and sort by name, label or date last used. A song that was moved is
+  shown as such, and can be located again. Removing a song from the library does
+  not delete any file.
 - **M** and **S** mute and solo the selected track, **Ctrl+Up** and **Ctrl+Down**
   change its volume by 1 dB. **Up** and **Down**, or a click, select a track.
   Several tracks can be soloed; a muted track stays silent even when soloed.
@@ -85,7 +90,8 @@ opened without some of its files still remembers them.
   `client.py` controls that process; `loader.py` decodes files into shared memory.
   `peaks.py` summarizes each track when it is loaded, to draw its waveform.
 - `songs.py` recognizes the stems of a song from their names.
-- `project.py` reads and writes project files; `recent.py` remembers the last ones.
+- `project.py` reads and writes project files; `library.py` remembers them, with
+  their labels, in the user's application data folder.
 - `session.py`, `transport.py`, `track_model.py` and `part_model.py` connect it to the QML
   interface in `qml/`. `waveform.py` draws the tracks. `TimeView.qml` holds the
   visible part of the song: everything along the time axis is placed by it.

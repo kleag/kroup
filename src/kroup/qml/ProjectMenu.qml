@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 
-// Saves the project, and lists the ones opened last.
+// Saves the project, opens the library, and lists the songs used last.
 Menu {
     id: menu
 
@@ -10,6 +10,7 @@ Menu {
     readonly property bool hasSong: session.transport.duration > 0
     signal saveRequested()
     signal saveAsRequested()
+    signal libraryRequested()
 
     objectName: "projectMenu"
     width: 320
@@ -64,6 +65,13 @@ Menu {
         enabled: menu.hasSong
         onTriggered: menu.saveAsRequested()
     }
+    Entry {
+        objectName: "libraryItem"
+        text: qsTr("Library…")
+        side: "Ctrl+L"
+        enabled: !menu.session.loading
+        onTriggered: menu.libraryRequested()
+    }
     MenuSeparator {
         contentItem: Rectangle {
             implicitHeight: 1
@@ -75,7 +83,7 @@ Menu {
         enabled: false
     }
     Instantiator { // always the same entries: removing one from a menu is not clean
-        model: 8 // as many as are remembered
+        model: 8 // as many as the session gives
         delegate: Entry {
             required property int index
             readonly property var project: menu.session.recents[index]
@@ -84,11 +92,11 @@ Menu {
             visible: project !== undefined
             height: visible ? implicitHeight : 0
             enabled: visible && !menu.session.loading
-            onTriggered: menu.session.openRecent(project.path)
+            onTriggered: menu.session.openKnown(project.path)
             ToolTip.text: project?.path ?? ""
             ToolTip.visible: hovered
             ToolTip.delay: 600
         }
-        onObjectAdded: (index, object) => menu.insertItem(4 + index, object)
+        onObjectAdded: (index, object) => menu.insertItem(5 + index, object)
     }
 }

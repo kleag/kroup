@@ -8,12 +8,14 @@ from PySide6.QtCore import Property, QObject, QThread, QUrl, Signal, Slot
 
 from kroup import project as project_file
 from kroup.audio.loader import TrackError, load_track
+from kroup.library import SORTS, Library, LibraryError, status
 from kroup.part_model import PartModel
 from kroup.project import SUFFIX, Project, ProjectError, is_project
-from kroup.recent import RecentProjects
 from kroup.songs import common_title, find_others, find_songs, join_halves, other_half, track_name
 from kroup.track_model import TrackModel
 from kroup.transport import Transport
+
+MOST_RECENTS = 8
 
 
 @dataclass
@@ -73,9 +75,10 @@ class Session(QObject):
     confirmingChanged = Signal()
     missingChanged = Signal()
     recentsChanged = Signal()
+    libraryChanged = Signal()
     closeConfirmed = Signal()
 
-    def __init__(self, client, parent=None, recent_file=None):
+    def __init__(self, client, parent=None, library_file=None):
         super().__init__(parent)
         self._client = client
         self._tracks = []
@@ -92,7 +95,10 @@ class Session(QObject):
         self._modified = False
         self._pending = None  # what to do once the changes are saved or given up
         self._opening = None  # the project whose files are missing
-        self._recent = RecentProjects(recent_file)
+        self._library = Library(library_file)
+        self._library_sort = "used"
+        self._library_rows = []  # as last listed
+        self._library_problem = ""
         self._parts = PartModel(self)
         self._parts.changed.connect(self._check_modified)
         self._model = TrackModel(self)
@@ -102,6 +108,8 @@ class Session(QObject):
         self._transport = Transport(client, self)
         self._transport.error.connect(self._show)
         self._transport.speedChanged.connect(self._check_modified)
+        self._use_library(self._library.load)
+        self._show(self._library_problem)
 
     @Property(QObject, constant=True)
     def tracks(self):
@@ -183,9 +191,65 @@ class Session(QObject):
 
     @Property("QVariantList", notify=recentsChanged)
     def recents(self):
-        """The projects opened last."""
-        return [{"path": path, "name": Path(path).stem, "folder": os.path.dirname(path)}
-                for path in self._recent.paths]
+        """The songs of the library used last."""
+        return [{"path": song.path, "name": song.name}
+                for song in self._library.sorted("used")[:MOST_RECENTS]]
+
+    @Property("QVariantList", notify=libraryChanged)
+    def library(self):
+        """All the known songs, as they were when last listed."""
+        return self._library_rows
+
+    @Property("QStringList", notify=libraryChanged)
+    def labels(self):
+        return self._library.labels()
+
+    @Property(str, notify=libraryChanged)
+    def librarySort(self):
+        """One of SORTS."""
+        return self._library_sort
+
+    @Property(str, notify=libraryChanged)
+    def libraryProblem(self):
+        """Why the last action on the library failed, empty if it did not."""
+        return self._library_problem
+
+    @Slot()
+    def listLibrary(self):
+        """Read the library again, and check the files of its songs."""
+        self._use_library(self._library.load)
+        self._list_library()
+
+    @Slot(str)
+    def sortLibrary(self, order):
+        if order in SORTS:
+            self._library_sort = order
+            self._list_library()
+
+    @Slot(str, str)
+    def setLabel(self, path, label):
+        self._use_library(self._library.set_label, path, label)
+        self._list_library()
+
+    @Slot(str)
+    def forgetSong(self, path):
+        """Remove a song from the library. Its files are left alone."""
+        self._use_library(self._library.remove, path)
+        self._list_library()
+
+    @Slot(str, QUrl)
+    def relocateSong(self, path, url):
+        """Tell where the project of a song is now."""
+        new_path = url.toLocalFile()  # empty if it is not local
+        try:
+            if not new_path:
+                raise ProjectError(f"{url.toString()}: not a local file")
+            project_file.read(new_path)
+        except ProjectError as error:
+            self._library_problem = str(error)
+        else:
+            self._use_library(self._library.relocate, path, new_path)
+        self._list_library()
 
     @Slot(result=bool)
     def save(self):
@@ -219,7 +283,7 @@ class Session(QObject):
         self.confirmingChanged.emit()
 
     @Slot(str)
-    def openRecent(self, path):
+    def openKnown(self, path):
         if self._thread is None:
             self._show("")
             self._confirm(lambda: self._open_project(Path(path)))
@@ -403,17 +467,18 @@ class Session(QObject):
         self.titleChanged.emit()
         self._check_modified()
         if path:
-            self._recent.add(path)
-            self.recentsChanged.emit()
+            self._use_library(self._library.touch, path)
+            if self._library_problem:
+                self._show("\n".join(filter(None, [self._message, self._library_problem])))
 
     def _open_project(self, path):
         try:
             project = project_file.read(path)
         except ProjectError as error:
-            self._show(str(error))
-            if not path.exists():
-                self._recent.remove(path)
-                self.recentsChanged.emit()
+            hint = ""
+            if path in self._library and not os.path.isfile(path):
+                hint = ". The library can locate it again, or forget it."
+            self._show(str(error) + hint)
             return
         self._set_songs([])
         self._opening = Opening(path, project)
@@ -502,6 +567,28 @@ class Session(QObject):
         self._parts.set_parts(opening.project.parts)
         # Files found elsewhere are worth saving.
         self._set_project(opening.path, None if opening.located else self._state())
+
+    def _use_library(self, action, *args):
+        """Read or change the library. A failure is told by libraryProblem, but stops nothing."""
+        self._library_problem = ""
+        try:
+            action(*args)
+        except LibraryError as error:
+            self._library_problem = str(error)
+        self.recentsChanged.emit()
+
+    def _list_library(self):
+        by_label = self._library_sort == "label"
+        previous = None
+        self._library_rows = []
+        for song in self._library.sorted(self._library_sort):
+            starts = by_label and song.label != previous
+            previous = song.label
+            self._library_rows.append({
+                "path": song.path, "name": song.name, "folder": os.path.dirname(song.path),
+                "label": song.label, "used": song.used, "status": status(song.path),
+                "startsGroup": starts})
+        self.libraryChanged.emit()
 
     def _set_loading(self, text):
         self._loading = text

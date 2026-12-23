@@ -29,6 +29,8 @@ AbstractButton {
     }
     contentItem: Text {
         text: button.text
+        textFormat: Text.PlainText
+        elide: Text.ElideRight
         color: button.on ? button.theme.window : button.theme.text
         font.pixelSize: 13
         font.bold: button.on
