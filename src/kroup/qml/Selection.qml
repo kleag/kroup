@@ -7,20 +7,24 @@ Item {
 
     required property Theme theme
     required property var transport
+    required property TimeView view
     required property real rulerHeight
     readonly property real reach: 6 // how close to an edge to grab it, in pixels
 
-    // While dragging: from the edge that stays to the one that moves, in pixels.
+    // While dragging: from the edge that stays to the one that moves, in song
+    // seconds because the view may move meanwhile.
     property real anchor: 0
     property real moving: 0
     property bool dragging: false
 
+    readonly property bool held: area.pressed || firstEdge.pressed || lastEdge.pressed
     readonly property bool shown: dragging || transport.hasSelection
-    readonly property real first: dragging ? Math.min(anchor, moving) : toX(transport.selectionStart)
-    readonly property real last: dragging ? Math.max(anchor, moving) : toX(transport.selectionEnd)
+    readonly property real first: dragging ? view.xAt(Math.min(anchor, moving))
+                                           : view.xAt(transport.selectionStart)
+    readonly property real last: dragging ? view.xAt(Math.max(anchor, moving))
+                                          : view.xAt(transport.selectionEnd)
 
-    function toX(seconds) { return seconds / Math.max(transport.duration, 0.001) * width }
-    function toSeconds(x) { return x / width * transport.duration }
+    clip: true // the edges may be out of view
 
     Rectangle { // on the ruler
         visible: selection.shown
@@ -40,11 +44,11 @@ Item {
 
     // Follows a drag, from the edge or the point that stays.
     function dragTo(x) {
-        moving = Math.min(Math.max(x, 0), width)
+        moving = view.secondsAt(x)
         dragging = true
     }
     function endDrag() {
-        transport.select(toSeconds(anchor), toSeconds(moving))
+        transport.select(anchor, moving)
         dragging = false
     }
 
@@ -61,7 +65,7 @@ Item {
 
         onPressed: mouse => {
             pressedAt = mouse.x
-            selection.anchor = mouse.x
+            selection.anchor = selection.view.secondsAt(mouse.x)
         }
         onPositionChanged: mouse => {
             if (selection.dragging || Math.abs(mouse.x - pressedAt) >= Application.styleHints.startDragDistance)
@@ -71,7 +75,7 @@ Item {
             if (selection.dragging)
                 selection.endDrag()
             else
-                selection.transport.seek(selection.toSeconds(mouse.x))
+                selection.transport.seek(selection.view.secondsAt(mouse.x))
         }
         onCanceled: selection.dragging = false
     }
@@ -103,7 +107,8 @@ Item {
         onPressed: mouse => {
             pressedAt = songX(mouse)
             offset = edgeX - pressedAt
-            selection.anchor = opposite
+            selection.anchor = isFirst ? selection.transport.selectionEnd
+                                       : selection.transport.selectionStart
         }
         onPositionChanged: mouse => {
             if (pressed && (selection.dragging || Math.abs(songX(mouse) - pressedAt) >= 2))
@@ -113,7 +118,7 @@ Item {
             if (selection.dragging)
                 selection.endDrag()
             else
-                selection.transport.seek(selection.toSeconds(songX(mouse)))
+                selection.transport.seek(selection.view.secondsAt(songX(mouse)))
         }
         onCanceled: selection.dragging = false
 
@@ -127,11 +132,13 @@ Item {
     }
 
     Edge {
+        id: firstEdge
         objectName: "firstEdge"
         edgeX: selection.first
         opposite: selection.last
     }
     Edge {
+        id: lastEdge
         objectName: "lastEdge"
         edgeX: selection.last
         opposite: selection.first

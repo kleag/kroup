@@ -7,7 +7,8 @@ from PySide6.QtCore import QAbstractListModel, QByteArray, QModelIndex, Qt, Sign
 
 from kroup.audio.loader import Track
 
-ROLES = ("name", "path", "duration", "details", "muted", "soloed", "gain", "audible")
+ROLES = ("name", "path", "duration", "details", "muted", "soloed", "gain", "audible",
+         "peaks")
 
 MAX_GAIN = 2.0  # +6 dB
 LOWEST_STEP_DB = -40  # stepping below this silences the track
@@ -109,6 +110,7 @@ class TrackModel(QAbstractListModel):
             "soloed": strip.soloed,
             "gain": strip.gain,
             "audible": self._audible(strip),
+            "peaks": track.peaks,
         }[ROLES[position]]
 
     def _valid(self, row):

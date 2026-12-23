@@ -1,13 +1,14 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+import Kroup
 
 Item {
     id: lane
 
     required property Theme theme
     required property var tracks
-    required property real songDuration
+    required property TimeView view
     required property bool selected
     signal selectRequested()
 
@@ -20,6 +21,7 @@ Item {
     required property bool soloed
     required property real gain
     required property bool audible
+    required property var peaks
 
     readonly property color regionColor: theme.regions[Math.max(index, 0) % theme.regions.length] // -1 while being removed
 
@@ -112,15 +114,30 @@ Item {
         anchors.right: parent.right
         height: parent.height - 1
         color: lane.theme.lane
+        clip: true
 
         Rectangle {
+            // Hides its ends a little out of sight when they are not visible.
+            readonly property real end: Math.min(lane.view.xAt(lane.duration), parent.width + 8)
+            x: Math.max(lane.view.xAt(0), -8)
             y: 6
-            width: lane.songDuration > 0 ? parent.width * Math.min(1, lane.duration / lane.songDuration) : 0
+            width: Math.max(end - x, 0)
             height: parent.height - 12
             radius: 3
             opacity: lane.audible ? 1 : 0.3
-            color: Qt.alpha(lane.regionColor, 0.45)
-            border.color: lane.regionColor
+            color: Qt.alpha(lane.regionColor, 0.25)
+            border.color: Qt.alpha(lane.regionColor, 0.6)
+        }
+        Waveform {
+            objectName: "waveform" + lane.index
+            y: 9
+            width: parent.width
+            height: parent.height - 18
+            opacity: lane.audible ? 1 : 0.3
+            peaks: lane.peaks
+            start: lane.view.start
+            span: lane.view.span
+            color: Qt.lighter(lane.regionColor, 1.25)
         }
     }
 }

@@ -9,6 +9,8 @@ Rectangle {
     readonly property var transport: session.transport
     readonly property bool hasSong: transport.duration > 0
 
+    signal stopRequested()
+    signal onceRequested()
     signal openRequested()
     signal addRequested()
 
@@ -34,7 +36,7 @@ Rectangle {
             enabled: bar.hasSong
             symbol: "stop"
             tip: qsTr("Stop and go back to the start (Home)")
-            onClicked: bar.transport.stop()
+            onClicked: bar.stopRequested()
         }
         FlatButton {
             objectName: "loopButton"
@@ -54,7 +56,7 @@ Rectangle {
             enabled: bar.transport.hasSelection
             symbol: "once"
             tip: qsTr("Play the selection once (Shift+Space)")
-            onClicked: bar.transport.playSelection()
+            onClicked: bar.onceRequested()
         }
         FlatButton {
             objectName: "clearButton"

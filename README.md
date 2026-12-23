@@ -5,8 +5,9 @@ made by [Yaas](https://github.com/kleag/yaas).
 
 Kroup opens several audio files and plays them together, in sync.
 Each track can be muted, soloed and turned up or down, and the song can be
-slowed down or sped up without changing its pitch. A difficult part can be
-played in a loop, at any speed. Annotating will come later.
+slowed down or sped up without changing its pitch. The waveforms show where the
+parts start, and a difficult part can be played in a loop, at any speed.
+Annotating will come later.
 
 ## Install and run
 
@@ -26,12 +27,16 @@ converted to the rate of the first one.
 - **Open song…** (Ctrl+O) replaces the song. Dropping files does the same.
 - **Add tracks…** adds files to the open song.
 - **Space** plays and pauses, **Home** stops and goes back to the start,
-  **Left** and **Right** move by 5 seconds. Click on
-  the timeline, or drag over the tracks, to seek.
+  **Left** and **Right** move by 5 seconds. Click on the timeline, or drag over
+  the tracks, to seek.
+- **Ctrl+wheel** zooms around the mouse pointer, **Ctrl++** and **Ctrl+-** around
+  the playhead. **Shift+wheel**, a sideways wheel or the scroll bar moves along
+  the song. **Fit** (Ctrl+0) shows the whole song.
+- **Follow** (F) turns the page when the playhead leaves the view.
 - The slider next to the time changes the speed, from 25% to 125%, at the same
   pitch.
-- Drag on the ruler to select a part, then drag its edges, there or
-  over the tracks, to move them.
+- Drag on the ruler to select a part, then drag its edges, there or over the
+  tracks, to move them.
   **L** switches looping on and off: only the selection is played, or the whole
   song when nothing is selected. **Shift+Space** plays the selection once, and
   **Escape** clears it.
@@ -51,10 +56,13 @@ converted to the rate of the first one.
 - `kroup/audio/` does not depend on Qt. `mixer.py` sums the tracks from a single
   position, counted in frames of the song. It also makes a loop, as an endless
   sound. `stretcher.py` changes the speed of the mix, looped or not.
-  `engine.py` runs it in a separate process, because a busy interface would otherwise make the sound drop out.
+  `engine.py` runs it in a separate process, because a busy interface would
+  otherwise make the sound drop out.
   `client.py` controls that process; `loader.py` decodes files into shared memory.
+  `peaks.py` summarizes each track when it is loaded, to draw its waveform.
 - `session.py`, `transport.py` and `track_model.py` connect it to the QML
-  interface in `qml/`.
+  interface in `qml/`. `waveform.py` draws the tracks. `TimeView.qml` holds the
+  visible part of the song: everything along the time axis is placed by it.
 
 ## License
 
