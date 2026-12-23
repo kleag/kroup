@@ -7,6 +7,7 @@ from PySide6.QtCore import Property, QObject, QTimer, Signal, Slot
 REFRESH_MS = 33
 MIN_SPEED, MAX_SPEED = 0.25, 1.25
 MIN_SELECTION = 0.05  # seconds
+STOP_UNITS = "", "beat", "bar"
 LIMITED_SECONDS = 1.0  # how long the "too loud" light stays on
 
 
@@ -15,6 +16,7 @@ class Transport(QObject):
     songChanged = Signal()
     speedChanged = Signal()
     loopChanged = Signal()
+    stopOnChanged = Signal()
     error = Signal(str)
 
     def __init__(self, client, parent=None):
@@ -23,12 +25,13 @@ class Transport(QObject):
         self._rate = 1
         self._frames = 0
         self._speed = 1.0
+        self._stop_on = ""
         self._selection = None  # (start, end) in frames
         self._looping = False
         self._loop = None  # what the client was told
         self._limited_count = 0
         self._limited_at = None
-        self._state = (0.0, False, False, 0)
+        self._state = (0.0, False, False, 0, False, False)
         self._timer = QTimer(self, interval=REFRESH_MS)
         self._timer.timeout.connect(self.refresh)
         self._timer.start()
@@ -60,7 +63,8 @@ class Transport(QObject):
         limited = (self._limited_at is not None
                    and now - self._limited_at < LIMITED_SECONDS)
         position = min(self._client.position, self._frames) / self._rate
-        state = (position, self._client.playing, limited, self._client.underruns)
+        state = (position, self._client.playing, limited, self._client.underruns,
+                 self._client.counting, self._client.stopping)
         if state != self._state:
             self._state = state
             self.changed.emit()
@@ -81,6 +85,24 @@ class Transport(QObject):
     def underruns(self):
         return self._state[3]
 
+    @Property(bool, notify=changed)
+    def counting(self):
+        """Whether a count-in is being heard."""
+        return self._state[4]
+
+    @Property(bool, notify=changed)
+    def stopping(self):
+        """Whether playback is about to pause on a beat."""
+        return self._state[5]
+
+    @property
+    def frames(self):
+        return self._frames
+
+    @property
+    def rate(self):
+        return self._rate
+
     @Property(float, notify=songChanged)
     def duration(self):
         return self._frames / self._rate
@@ -100,7 +122,10 @@ class Transport(QObject):
     @Slot(float)
     def setSpeed(self, speed):
         """Change the speed, to a whole percentage. The pitch does not change."""
-        speed = min(max(round(speed, 2), MIN_SPEED), MAX_SPEED)
+        self.setExactSpeed(round(speed, 2))
+
+    def setExactSpeed(self, speed):
+        speed = min(max(round(speed, 4), MIN_SPEED), MAX_SPEED)
         if speed != self._speed:
             self._speed = speed
             self._client.set_speed(speed)
@@ -127,6 +152,14 @@ class Transport(QObject):
         """Select the part between two times, in any order. Nothing if too short."""
         start, end = (min(max(round(seconds * self._rate), 0), self._frames)
                       for seconds in sorted((first, last)))
+        self.select_frames(start, end)
+
+    @property
+    def selection(self):
+        """(start, end) in frames, or None."""
+        return self._selection
+
+    def select_frames(self, start, end):
         long_enough = end - start >= MIN_SELECTION * self._rate
         self._selection = (start, end) if long_enough else None
         self._update_loop()
@@ -147,9 +180,23 @@ class Transport(QObject):
         if self._selection:
             self._client.play_once(*self._selection)
 
+    @Property(str, notify=stopOnChanged)
+    def stopOn(self):
+        """What to wait for when pausing: "beat", "bar", or nothing."""
+        return self._stop_on
+
+    @Slot(str)
+    def setStopOn(self, unit):
+        if unit in STOP_UNITS and unit != self._stop_on:
+            self._stop_on = unit
+            self.stopOnChanged.emit()
+
     @Slot()
     def toggle(self):
-        if self._client.playing:
+        """Play or pause. While waiting for a beat to pause on, pause at once."""
+        if self._client.playing and self._stop_on:
+            self._client.pause_on(self._stop_on)
+        elif self._client.playing:
             self._client.pause()
         else:
             self._client.play()

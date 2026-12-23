@@ -42,7 +42,6 @@ Rectangle {
         }
         FlatButton {
             objectName: "loopButton"
-            Layout.leftMargin: 8
             theme: bar.theme
             enabled: bar.hasSong
             symbol: "loop"
@@ -69,7 +68,7 @@ Rectangle {
             onClicked: bar.transport.clearSelection()
         }
         Text {
-            Layout.leftMargin: 16
+            Layout.leftMargin: 8
             Layout.preferredWidth: 104
             horizontalAlignment: Text.AlignRight
             text: bar.theme.time(bar.transport.position, 1)
@@ -112,7 +111,10 @@ Rectangle {
             text: qsTr("%1 BPM").arg(bar.rhythm.tempo ? Math.round(bar.rhythm.tempo) : bar.rhythm.busy ? "…" : "–")
             tip: bar.rhythm.busy ? qsTr("Finding the beats") : qsTr("Tempo at the playhead. Click to correct the beats.")
             on: beatPanel.visible
-            onClicked: beatPanel.visible ? beatPanel.close() : beatPanel.open()
+            onClicked: {
+                practicePanel.close()
+                beatPanel.visible ? beatPanel.close() : beatPanel.open()
+            }
 
             BeatPanel {
                 id: beatPanel
@@ -122,16 +124,39 @@ Rectangle {
                 playing: bar.transport.playing
             }
         }
+        FlatButton {
+            objectName: "practiceButton"
+            implicitWidth: 40
+            theme: bar.theme
+            enabled: bar.hasSong
+            symbol: "metronome"
+            tip: qsTr("Play in rhythm: metronome (K), count-in, pause on a beat")
+            on: practicePanel.visible || bar.session.practice.metronome
+            onClicked: {
+                beatPanel.close()
+                practicePanel.visible ? practicePanel.close() : practicePanel.open()
+            }
+
+            PracticePanel {
+                id: practicePanel
+                y: parent.height + 16
+                theme: bar.theme
+                practice: bar.session.practice
+                rhythm: bar.rhythm
+                transport: bar.transport
+            }
+        }
         Text {
             objectName: "status"
             Layout.fillWidth: true
-            Layout.leftMargin: 8
             wrapMode: Text.Wrap
             maximumLineCount: 2
             elide: Text.ElideRight
             text: bar.session.loading ? bar.session.loading
-                : bar.transport.limited ? qsTr("Too loud, volume reduced") : ""
-            color: bar.session.loading ? bar.theme.muted : bar.theme.warning
+                : bar.transport.limited ? qsTr("Too loud, volume reduced")
+                : bar.transport.stopping ? qsTr("Pausing on the beat")
+                : bar.transport.counting ? qsTr("Count-in") : ""
+            color: bar.transport.limited && !bar.session.loading ? bar.theme.warning : bar.theme.muted
             font.pixelSize: 13
         }
         FlatButton {

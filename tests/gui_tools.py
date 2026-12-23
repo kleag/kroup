@@ -14,7 +14,9 @@ class FakeClient:
 
     def __init__(self):
         self.position = self.limited = self.underruns = self.rate = 0
-        self.playing = False
+        self.playing = self.counting = self.stopping = False
+        self.metronome, self.count_in = (False, 1.0), (0, False)
+        self.pulse = None
         self.loop = self.once = None
         self.tracks = []
         self.gains = []
@@ -34,6 +36,18 @@ class FakeClient:
 
     def set_loop(self, loop):
         self.loop = loop
+
+    def set_pulse(self, pulse):
+        self.pulse = pulse
+
+    def set_metronome(self, on, gain):
+        self.metronome = on, gain
+
+    def set_count_in(self, bars, every_turn):
+        self.count_in = bars, every_turn
+
+    def pause_on(self, unit):
+        self.playing, self.stopping = not self.stopping, unit
 
     def play_once(self, start, end):
         self.position, self.playing, self.once = start, True, (start, end)
