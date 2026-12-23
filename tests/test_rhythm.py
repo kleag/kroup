@@ -4,8 +4,8 @@ import numpy as np
 import pytest
 from PySide6.QtCore import QObject, Qt
 from PySide6.QtTest import QTest
-from test_gui import app, click, drag, gui, load, make_file, wait_for  # noqa: F401
 
+from gui_tools import click, drag, load, wait_for
 from kroup.audio.beat_detector import Cancelled
 from kroup.audio.beats import FPS, Activation
 
@@ -20,7 +20,7 @@ def every_half_second(mono, cancelled=None):
 
 
 @pytest.fixture
-def song(gui, make_file):  # noqa: F811
+def song(gui, make_file):
     client, session, window = gui
     session.rhythm._detect = every_half_second
     load(session.openFiles, [make_file("a.wav", 20)], session)
@@ -43,7 +43,7 @@ def test_tempo_follows_the_speed(song):
     assert label(window) == "60 BPM"
 
 
-def test_playback_and_loading_do_not_wait(gui, make_file):  # noqa: F811
+def test_playback_and_loading_do_not_wait(gui, make_file):
     client, session, window = gui
     rhythm, go, stopped = session.rhythm, threading.Event(), []
 
@@ -69,7 +69,7 @@ def test_playback_and_loading_do_not_wait(gui, make_file):  # noqa: F811
     assert len(rhythm.beats) == 21, "the beats of the last song"
 
 
-def test_failure_is_shown(gui, make_file):  # noqa: F811
+def test_failure_is_shown(gui, make_file):
     client, session, window = gui
 
     def fail(mono, cancelled):
@@ -129,7 +129,7 @@ def test_corrections_have_limits(song):
     assert rhythm.tempo >= 15
 
 
-def test_added_tracks_keep_corrections(song, make_file):  # noqa: F811
+def test_added_tracks_keep_corrections(song, make_file):
     client, session, window = song
     load(session.addFiles, [make_file("b.wav", 30)], session)
     wait_for(lambda: not session.rhythm.busy)

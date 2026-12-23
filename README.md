@@ -7,8 +7,8 @@ Kroup opens several audio files and plays them together, in sync.
 Each track can be muted, soloed and turned up or down, and the song can be
 slowed down or sped up without changing its pitch. The waveforms show where the
 parts start, and a difficult part can be played in a loop, at any speed.
-The beats and bars are found and shown.
-Annotating will come later.
+The beats and bars are found and shown. The parts can be named and annotated, and
+everything is found again in a project file.
 
 ## Install and run
 
@@ -19,7 +19,7 @@ are untested.
 ```bash
 uv venv
 uv pip install -e . --group dev
-.venv/bin/kroup                  # or: .venv/bin/kroup song_*.wav, or a folder
+.venv/bin/kroup                  # or: .venv/bin/kroup song_*.wav, a project or a folder
 ```
 
 It reads WAV, FLAC, OGG, MP3 and AIFF. Files with different sample rates are
@@ -50,6 +50,13 @@ converted to the rate of the first one.
   **L** switches looping on and off: only the selection is played, or the whole
   song when nothing is selected. **Shift+Space** plays the selection once, and
   **Escape** clears it.
+- **P** names the selected part: it is then shown above the tracks, with its
+  color and notes. Click a part to select it, ready to loop. Drag it, or its
+  ends, to change it: this does not happen when moving the selection on the
+  ruler. Double-click it to edit or delete it.
+- **Ctrl+S** saves the project: the tracks with their mute, solo and volume, the
+  speed and the parts. **Open song…** also opens projects, and the **Project**
+  menu lists the last ones.
 - **M** and **S** mute and solo the selected track, **Ctrl+Up** and **Ctrl+Down**
   change its volume by 1 dB. **Up** and **Down**, or a click, select a track.
   Several tracks can be soloed; a muted track stays silent even when soloed.
@@ -61,6 +68,11 @@ as separate songs. Other files can still be opened together.
 
 The two mono files Ardour makes of a stereo one (`…%L.wav` and `…%R.wav`) are
 played as a single stereo track.
+
+A project is a JSON file, `Song title.kroup`. It does not contain the audio, only
+the paths of the tracks, relative to it: move them together. When a file is
+missing, Kroup asks where it is, then looks for the others from there. A project
+opened without some of its files still remembers them.
 
 `python -m kroup.audio.play FILE...` plays files without the interface.
 
@@ -84,7 +96,8 @@ played as a single stereo track.
   of positions, in frames of the song, and corrects them. `rhythm.py` and
   `beat_grid.py` connect it to the interface.
 - `songs.py` recognizes the stems of a song from their names.
-- `session.py`, `transport.py` and `track_model.py` connect it to the QML
+- `project.py` reads and writes project files; `recent.py` remembers the last ones.
+- `session.py`, `transport.py`, `track_model.py` and `part_model.py` connect it to the QML
   interface in `qml/`. `waveform.py` draws the tracks. `TimeView.qml` holds the
   visible part of the song: everything along the time axis is placed by it.
 

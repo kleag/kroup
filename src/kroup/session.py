@@ -1,15 +1,38 @@
 """The open song: loads files in the background and hands them to the player."""
 
+import os
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from PySide6.QtCore import Property, QObject, QThread, QUrl, Signal, Slot
 
+from kroup import project as project_file
 from kroup.audio.beat_detector import detect
 from kroup.audio.loader import TrackError, load_track
+from kroup.part_model import PartModel
+from kroup.project import SUFFIX, Project, ProjectError, is_project
+from kroup.recent import RecentProjects
 from kroup.rhythm import Rhythm
 from kroup.songs import common_title, find_others, find_songs, join_halves, other_half, track_name
 from kroup.track_model import TrackModel
 from kroup.transport import Transport
+
+
+@dataclass
+class Opening:
+    """A project being opened."""
+
+    path: Path
+    project: Project
+    located: dict = field(default_factory=dict)  # where missing files are now
+
+    def path_of(self, entry):
+        return self.located.get(entry.path, entry.path)
+
+    def missing(self):
+        """The missing files, each once."""
+        paths = dict.fromkeys(entry.path for entry in self.project.tracks)
+        return [path for path in paths if path not in self.located and not path.is_file()]
 
 
 class LoadThread(QThread):
@@ -21,6 +44,7 @@ class LoadThread(QThread):
         self.count = len(paths)
         self.rate = rate
         self.tracks = []
+        self.indexes = []  # of the path of each track
         self.errors = []
 
     def run(self):
@@ -37,6 +61,7 @@ class LoadThread(QThread):
             else:
                 self.rate = track.rate
                 self.tracks.append(track)
+                self.indexes.append(done)
 
 
 class Session(QObject):
@@ -45,8 +70,14 @@ class Session(QObject):
     titleChanged = Signal()
     songsChanged = Signal()
     othersChanged = Signal()
+    projectChanged = Signal()
+    modifiedChanged = Signal()
+    confirmingChanged = Signal()
+    missingChanged = Signal()
+    recentsChanged = Signal()
+    closeConfirmed = Signal()
 
-    def __init__(self, client, parent=None, detect_beats=detect):
+    def __init__(self, client, parent=None, recent_file=None, detect_beats=detect):
         super().__init__(parent)
         self._client = client
         self._tracks = []
@@ -57,17 +88,32 @@ class Session(QObject):
         self._title = ""
         self._songs = []  # to choose from
         self._others = None  # the rest of the song, when a single stem was opened
+        self._project_path = None
+        self._saved = None  # what the project file holds, None if outdated
+        self._unloaded = []  # (position, entry) of the tracks the project keeps anyway
+        self._modified = False
+        self._pending = None  # what to do once the changes are saved or given up
+        self._opening = None  # the project whose files are missing
+        self._recent = RecentProjects(recent_file)
+        self._parts = PartModel(self)
+        self._parts.changed.connect(self._check_modified)
         self._model = TrackModel(self)
+        self._model.gainsChanged.connect(self._check_modified)
         self._model.gainsChanged.connect(
             lambda: client.set_gains(self._model.gains()))
         self._transport = Transport(client, self)
         self._transport.error.connect(self._show)
+        self._transport.speedChanged.connect(self._check_modified)
         self._rhythm = Rhythm(client, self._transport, detect_beats, self)
         self._rhythm.error.connect(self._show_more)
 
     @Property(QObject, constant=True)
     def tracks(self):
         return self._model
+
+    @Property(QObject, constant=True)
+    def parts(self):
+        return self._parts
 
     @Property(QObject, constant=True)
     def transport(self):
@@ -89,8 +135,8 @@ class Session(QObject):
 
     @Property(str, notify=titleChanged)
     def title(self):
-        """The title of the song, empty if the files do not tell."""
-        return self._title
+        """The title of the song, empty if neither the files nor the project tell."""
+        return self._title or (self._project_path.stem if self._project_path else "")
 
     @Property("QVariantList", notify=songsChanged)
     def songs(self):
@@ -105,23 +151,146 @@ class Session(QObject):
         """The instruments of the song that are not open, empty if none is known."""
         return ", ".join(self._others.instruments) if self._others else ""
 
+    @Property(bool, notify=projectChanged)
+    def hasProject(self):
+        """Whether the song has a project file."""
+        return self._project_path is not None
+
+    @Property(QUrl, notify=projectChanged)
+    def suggestedProject(self):
+        """Where to save the project, unless the user prefers elsewhere."""
+        if self._project_path:
+            return QUrl.fromLocalFile(str(self._project_path))
+        if not self._tracks:
+            return QUrl()
+        first = self._tracks[0]
+        name = (self._title or first.name) + SUFFIX
+        return QUrl.fromLocalFile(os.path.join(os.path.abspath(first.path.parent), name))
+
+    @Property(bool, notify=modifiedChanged)
+    def modified(self):
+        """Whether something would be lost. Without a project, only parts count."""
+        return self._modified
+
+    @Property(bool, notify=confirmingChanged)
+    def confirming(self):
+        """Whether to ask what to do with the changes before going on."""
+        return self._pending is not None
+
+    @Property("QStringList", notify=missingChanged)
+    def missing(self):
+        """The files of the project being opened that cannot be found."""
+        return list(map(str, self._opening.missing())) if self._opening else []
+
+    @Property(bool, notify=missingChanged)
+    def canSkipMissing(self):
+        if not self._opening:
+            return False
+        missing = self._opening.missing()
+        return any(entry.path not in missing for entry in self._opening.project.tracks)
+
+    @Property("QVariantList", notify=recentsChanged)
+    def recents(self):
+        """The projects opened last."""
+        return [{"path": path, "name": Path(path).stem, "folder": os.path.dirname(path)}
+                for path in self._recent.paths]
+
+    @Slot(result=bool)
+    def save(self):
+        """Save the project where it was. Then do what was waiting for it."""
+        return self._project_path is not None and self._save(self._project_path)
+
+    @Slot(QUrl, result=bool)
+    def saveAs(self, url):
+        if not url.isLocalFile():
+            return self._save_failed(f"{url.toString()}: not a local file")
+        path = Path(url.toLocalFile())
+        if not is_project(path):
+            path = path.with_name(path.name + SUFFIX)
+            if path.exists() and path != self._project_path:  # the user was not asked
+                return self._save_failed(f"{path}: already exists")
+        return self._save(path)
+
+    @Slot()
+    def requestClose(self):
+        """Emit closeConfirmed, once the user agrees."""
+        self._confirm(self.closeConfirmed.emit)
+
+    @Slot()
+    def discardChanges(self):
+        """Do what was waiting, without saving."""
+        self._resume()
+
+    @Slot()
+    def cancelPending(self):
+        self._pending = None
+        self.confirmingChanged.emit()
+
+    @Slot(str)
+    def openRecent(self, path):
+        if self._thread is None:
+            self._show("")
+            self._confirm(lambda: self._open_project(Path(path)))
+
+    @Slot(str, QUrl)
+    def locate(self, missing, url):
+        """Tell where a missing file is. The others may have moved along with it."""
+        if not self._opening or not url.isLocalFile():
+            return
+        missing = Path(missing)
+        [path] = join_halves([url.toLocalFile()])
+        self._opening.located[missing] = path
+        for other in self._opening.missing():
+            try:
+                moved = os.path.relpath(other, missing.parent)
+            except ValueError:  # another drive
+                continue
+            moved = Path(os.path.normpath(path.parent / moved))
+            if moved.is_file():
+                self._opening.located[other] = moved
+        if self._opening.missing():
+            self.missingChanged.emit()
+        else:
+            self._load_project()
+
+    @Slot()
+    def skipMissing(self):
+        """Open the project without the missing files. It still remembers them."""
+        if self.canSkipMissing:
+            self._load_project()
+
+    @Slot()
+    def cancelOpening(self):
+        self._opening = None
+        self.missingChanged.emit()
+
     @Slot("QVariantList")
     def openFiles(self, urls):
-        """Replace the song with these files, or list the songs of a folder."""
+        """Replace the song with these files or this project, or list the songs of a folder."""
         if self._thread is not None:
             return
         paths = self._local_paths(urls)
         folders = [path for path in paths if path.is_dir()]
         if folders:
             self._list_songs(folders, ignored=len(folders) < len(paths))
-        else:
-            self._load(paths, adding=False)
+        elif any(map(is_project, paths)):
+            if len(paths) == 1:
+                self._confirm(lambda: self._open_project(paths[0]))
+            else:
+                self._show("Open a project on its own, without other files.")
+        elif paths:
+            self._confirm(lambda: self._load(paths, adding=False))
 
     @Slot("QVariantList")
     def addFiles(self, urls):
         """Add these files to the song."""
-        if self._thread is None:
-            self._load(self._local_paths(urls), adding=True)
+        if self._thread is not None:
+            return
+        paths = self._local_paths(urls)
+        if any(map(is_project, paths)):
+            self._show("A project cannot be added to a song.")
+        else:
+            self._load(paths, adding=True)
 
     @Slot(int)
     def openSong(self, index):
@@ -129,7 +298,7 @@ class Session(QObject):
         if self._thread is None and 0 <= index < len(self._songs):
             paths = self._songs[index].paths
             self._show("")
-            self._load(paths, adding=False)
+            self._confirm(lambda: self._load(paths, adding=False))
 
     @Slot()
     def dismissSongs(self):
@@ -188,14 +357,99 @@ class Session(QObject):
             self._show_more(*errors)
         self._set_songs(songs)
 
-    def _load(self, paths, adding):
-        if not paths:
+    def _state(self):
+        """The project as it is now."""
+        entries = self._model.entries()
+        for position, entry in self._unloaded:
+            entries.insert(position, entry)
+        return Project(tuple(entries), self._parts.parts(), self._transport.speed)
+
+    def _check_modified(self):
+        if self._project_path:
+            modified = self._state() != self._saved
+        else:
+            modified = self._parts.rowCount() > 0
+        if modified != self._modified:
+            self._modified = modified
+            self.modifiedChanged.emit()
+
+    def _confirm(self, action):
+        """Do this now, or once the user has decided about the changes."""
+        if self._modified:
+            self._pending = action
+            self.confirmingChanged.emit()
+        else:
+            action()
+
+    def _resume(self):
+        action, self._pending = self._pending, None
+        if action:
+            self.confirmingChanged.emit()
+            action()
+
+    def _save(self, path):
+        if not self._tracks:
+            return False
+        state = self._state()
+        try:
+            project_file.write(path, state)
+        except ProjectError as error:
+            return self._save_failed(str(error))
+        self._show("")
+        self._set_project(path, state)
+        self._resume()
+        return True
+
+    def _save_failed(self, message):
+        self._show(message)
+        self.cancelPending()
+        return False
+
+    def _set_project(self, path, saved):
+        """The song is now in this project file, or in none."""
+        self._project_path, self._saved = path, saved
+        self.projectChanged.emit()
+        self.titleChanged.emit()
+        self._check_modified()
+        if path:
+            self._recent.add(path)
+            self.recentsChanged.emit()
+
+    def _open_project(self, path):
+        try:
+            project = project_file.read(path)
+        except ProjectError as error:
+            self._show(str(error))
+            if not path.exists():
+                self._recent.remove(path)
+                self.recentsChanged.emit()
             return
-        paths = join_halves(paths)
+        self._set_songs([])
+        self._opening = Opening(path, project)
+        if self._opening.missing():
+            self.missingChanged.emit()
+        else:
+            self._load_project()
+
+    def _load_project(self):
+        """Load the files that were found."""
+        opening = self._opening
+        self.cancelOpening()
+        missing = opening.missing()
+        entries = [entry for entry in opening.project.tracks if entry.path not in missing]
+        self._load([opening.path_of(entry) for entry in entries], adding=False,
+                   opening=opening, entries=entries)
+
+    def _load(self, paths, adding, opening=None, entries=None):
+        if not paths or self._thread is not None:
+            return
+        if not opening:
+            paths = join_halves(paths)
         self._set_songs([])
         self._set_others(None)
         self._adding = adding and bool(self._tracks)
         rate = self._tracks[0].rate if self._adding else None
+        self._loading_project = (opening, entries)
         self._thread = LoadThread(paths, rate, self)
         self._thread.progress.connect(
             lambda done: self._set_loading(f"Loading track {done + 1} of {len(paths)}"))
@@ -207,18 +461,21 @@ class Session(QObject):
         thread, self._thread = self._thread, None
         if thread is None:
             return
+        opening, entries = self._loading_project
         if thread.tracks:  # otherwise keep the current song
             if not self._adding:
                 self._tracks = []
                 self._title = common_title(track.path for track in thread.tracks)
-                self.titleChanged.emit()
-                if thread.count == 1:
+                if thread.count == 1 and not opening:
                     self._set_others(find_others(thread.tracks[0].path))
             for track in thread.tracks:
                 track.name = track_name(track.path, self._title,
                                         [other.name for other in self._tracks])
                 self._tracks = [*self._tracks, track]
-            self._model.set_tracks(self._tracks)
+            if opening:
+                entries = [entries[index] for index in thread.indexes]
+                self._transport.setSpeed(opening.project.speed)
+            self._model.set_tracks(self._tracks, entries)
             self._client.set_tracks(self._tracks, thread.rate,
                                     self._model.gains(),
                                     restart=not self._adding)
@@ -226,10 +483,35 @@ class Session(QObject):
                 max(track.frames for track in self._tracks), thread.rate,
                 keep_selection=self._adding)
             self._rhythm.set_song(self._tracks, thread.rate, keep=self._adding)
+            if self._adding:  # what was missing may be back
+                paths = {entry.path for entry in self._model.entries()}
+                self._unloaded = [item for item in self._unloaded if item[1].path not in paths]
+            else:
+                self._opened(opening, entries)
+            self._check_modified()
+            self.projectChanged.emit()
         if thread.errors:
             self._show_more(*thread.errors)
         self._set_loading("")
         thread.deleteLater()
+
+    def _opened(self, opening, loaded):
+        """Finish opening a song, from a project or not."""
+        self._unloaded = []
+        if not opening:
+            self._project_path = None
+            self._parts.set_parts([])
+            self._set_project(None, None)
+            return
+        loaded = list(loaded)
+        for position, entry in enumerate(opening.project.tracks):
+            if loaded and entry is loaded[0]:
+                del loaded[0]
+            else:
+                self._unloaded.append((position, entry))
+        self._parts.set_parts(opening.project.parts)
+        # Files found elsewhere are worth saving.
+        self._set_project(opening.path, None if opening.located else self._state())
 
     def _set_loading(self, text):
         self._loading = text

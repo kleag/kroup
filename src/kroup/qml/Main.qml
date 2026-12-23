@@ -17,7 +17,7 @@ ApplicationWindow {
     minimumWidth: 1240
     minimumHeight: 320
     visible: true
-    title: session.title || "Kroup"
+    title: (session.modified ? "*" : "") + (session.title || "Kroup")
     color: appTheme.window
 
     function chooseFiles(adding) {
@@ -30,6 +30,40 @@ ApplicationWindow {
     function chooseFolder() {
         if (!session.loading)
             folderDialog.open()
+    }
+
+    function save() {
+        if (session.hasProject)
+            session.save()
+        else
+            saveAs()
+    }
+
+    function saveAs() {
+        if (!hasSong)
+            return
+        saveDialog.selectedFile = session.suggestedProject
+        saveDialog.open()
+    }
+
+    function createPart() {
+        if (transport.hasSelection && !session.loading)
+            partEditor.create(transport.selectionStart, transport.selectionEnd)
+    }
+
+    property bool leaving: false
+    onClosing: close => {
+        if (session.modified && !leaving) {
+            close.accepted = false
+            session.requestClose()
+        }
+    }
+    Connections {
+        target: window.session
+        function onCloseConfirmed() {
+            window.leaving = true
+            window.close()
+        }
     }
 
     function seekBy(seconds) {
@@ -59,16 +93,17 @@ ApplicationWindow {
         position: window.transport.position
         playing: window.transport.playing
         width: seekArea.width
-        held: seekArea.pressed || selection.held
+        held: seekArea.pressed || selection.held || partStrip.held
     }
 
     FileDialog {
         id: fileDialog
         objectName: "fileDialog"
         property bool adding: false
-        title: adding ? qsTr("Add tracks") : qsTr("Open the tracks of a song")
+        title: adding ? qsTr("Add tracks") : qsTr("Open the tracks of a song, or a project")
         fileMode: FileDialog.OpenFiles
-        nameFilters: [qsTr("Audio files") + " (*.wav *.flac *.ogg *.mp3 *.aif *.aiff *.WAV *.FLAC *.OGG *.MP3)",
+        nameFilters: [(adding ? qsTr("Audio files") + " (" : qsTr("Audio files and projects") + " (*.kroup ")
+                      + "*.wav *.flac *.ogg *.mp3 *.aif *.aiff *.WAV *.FLAC *.OGG *.MP3)",
                       qsTr("All files") + " (*)"]
         onAccepted: adding ? window.session.addFiles(selectedFiles)
                            : window.session.openFiles(selectedFiles)
@@ -80,9 +115,40 @@ ApplicationWindow {
         onAccepted: window.session.openFiles([selectedFolder])
     }
 
+    FileDialog {
+        id: saveDialog
+        objectName: "saveDialog"
+        title: qsTr("Save the project")
+        fileMode: FileDialog.SaveFile
+        defaultSuffix: "kroup"
+        nameFilters: [qsTr("Kroup projects") + " (*.kroup)"]
+        onAccepted: window.session.saveAs(selectedFile)
+        onRejected: window.session.cancelPending()
+    }
+
     SongList {
+        id: songList
         theme: appTheme
         session: window.session
+    }
+    PartEditor {
+        id: partEditor
+        theme: appTheme
+        parts: window.session.parts
+    }
+    MissingFiles {
+        id: missingFiles
+        theme: appTheme
+        session: window.session
+    }
+    UnsavedPrompt {
+        id: unsavedPrompt
+        theme: appTheme
+        session: window.session
+        onSaveRequested: {
+            close() // makes room for the file dialog
+            window.save()
+        }
     }
 
     Shortcut { sequence: "Space"; enabled: window.hasSong; autoRepeat: false; onActivated: window.transport.toggle() }
@@ -103,6 +169,9 @@ ApplicationWindow {
     Shortcut { sequences: [StandardKey.ZoomOut]; onActivated: timeView.zoom(1 / 1.5) }
     Shortcut { sequence: "Ctrl+0"; onActivated: timeView.fit() }
     Shortcut { sequence: "F"; autoRepeat: false; onActivated: timeView.following = !timeView.following }
+    Shortcut { sequence: "P"; autoRepeat: false; onActivated: window.createPart() }
+    Shortcut { sequence: "Ctrl+S"; enabled: window.hasSong; autoRepeat: false; onActivated: window.save() }
+    Shortcut { sequence: "Ctrl+Shift+S"; autoRepeat: false; onActivated: window.saveAs() }
     Shortcut { sequences: [StandardKey.Open]; onActivated: window.chooseFiles(false) }
     Shortcut { sequence: "Ctrl+Shift+O"; onActivated: window.chooseFolder() }
     Shortcut { sequences: [StandardKey.Quit]; onActivated: window.close() }
@@ -158,6 +227,43 @@ ApplicationWindow {
                     onColor: appTheme.accent
                     onClicked: timeView.following = !timeView.following
                 }
+                LetterButton {
+                    id: projectButton
+                    objectName: "projectButton"
+                    anchors.verticalCenter: parent.verticalCenter
+                    implicitWidth: 84
+                    implicitHeight: 20
+                    theme: appTheme
+                    on: false
+                    onColor: appTheme.accent
+                    text: qsTr("Project ▾")
+                    tip: qsTr("Save the project or open a recent one")
+                    onClicked: projectMenu.popup(projectButton, 0, projectButton.height + 4)
+
+                    ProjectMenu {
+                        id: projectMenu
+                        theme: appTheme
+                        session: window.session
+                        onSaveRequested: window.save()
+                        onSaveAsRequested: window.saveAs()
+                    }
+                }
+            }
+
+            LetterButton {
+                objectName: "newPartButton"
+                x: 16
+                y: ruler.height + 4
+                implicitWidth: 110
+                implicitHeight: 20
+                theme: appTheme
+                enabled: window.transport.hasSelection && !window.session.loading
+                opacity: enabled ? 1 : 0.4
+                on: false
+                onColor: appTheme.accent
+                text: qsTr("Name this part")
+                tip: qsTr("Create a part from the selection (P)")
+                onClicked: window.createPart()
             }
 
             Ruler {
@@ -172,7 +278,7 @@ ApplicationWindow {
                 id: lanes
                 objectName: "lanes"
                 highlightMoveDuration: 100
-                anchors.top: ruler.bottom
+                anchors.top: partStrip.bottom
                 anchors.bottom: scrollBar.top
                 width: parent.width
                 clip: true
@@ -216,7 +322,7 @@ ApplicationWindow {
                 objectName: "seekArea"
                 x: appTheme.headerWidth
                 width: parent.width - x
-                height: ruler.height + Math.min(lanes.contentHeight, lanes.height)
+                height: lanes.y + Math.min(lanes.contentHeight, lanes.height)
                 enabled: window.hasSong
                 preventStealing: true
                 function seekTo(x) { window.transport.seek(timeView.secondsAt(x)) }
@@ -243,6 +349,21 @@ ApplicationWindow {
                 theme: appTheme
                 transport: window.transport
                 view: timeView
+            }
+
+            PartStrip { // above the edges of the selection, to be grabbed first
+                id: partStrip
+                objectName: "partStrip"
+                anchors.top: ruler.bottom
+                x: appTheme.headerWidth
+                width: parent.width - x
+                height: 28
+                enabled: !window.session.loading
+                theme: appTheme
+                transport: window.transport
+                parts: window.session.parts
+                view: timeView
+                onEditRequested: (row, name, color, notes) => partEditor.edit(row, name, color, notes)
             }
 
             Rectangle {
@@ -302,6 +423,42 @@ ApplicationWindow {
                         onClicked: window.chooseFolder()
                     }
                 }
+                Column {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    visible: !window.session.loading && window.session.recents.length > 0
+                    spacing: 6
+
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: qsTr("Recent projects")
+                        color: appTheme.muted
+                        font.pixelSize: 13
+                    }
+                    Repeater {
+                        model: window.session.recents.slice(0, 4)
+
+                        Text {
+                            required property int index
+                            required property var modelData
+                            objectName: "recent" + index
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: Math.min(implicitWidth, 600)
+                            text: modelData.name
+                            textFormat: Text.PlainText
+                            elide: Text.ElideMiddle
+                            color: recentHover.hovered ? appTheme.accent : appTheme.text
+                            font.pixelSize: 14
+                            HoverHandler {
+                                id: recentHover
+                                cursorShape: Qt.PointingHandCursor
+                            }
+                            TapHandler { onTapped: window.session.openRecent(modelData.path) }
+                            ToolTip.text: modelData.path
+                            ToolTip.visible: recentHover.hovered
+                            ToolTip.delay: 600
+                        }
+                    }
+                }
             }
         }
 
@@ -353,7 +510,8 @@ ApplicationWindow {
     DropArea {
         id: dropArea
         anchors.fill: parent
-        enabled: !window.session.loading
+        enabled: !window.session.loading && !partEditor.visible && !missingFiles.visible
+                 && !unsavedPrompt.visible && !songList.visible && !window.session.confirming
         onEntered: drag => drag.accepted = drag.hasUrls
         onDropped: drop => {
             window.session.openFiles(drop.urls)

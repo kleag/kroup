@@ -6,7 +6,7 @@ import signal
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import QUrl
+from PySide6.QtCore import QStandardPaths, QUrl
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuickControls2 import QQuickStyle
@@ -22,7 +22,7 @@ def parse_args(argv):
     parser = argparse.ArgumentParser(
         prog="kroup", description="Play along with the separate tracks of a song.")
     parser.add_argument("files", nargs="*",
-                        help="audio files to open together, or a folder of songs")
+                        help="audio files to open together, a project, or a folder of songs")
     parser.add_argument("--version", action="version", version=__version__)
     return parser.parse_args(argv[1:])
 
@@ -49,7 +49,8 @@ def run(argv):
     app.setApplicationDisplayName("Kroup")
     app.setApplicationVersion(__version__)
     QQuickStyle.setStyle("Basic")
-    session = Session(EngineClient())
+    data = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppDataLocation)
+    session = Session(EngineClient(), recent_file=os.path.join(data, "recent.json"))
     try:
         engine = create_window(session)
         if not engine.rootObjects():

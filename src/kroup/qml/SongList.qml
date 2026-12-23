@@ -1,24 +1,18 @@
 import QtQuick
 import QtQuick.Controls.Basic
 
-// The songs of a folder, to choose one. Being modal, it also blocks the
-// shortcuts of the window.
-Popup {
+// The songs of a folder, to choose one.
+ModalPopup {
     id: popup
 
-    required property Theme theme
     required property var session
     readonly property var songs: session.songs
     readonly property int rowHeight: 56
 
     objectName: "songList"
-    parent: Overlay.overlay
-    anchors.centerIn: parent
     width: Math.min(640, parent.width - 48)
     height: Math.min(heading.height + songs.length * rowHeight + 2 * padding, parent.height - 48)
     padding: 12
-    modal: true
-    focus: true
 
     onSongsChanged: {
         if (songs.length > 0) {
@@ -29,12 +23,6 @@ Popup {
         }
     }
     onClosed: if (songs.length > 0) session.dismissSongs()
-
-    background: Rectangle {
-        radius: 4
-        color: popup.theme.panel
-        border.color: popup.theme.line
-    }
 
     contentItem: Item {
         Text {
