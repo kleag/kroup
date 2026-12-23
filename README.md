@@ -44,7 +44,7 @@ converted to the rate of the first one.
 - The tempo at the playhead is shown next to the speed, which it follows. Click
   on it to correct the beats: half or double tempo, first beat of the bar, small shifts.
   Or tap **T** on at least 4 beats while playing: once you stop, all the beats
-  follow. Corrections are lost when another song is opened, for now.
+  follow. The project keeps the corrected beats.
 - Drag on the ruler to select a part, then drag its edges, there or over the
   tracks, to move them.
   **L** switches looping on and off: only the selection is played, or the whole
@@ -55,7 +55,7 @@ converted to the rate of the first one.
   ends, to change it: this does not happen when moving the selection on the
   ruler. Double-click it to edit or delete it.
 - **Ctrl+S** saves the project: the tracks with their mute, solo and volume, the
-  speed and the parts. **Open song…** also opens projects, and the **Project**
+  speed, the parts and the corrected beats. **Open song…** also opens projects, and the **Project**
   menu lists the last ones.
 - **M** and **S** mute and solo the selected track, **Ctrl+Up** and **Ctrl+Down**
   change its volume by 1 dB. **Up** and **Down**, or a click, select a track.

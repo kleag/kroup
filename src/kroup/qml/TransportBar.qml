@@ -109,7 +109,7 @@ Rectangle {
             implicitWidth: 76
             theme: bar.theme
             enabled: bar.hasSong
-            text: qsTr("%1 BPM").arg(bar.rhythm.busy ? "…" : bar.rhythm.tempo ? Math.round(bar.rhythm.tempo) : "–")
+            text: qsTr("%1 BPM").arg(bar.rhythm.tempo ? Math.round(bar.rhythm.tempo) : bar.rhythm.busy ? "…" : "–")
             tip: bar.rhythm.busy ? qsTr("Finding the beats") : qsTr("Tempo at the playhead. Click to correct the beats.")
             on: beatPanel.visible
             onClicked: beatPanel.visible ? beatPanel.close() : beatPanel.open()

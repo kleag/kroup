@@ -2,12 +2,13 @@ import threading
 
 import numpy as np
 import pytest
-from PySide6.QtCore import QObject, Qt
+from PySide6.QtCore import QObject, Qt, QUrl
 from PySide6.QtTest import QTest
 
 from gui_tools import click, drag, load, wait_for
 from kroup.audio.beat_detector import Cancelled
 from kroup.audio.beats import FPS, Activation
+from kroup.project import read
 
 RATE = 8000  # of make_file()
 
@@ -137,7 +138,10 @@ def test_added_tracks_keep_corrections(song, make_file):
     session.rhythm.double()
     load(session.addFiles, [make_file("c.wav", 5)], session)
     assert not session.rhythm.busy and session.rhythm.tempo == 240
-    load(session.openFiles, [make_file("d.wav", 5)], session)
+    session.openFiles([make_file("d.wav", 5)])
+    assert session.confirming, "the corrections would be lost"
+    session.discardChanges()
+    wait_for(lambda: not session.loading)
     wait_for(lambda: not session.rhythm.busy)
     assert session.rhythm.tempo == 120
 
@@ -192,3 +196,36 @@ def test_the_grid_is_drawn_only_when_needed(song, monkeypatch):
     assert not painted
     session.rhythm.shift(0.01)
     wait_for(lambda: painted)
+
+
+def test_a_project_keeps_corrected_beats(song, make_file, tmp_path):
+    client, session, window = song
+    path = QUrl.fromLocalFile(str(tmp_path / "a.kroup"))
+    session.saveAs(path)
+    assert not session.modified and read(tmp_path / "a.kroup").beats is None
+    session.rhythm.double()
+    session.rhythm.moveFirsts(1)
+    assert session.modified
+    session.save()
+    expected, firsts = seconds(session.rhythm), session.rhythm.beats.firsts.tolist()
+    assert not session.modified
+
+    load(session.openFiles, [make_file("b.wav", 5)], session)
+    wait_for(lambda: not session.rhythm.busy)
+    assert not session.rhythm.corrected and not session.modified, "not those of the project"
+    load(session.openFiles, [path], session)
+    assert label(window) == "240 BPM", "without waiting for the detection"
+    wait_for(lambda: not session.rhythm.busy)
+    assert seconds(session.rhythm) == expected and not session.modified
+    assert session.rhythm.beats.firsts.tolist() == firsts
+    session.rhythm.reset()
+    assert session.modified and label(window) == "120 BPM"
+
+
+def test_finding_beats_is_not_a_change(song):
+    client, session, window = song
+    assert session.rhythm.found and not session.modified
+    session.rhythm.shift(0.01)
+    assert session.modified
+    session.rhythm.reset()
+    assert not session.modified

@@ -6,7 +6,8 @@ import numpy as np
 from PySide6.QtCore import Property, QObject, QThread, QTimer, Signal, Slot
 
 from kroup.audio.beat_detector import Cancelled
-from kroup.audio.beats import FPS, NO_BEATS, Activation, find_beats, follow_taps
+from kroup.audio.beats import FPS, NO_BEATS, Activation, Beats, find_beats, follow_taps
+from kroup.project import CorrectedBeats
 
 MIN_PERIOD, MAX_PERIOD = 0.1, 4.0  # seconds; no correction goes beyond
 MIN_TAPS = 4
@@ -61,8 +62,12 @@ class Rhythm(QObject):
         transport.changed.connect(self._update_tempo)
         transport.speedChanged.connect(self._update_tempo)
 
-    def set_song(self, tracks, rate, keep=False):
-        """Find the beats of these tracks. Corrected ones are kept if `keep`."""
+    def set_song(self, tracks, rate, keep=False, saved=None):
+        """Find the beats of these tracks. Corrected ones are kept if `keep`.
+
+        `saved` are the corrected beats of a project. Those of the tracks are
+        still looked for, to undo the corrections or follow taps.
+        """
         self._forget_taps()
         self._rate = rate
         self._frames = max(track.frames for track in tracks)
@@ -71,13 +76,24 @@ class Rhythm(QObject):
         if not keep:
             self._activation = None
             self._detected = NO_BEATS
-            self._set_beats(NO_BEATS)
+            self._set_beats(self._restored(saved) if saved else NO_BEATS)
         self._cancel()
         thread = self._thread = DetectThread(tracks, self._detect, self)
         self._threads.append(thread)
         thread.finished.connect(lambda: self._found(thread))
         thread.start()
         self.busyChanged.emit()
+
+    def _restored(self, saved):
+        return Beats(np.rint(np.array(saved.times, float) * self._rate).astype(np.int64),
+                     np.array(saved.firsts, np.int64))
+
+    def corrections(self):
+        """The beats to save in a project, None if they were not corrected."""
+        if not self.corrected:
+            return None
+        times = np.round(self._beats.positions / self._rate, 6)
+        return CorrectedBeats(tuple(times.tolist()), tuple(self._beats.firsts.tolist()))
 
     def close(self):
         self._forget_taps()
@@ -97,9 +113,10 @@ class Rhythm(QObject):
             return
         self._thread = None
         if thread.activation is not None:
+            corrected = self.corrected
             self._activation = thread.activation
             self._detected = find_beats(thread.activation, self._rate)
-            self._set_beats(self._detected)
+            self._set_beats(self._beats if corrected else self._detected)
         self.busyChanged.emit()
         if thread.error:
             self.error.emit(thread.error)
