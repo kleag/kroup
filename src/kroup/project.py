@@ -1,4 +1,4 @@
-"""Project files: the tracks of a song, how they are played, and its parts.
+"""Project files: the tracks of a song, how they are played, its parts and beats.
 
 They are JSON, meant to be readable. Times are in seconds. The paths of the
 tracks are relative to the project file, except on another Windows drive.
@@ -41,10 +41,19 @@ class Part:
 
 
 @dataclass(frozen=True)
+class CorrectedBeats:
+    """The beats of the song, when the user corrected those that were found."""
+
+    times: tuple[float, ...]
+    firsts: tuple[int, ...]  # indexes of the first beat of each bar
+
+
+@dataclass(frozen=True)
 class Project:
     tracks: tuple[TrackEntry, ...]
     parts: tuple[Part, ...] = ()
     speed: float = 1.0
+    beats: CorrectedBeats | None = None
 
 
 def is_project(path):
@@ -63,6 +72,8 @@ def write(path, project):
         "parts": [{"name": part.name, "start": part.start, "end": part.end,
                    "color": part.color, "notes": part.notes} for part in project.parts],
     }
+    if project.beats:
+        content["beats"] = {"times": project.beats.times, "firsts": project.beats.firsts}
     target = Path(os.path.realpath(path))  # keeps a symbolic link
     temporary = target.with_name(f".{target.name}.tmp")
     try:
@@ -98,7 +109,8 @@ def read(path):
         if not tracks:
             raise ValueError("no track")
         return Project(tracks, tuple(map(_part, _get(content, "parts", list, []))),
-                       _number(content, "speed", 1.0))
+                       _number(content, "speed", 1.0),
+                       _beats(content["beats"]) if "beats" in content else None)
     except ValueError as error:
         raise ProjectError(f"{path}: damaged project ({error})") from error
 
@@ -139,6 +151,17 @@ def _track(item, folder):
     return TrackEntry(Path(os.path.normpath(os.path.join(folder, path))),
                       _get(item, "muted", bool, False), _get(item, "soloed", bool, False),
                       _number(item, "gain", 1.0))
+
+
+def _beats(item):
+    times = tuple(_number({"beat": time}, "beat") for time in _get(item, "times", list))
+    firsts = tuple(_get({"first beat": index}, "first beat", int)
+                   for index in _get(item, "firsts", list))
+    for values, end in (times, math.inf), (firsts, len(times)):
+        rising = all(a < b for a, b in zip(values, values[1:]))
+        if values and not (rising and 0 <= values[0] and values[-1] < end):
+            raise ValueError("wrong beats")
+    return CorrectedBeats(times, firsts)
 
 
 def _part(item):

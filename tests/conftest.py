@@ -8,7 +8,7 @@ import soundfile as sf  # noqa: E402
 from PySide6.QtCore import QUrl, qInstallMessageHandler  # noqa: E402
 from PySide6.QtGui import QGuiApplication  # noqa: E402
 
-from gui_tools import FakeClient  # noqa: E402
+from gui_tools import FakeClient, no_beats  # noqa: E402
 from kroup.app import create_window  # noqa: E402
 from kroup.session import Session  # noqa: E402
 
@@ -24,7 +24,7 @@ def gui(app):
     warnings = []
     previous = qInstallMessageHandler(lambda kind, context, text: warnings.append(text))
     client = FakeClient()
-    session = Session(client)
+    session = Session(client, detect_beats=no_beats)
     engine = create_window(session)
     assert engine.rootObjects(), warnings
     yield client, session, engine.rootObjects()[0]

@@ -27,7 +27,7 @@ def test_open_play_seek(gui, make_file):
     area = window.findChild(QObject, "seekArea")
     start = area.mapToScene(QPointF(0, 0)).toPoint()
     QTest.mouseClick(window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier,
-                     start + QPoint(round(area.width() / 2), 60))
+                     start + QPoint(round(area.width() / 2), 100))
     assert client.position == pytest.approx(5 * 8000, rel=0.01)
     wait_for(lambda: session.transport.position == pytest.approx(5, rel=0.01))
     QTest.keyClick(window, Qt.Key.Key_Home)
@@ -407,7 +407,7 @@ def test_ardour_halves_are_one_track(gui, tmp_path):
 def wheel(window, x, y=0, sideways=0, modifier=Qt.KeyboardModifier.NoModifier):
     """Turn the wheel over a point of the timeline, from its left end."""
     area = window.findChild(QObject, "seekArea")
-    point = area.mapToScene(QPointF(x, 60))
+    point = area.mapToScene(QPointF(x, 100))  # over the first track
     event = QWheelEvent(point, window.mapToGlobal(point), QPoint(), QPoint(sideways, y),
                         Qt.MouseButton.NoButton, modifier, Qt.ScrollPhase.NoScrollPhase, False)
     QGuiApplication.sendEvent(window, event)

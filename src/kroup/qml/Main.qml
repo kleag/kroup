@@ -2,12 +2,14 @@ import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Dialogs
 import QtQuick.Layouts
+import Kroup
 
 ApplicationWindow {
     id: window
 
     required property var session
     readonly property var transport: session.transport
+    readonly property var rhythm: session.rhythm
     readonly property bool hasSong: transport.duration > 0
 
     width: 1240
@@ -156,6 +158,7 @@ ApplicationWindow {
     Shortcut { sequence: "Home"; onActivated: window.stop() }
     Shortcut { sequence: "Left"; onActivated: window.seekBy(-5) }
     Shortcut { sequence: "Right"; onActivated: window.seekBy(5) }
+    Shortcut { sequence: "T"; autoRepeat: false; onActivated: window.rhythm.tap() }
     Shortcut { sequence: "Up"; onActivated: lanes.decrementCurrentIndex() }
     Shortcut { sequence: "Down"; onActivated: lanes.incrementCurrentIndex() }
     Shortcut { sequence: "M"; autoRepeat: false; onActivated: window.session.tracks.toggleMuted(lanes.currentIndex) }
@@ -298,6 +301,20 @@ ApplicationWindow {
                     onSelectRequested: ListView.view.currentIndex = index
                 }
                 ScrollBar.vertical: ScrollBar {}
+            }
+
+            BeatGrid {
+                objectName: "beatGrid"
+                x: appTheme.headerWidth
+                y: ruler.timesHeight
+                width: parent.width - x
+                height: seekArea.height - y
+                rowHeight: ruler.barsHeight
+                beats: window.rhythm.beats
+                rate: window.rhythm.rate
+                start: timeView.start
+                span: timeView.span
+                color: appTheme.text
             }
 
             MouseArea {
