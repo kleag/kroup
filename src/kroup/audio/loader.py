@@ -30,11 +30,8 @@ class Track:
     source_rate: int
     source_channels: int
     memory: SharedMemory
+    name: str  # to show; the file name unless changed
     peaks: Peaks = field(compare=False, repr=False)
-
-    @property
-    def name(self):
-        return self.path.stem
 
     def release(self):
         self.memory.close()
@@ -70,15 +67,35 @@ def _allocate(size):
         raise TrackError(f"cannot allocate memory: {error}") from error
 
 
-def load_track(path, rate=None):
-    """Decode a file, resampling it to `rate` if given and different."""
-    path = Path(path)
+def _read(path):
     if not path.is_file():
         raise TrackError("file not found")
     try:
-        data, source_rate = sf.read(path, dtype="float32", always_2d=True)
+        return sf.read(path, dtype="float32", always_2d=True)
     except (sf.SoundFileError, OSError) as error:
         raise TrackError("not a readable audio file") from error
+
+
+def _join(left, right):
+    """Make stereo audio of two mono channels, padding the shorter one."""
+    data = np.zeros((max(len(left), len(right)), CHANNELS), np.float32)
+    data[:len(left), 0] = left[:, 0]
+    data[:len(right), 1] = right[:, 0]
+    return data
+
+
+def load_track(path, rate=None, right=None):
+    """Decode a file, resampling it to `rate` if given and different.
+
+    If `right` is given, the two files are the mono channels of the track.
+    """
+    path = Path(path)
+    data, source_rate = _read(path)
+    if right is not None:
+        right_data, right_rate = _read(Path(right))
+        if right_rate != source_rate or data.shape[1] != 1 or right_data.shape[1] != 1:
+            raise TrackError(f"does not go with {Path(right).name}")
+        data = _join(data, right_data)
     if not len(data):
         raise TrackError("the file contains no audio")
     source_channels = data.shape[1]
@@ -89,4 +106,5 @@ def load_track(path, rate=None):
     peaks = Peaks(data, rate)
     memory = _allocate(len(data) * FRAME_BYTES)
     as_array(memory, len(data))[:] = data
-    return Track(path, len(data), rate, source_rate, source_channels, memory, peaks)
+    return Track(path, len(data), rate, source_rate, source_channels, memory,
+                 path.stem, peaks)

@@ -9,6 +9,7 @@ from PySide6.QtQml import QQmlExpression, qmlContext
 from PySide6.QtTest import QTest
 
 from kroup.app import create_window
+from kroup.audio.loader import as_array
 from kroup.session import Session
 
 
@@ -106,9 +107,9 @@ def load(action, urls, session):
 
 def test_open_play_seek(gui, make_file):
     client, session, window = gui
-    load(session.openFiles, [make_file("é [4K]_bass%L.wav", 10), make_file("drums.wav", 5)], session)
+    load(session.openFiles, [make_file("é [4K]_tabla%L.wav", 10), make_file("drums.wav", 5)], session)
     assert session.tracks.rowCount() == 2
-    assert session.tracks.data(session.tracks.index(0)) == "é [4K]_bass%L"
+    assert session.tracks.data(session.tracks.index(0)) == "é [4K]_tabla%L"
     assert session.transport.duration == 10
 
     QTest.keyClick(window, Qt.Key.Key_Space)
@@ -308,6 +309,114 @@ def test_file_dialog_selects_several_files(gui, make_file):
     expression.evaluate()
     assert not expression.hasError(), expression.error().toString()
     wait_for(lambda: len(client.tracks) == 2)
+
+
+def names(session):
+    return [session.tracks.data(session.tracks.index(row))
+            for row in range(session.tracks.rowCount())]
+
+
+def test_one_stem_offers_the_others(gui, make_file):
+    client, session, window = gui
+    title = "É_100%25 [4K] #1"
+    bass, *_ = [make_file(f"{title}_({name})_BS-Roformer-SW.wav")
+                for name in ("bass", "drums", "vocals")]
+    make_file("Else_(drums)_BS-Roformer-SW.wav")
+    load(session.openFiles, [bass], session)
+    assert names(session) == ["bass"] and window.title() == title
+    assert "drums, vocals" in window.findChild(QObject, "others").property("text")
+    session.tracks.setGain(0, 0.5)
+    click(window, "addOthers")
+    wait_for(lambda: not session.loading)
+    assert names(session) == ["bass", "drums", "vocals"] and window.title() == title
+    assert client.gains == [0.5, 1, 1]
+    assert session.others == ""
+
+    load(session.openFiles, [bass], session)
+    click(window, "dismissOthers")
+    assert session.others == "" and names(session) == ["bass"]
+
+
+def test_no_offer_for_several_files_or_no_pattern(gui, make_file):
+    _, session, window = gui
+    files = [make_file(name) for name in ("a_bass.wav", "a_drums.wav", "a_other.wav", "x.wav")]
+    load(session.openFiles, files[:2], session)
+    assert session.others == "" and names(session) == ["bass", "drums"]
+    load(session.openFiles, files[3:], session)
+    assert session.others == "" and names(session) == ["x"] and window.title() == "Kroup"
+    load(session.addFiles, files[:1], session)
+    assert session.others == "" and names(session) == ["x", "a_bass"]
+
+
+def test_failure_keeps_the_title(gui, make_file, tmp_path):
+    _, session, window = gui
+    load(session.openFiles, [make_file("a_bass.wav")], session)
+    (tmp_path / "b_bass.wav").write_text("no")
+    load(session.openFiles, [QUrl.fromLocalFile(str(tmp_path / "b_bass.wav"))], session)
+    assert window.title() == "a" and names(session) == ["bass"]
+
+
+def test_folder_lists_songs(gui, make_file, tmp_path):
+    client, session, window = gui
+    for name in ("a_bass", "a_drums", "b%_bass", "b%_drums", "c_bass"):
+        make_file(f"{name}.wav")
+    folder = QUrl.fromLocalFile(str(tmp_path))
+    load(session.openFiles, [make_file("x.wav"), make_file("y.wav")], session)
+    popup = window.findChild(QObject, "songList")
+    songs = window.findChild(QObject, "songs")
+
+    session.openFiles([folder])
+    wait_for(lambda: popup.property("opened"))
+    assert [song["title"] for song in session.songs] == ["a", "b%", "c"]
+    for key in (Qt.Key.Key_Space, Qt.Key.Key_M):
+        QTest.keyClick(window, key)
+    assert not client.playing and client.gains == [1, 1], "the list blocks the shortcuts"
+    QTest.keyClick(window, Qt.Key.Key_Down)
+    assert songs.property("currentIndex") == 1
+    assert window.findChild(QObject, "lanes").property("currentIndex") == 0
+    QTest.keyClick(window, Qt.Key.Key_Escape)
+    wait_for(lambda: not popup.property("visible"))
+    assert session.songs == [] and names(session) == ["x", "y"]
+
+    session.openFiles([folder])
+    wait_for(lambda: popup.property("opened"))
+    assert songs.property("currentIndex") == 0
+    QTest.keyClick(window, Qt.Key.Key_Down)
+    QTest.keyClick(window, Qt.Key.Key_Return)
+    wait_for(lambda: names(session) == ["bass", "drums"] and not session.loading)
+    assert window.title() == "b%" and session.others == ""
+    wait_for(lambda: not popup.property("visible"))
+    QTest.keyClick(window, Qt.Key.Key_Space)
+    assert client.playing, "the shortcuts work again"
+
+    session.openFiles([folder])
+    wait_for(lambda: popup.property("opened"))
+    row = next(item for item in descendants(songs) if item.objectName() == "song2")
+    center = row.mapToScene(QPointF(row.width() / 2, row.height() / 2)).toPoint()
+    QTest.mouseClick(window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, center)
+    wait_for(lambda: window.title() == "c" and not session.loading)
+
+
+def test_folder_without_songs(gui, make_file, tmp_path):
+    _, session, window = gui
+    make_file("x.wav")
+    session.openFiles([QUrl.fromLocalFile(str(tmp_path))])
+    assert "no song found" in session.message and not session.loading
+    assert not window.findChild(QObject, "songList").property("visible")
+
+
+def test_ardour_halves_are_one_track(gui, tmp_path):
+    client, session, window = gui
+    for name in ("a_b_bass", "a_b_drums"):
+        for side, value in (("L", 0.5), ("R", -0.5)):
+            sf.write(tmp_path / f"{name}%{side}.wav", np.full(800, value), 8000)
+    load(session.openFiles, [QUrl.fromLocalFile(str(tmp_path / "a_b_bass%R.wav"))], session)
+    assert names(session) == ["bass"] and session.others == "drums"
+    session.openFiles([QUrl.fromLocalFile(str(tmp_path))])
+    load(lambda _: session.openSong(0), None, session)
+    assert names(session) == ["bass", "drums"] and window.title() == "a_b"
+    for track in client.tracks:
+        assert as_array(track.memory, track.frames)[10].tolist() == [0.5, -0.5]
 
 
 def wheel(window, x, y=0, sideways=0, modifier=Qt.KeyboardModifier.NoModifier):

@@ -11,6 +11,7 @@ Rectangle {
 
     signal stopRequested()
     signal openRequested()
+    signal folderRequested()
     signal addRequested()
 
     color: theme.panel
@@ -94,6 +95,12 @@ Rectangle {
             enabled: !bar.session.loading
             text: qsTr("Open song…")
             onClicked: bar.openRequested()
+        }
+        FlatButton {
+            theme: bar.theme
+            enabled: !bar.session.loading
+            text: qsTr("Open folder…")
+            onClicked: bar.folderRequested()
         }
     }
 }

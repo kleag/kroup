@@ -21,7 +21,8 @@ QML = Path(__file__).parent / "qml" / "Main.qml"
 def parse_args(argv):
     parser = argparse.ArgumentParser(
         prog="kroup", description="Play along with the separate tracks of a song.")
-    parser.add_argument("files", nargs="*", help="audio files to open together")
+    parser.add_argument("files", nargs="*",
+                        help="audio files to open together, or a folder of songs")
     parser.add_argument("--version", action="version", version=__version__)
     return parser.parse_args(argv[1:])
 
