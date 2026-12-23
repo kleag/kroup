@@ -9,6 +9,7 @@ from PySide6.QtQml import QQmlExpression, qmlContext
 from PySide6.QtTest import QTest
 
 from kroup.app import create_window
+from kroup.audio.beats import Activation
 from kroup.audio.loader import as_array
 from kroup.session import Session
 
@@ -72,13 +73,18 @@ def app():
     return QGuiApplication.instance() or QGuiApplication([])
 
 
+def no_beats(mono, cancelled):
+    nothing = np.full(len(mono) // 441 + 1, -10.0)
+    return Activation(nothing, nothing)
+
+
 @pytest.fixture
 def gui(app):
     """The session and its window; fails on any QML warning."""
     warnings = []
     previous = qInstallMessageHandler(lambda kind, context, text: warnings.append(text))
     client = FakeClient()
-    session = Session(client)
+    session = Session(client, detect_beats=no_beats)
     engine = create_window(session)
     assert engine.rootObjects(), warnings
     yield client, session, engine.rootObjects()[0]

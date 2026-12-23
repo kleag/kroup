@@ -7,6 +7,7 @@ Rectangle {
     required property Theme theme
     required property var session
     readonly property var transport: session.transport
+    readonly property var rhythm: session.rhythm
     readonly property bool hasSong: transport.duration > 0
 
     signal stopRequested()
@@ -85,7 +86,7 @@ Rectangle {
         }
         MagnetSlider {
             objectName: "speedSlider"
-            Layout.leftMargin: 16
+            Layout.leftMargin: 8
             Layout.preferredWidth: 100
             theme: bar.theme
             from: bar.transport.minimumSpeed
@@ -103,15 +104,35 @@ Rectangle {
             font.pixelSize: 14
             font.features: { "tnum": 1 }
         }
+        FlatButton {
+            objectName: "tempoButton"
+            implicitWidth: 76
+            theme: bar.theme
+            enabled: bar.hasSong
+            text: qsTr("%1 BPM").arg(bar.rhythm.busy ? "…" : bar.rhythm.tempo ? Math.round(bar.rhythm.tempo) : "–")
+            tip: bar.rhythm.busy ? qsTr("Finding the beats") : qsTr("Tempo at the playhead. Click to correct the beats.")
+            on: beatPanel.visible
+            onClicked: beatPanel.visible ? beatPanel.close() : beatPanel.open()
+
+            BeatPanel {
+                id: beatPanel
+                y: parent.height + 16
+                theme: bar.theme
+                rhythm: bar.rhythm
+                playing: bar.transport.playing
+            }
+        }
         Text {
             objectName: "status"
             Layout.fillWidth: true
-            Layout.leftMargin: 16
+            Layout.leftMargin: 8
+            wrapMode: Text.Wrap
+            maximumLineCount: 2
             elide: Text.ElideRight
             text: bar.session.loading ? bar.session.loading
                 : bar.transport.limited ? qsTr("Too loud, volume reduced") : ""
             color: bar.session.loading ? bar.theme.muted : bar.theme.warning
-            font.pixelSize: 14
+            font.pixelSize: 13
         }
         FlatButton {
             theme: bar.theme

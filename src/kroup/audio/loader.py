@@ -10,6 +10,7 @@ import numpy as np
 import soundfile as sf
 import soxr
 
+from .beat_detector import RATE as BEATS_RATE
 from .peaks import Peaks
 
 CHANNELS = 2
@@ -32,6 +33,8 @@ class Track:
     memory: SharedMemory
     name: str  # to show; the file name unless changed
     peaks: Peaks = field(compare=False, repr=False)
+    # To find the beats: a copy, which does not keep the shared memory in use
+    mono: np.ndarray = field(compare=False, repr=False)
 
     def release(self):
         self.memory.close()
@@ -104,7 +107,8 @@ def load_track(path, rate=None, right=None):
     if rate != source_rate:
         data = soxr.resample(data, source_rate, rate)
     peaks = Peaks(data, rate)
+    mono = soxr.resample(data.mean(axis=1), rate, BEATS_RATE)
     memory = _allocate(len(data) * FRAME_BYTES)
     as_array(memory, len(data))[:] = data
     return Track(path, len(data), rate, source_rate, source_channels, memory,
-                 path.stem, peaks)
+                 path.stem, peaks, mono)

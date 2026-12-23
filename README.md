@@ -7,6 +7,7 @@ Kroup opens several audio files and plays them together, in sync.
 Each track can be muted, soloed and turned up or down, and the song can be
 slowed down or sped up without changing its pitch. The waveforms show where the
 parts start, and a difficult part can be played in a loop, at any speed.
+The beats and bars are found and shown.
 Annotating will come later.
 
 ## Install and run
@@ -38,6 +39,12 @@ converted to the rate of the first one.
 - **Follow** (F) turns the page when the playhead leaves the view.
 - The slider next to the time changes the speed, from 25% to 125%, at the same
   pitch.
+- The beats and bars are found in the background when a song is opened, which
+  takes a few seconds. They are drawn over the tracks when there is enough room.
+- The tempo at the playhead is shown next to the speed, which it follows. Click
+  on it to correct the beats: half or double tempo, first beat of the bar, small shifts.
+  Or tap **T** on at least 4 beats while playing: once you stop, all the beats
+  follow. Corrections are lost when another song is opened, for now.
 - Drag on the ruler to select a part, then drag its edges, there or over the
   tracks, to move them.
   **L** switches looping on and off: only the selection is played, or the whole
@@ -71,6 +78,11 @@ played as a single stereo track.
   otherwise make the sound drop out.
   `client.py` controls that process; `loader.py` decodes files into shared memory.
   `peaks.py` summarizes each track when it is loaded, to draw its waveform.
+- `beat_detector.py` finds the beats in the mix of all tracks, with the small
+  model of [Beat This!](https://github.com/CPJKU/beat_this) (`beat_this.onnx`,
+  made by `tools/export_beat_model.py`). `beats.py` turns its output into a list
+  of positions, in frames of the song, and corrects them. `rhythm.py` and
+  `beat_grid.py` connect it to the interface.
 - `songs.py` recognizes the stems of a song from their names.
 - `session.py`, `transport.py` and `track_model.py` connect it to the QML
   interface in `qml/`. `waveform.py` draws the tracks. `TimeView.qml` holds the
@@ -79,3 +91,5 @@ played as a single stereo track.
 ## License
 
 MIT. The dependencies keep their own licenses; PySide6 and soxr are LGPL.
+The model that finds the beats is MIT, by the Institute of Computational
+Perception, JKU Linz: see `src/kroup/audio/beat_this.LICENSE`.
