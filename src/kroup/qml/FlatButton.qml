@@ -6,7 +6,8 @@ AbstractButton {
     id: button
 
     required property Theme theme
-    property string symbol: "" // "play", "pause" or "stop"
+    property string symbol: "" // "play", "pause", "stop", "loop", "once" or "clear"
+    property bool on: false // for a button that switches something
     property string tip: text
 
     // Keyboard shortcuts drive the window: Space must never press a button.
@@ -24,7 +25,7 @@ AbstractButton {
         radius: 4
         color: button.down ? Qt.darker(button.theme.line, 1.2)
              : button.hovered ? button.theme.line : button.theme.lane
-        border.color: button.theme.line
+        border.color: button.on ? button.theme.accent : button.theme.line
     }
 
     contentItem: Item {
@@ -45,7 +46,10 @@ AbstractButton {
             onPaint: {
                 const ctx = getContext("2d")
                 ctx.reset()
-                ctx.fillStyle = button.symbol === "stop" ? button.theme.text : button.theme.accent
+                const colored = button.on || ["play", "pause"].includes(button.symbol)
+                ctx.fillStyle = colored ? button.theme.accent : button.theme.text
+                ctx.strokeStyle = ctx.fillStyle
+                ctx.lineWidth = 2
                 if (button.symbol === "play") {
                     ctx.moveTo(2, 0)
                     ctx.lineTo(16, 8)
@@ -54,6 +58,27 @@ AbstractButton {
                 } else if (button.symbol === "pause") {
                     ctx.fillRect(1, 0, 5, 16)
                     ctx.fillRect(10, 0, 5, 16)
+                } else if (button.symbol === "loop") { // a circle ending with an arrow
+                    ctx.arc(8, 9, 6, -0.2 * Math.PI, 1.5 * Math.PI)
+                    ctx.stroke()
+                    ctx.beginPath()
+                    ctx.moveTo(8, 0)
+                    ctx.lineTo(13, 3)
+                    ctx.lineTo(8, 6)
+                    ctx.fill()
+                } else if (button.symbol === "once") { // play between two edges
+                    ctx.fillRect(0, 0, 2, 16)
+                    ctx.fillRect(14, 0, 2, 16)
+                    ctx.moveTo(4, 3)
+                    ctx.lineTo(12, 8)
+                    ctx.lineTo(4, 13)
+                    ctx.fill()
+                } else if (button.symbol === "clear") {
+                    ctx.moveTo(3, 3)
+                    ctx.lineTo(13, 13)
+                    ctx.moveTo(13, 3)
+                    ctx.lineTo(3, 13)
+                    ctx.stroke()
                 } else {
                     ctx.fillRect(1, 1, 14, 14)
                 }
@@ -61,6 +86,7 @@ AbstractButton {
             Connections {
                 target: button
                 function onSymbolChanged() { icon.requestPaint() }
+                function onOnChanged() { icon.requestPaint() }
             }
         }
     }

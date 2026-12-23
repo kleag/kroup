@@ -124,7 +124,8 @@ class Session(QObject):
                                     self._model.gains(),
                                     restart=not self._adding)
             self._transport.set_song(
-                max(track.frames for track in self._tracks), thread.rate)
+                max(track.frames for track in self._tracks), thread.rate,
+                keep_selection=self._adding)
         if thread.errors:
             self._show("\n".join(filter(None, [self._message, *thread.errors])))
         self._set_loading("")

@@ -6,6 +6,7 @@ from PySide6.QtCore import Property, QObject, QTimer, Signal, Slot
 
 REFRESH_MS = 33
 MIN_SPEED, MAX_SPEED = 0.25, 1.25
+MIN_SELECTION = 0.05  # seconds
 LIMITED_SECONDS = 1.0  # how long the "too loud" light stays on
 
 
@@ -13,6 +14,7 @@ class Transport(QObject):
     changed = Signal()
     songChanged = Signal()
     speedChanged = Signal()
+    loopChanged = Signal()
     error = Signal(str)
 
     def __init__(self, client, parent=None):
@@ -21,6 +23,9 @@ class Transport(QObject):
         self._rate = 1
         self._frames = 0
         self._speed = 1.0
+        self._selection = None  # (start, end) in frames
+        self._looping = False
+        self._loop = None  # what the client was told
         self._limited_count = 0
         self._limited_at = None
         self._state = (0.0, False, False, 0)
@@ -28,9 +33,22 @@ class Transport(QObject):
         self._timer.timeout.connect(self.refresh)
         self._timer.start()
 
-    def set_song(self, frames, rate):
+    def set_song(self, frames, rate, keep_selection=False):
         self._frames, self._rate = frames, rate
+        if not keep_selection:
+            self._selection = None
         self.songChanged.emit()
+        self._update_loop()
+
+    def _update_loop(self):
+        """Loop the selection, or the whole song without one."""
+        loop = (self._selection or (0, self._frames)) if self._looping else None
+        if not self._frames:
+            loop = None
+        if loop != self._loop:
+            self._loop = loop
+            self._client.set_loop(loop)
+        self.loopChanged.emit()
 
     def refresh(self):
         for message in self._client.poll():
@@ -87,6 +105,47 @@ class Transport(QObject):
             self._speed = speed
             self._client.set_speed(speed)
             self.speedChanged.emit()
+
+    @Property(bool, notify=loopChanged)
+    def looping(self):
+        return self._looping
+
+    @Property(bool, notify=loopChanged)
+    def hasSelection(self):
+        return self._selection is not None
+
+    @Property(float, notify=loopChanged)
+    def selectionStart(self):
+        return self._selection[0] / self._rate if self._selection else 0.0
+
+    @Property(float, notify=loopChanged)
+    def selectionEnd(self):
+        return self._selection[1] / self._rate if self._selection else 0.0
+
+    @Slot(float, float)
+    def select(self, first, last):
+        """Select the part between two times, in any order. Nothing if too short."""
+        start, end = (min(max(round(seconds * self._rate), 0), self._frames)
+                      for seconds in sorted((first, last)))
+        long_enough = end - start >= MIN_SELECTION * self._rate
+        self._selection = (start, end) if long_enough else None
+        self._update_loop()
+
+    @Slot()
+    def clearSelection(self):
+        self._selection = None
+        self._update_loop()
+
+    @Slot()
+    def toggleLooping(self):
+        self._looping = not self._looping
+        self._update_loop()
+
+    @Slot()
+    def playSelection(self):
+        """Play the selection once, even when looping."""
+        if self._selection:
+            self._client.play_once(*self._selection)
 
     @Slot()
     def toggle(self):

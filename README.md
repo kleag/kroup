@@ -5,8 +5,8 @@ made by [Yaas](https://github.com/kleag/yaas).
 
 Kroup opens several audio files and plays them together, in sync.
 Each track can be muted, soloed and turned up or down, and the song can be
-slowed down or sped up without changing its pitch. Looping a part and annotating will come
-later.
+slowed down or sped up without changing its pitch. A difficult part can be
+played in a loop, at any speed. Annotating will come later.
 
 ## Install and run
 
@@ -26,9 +26,15 @@ converted to the rate of the first one.
 - **Open song…** (Ctrl+O) replaces the song. Dropping files does the same.
 - **Add tracks…** adds files to the open song.
 - **Space** plays and pauses, **Home** stops and goes back to the start,
-  **Left** and **Right** move by 5 seconds. Click or drag on the timeline to seek.
+  **Left** and **Right** move by 5 seconds. Click on
+  the timeline, or drag over the tracks, to seek.
 - The slider next to the time changes the speed, from 25% to 125%, at the same
   pitch.
+- Drag on the ruler to select a part, then drag its edges, there or
+  over the tracks, to move them.
+  **L** switches looping on and off: only the selection is played, or the whole
+  song when nothing is selected. **Shift+Space** plays the selection once, and
+  **Escape** clears it.
 - **M** and **S** mute and solo the selected track, **Ctrl+Up** and **Ctrl+Down**
   change its volume by 1 dB. **Up** and **Down**, or a click, select a track.
   Several tracks can be soloed; a muted track stays silent even when soloed.
@@ -43,8 +49,9 @@ converted to the rate of the first one.
 ```
 
 - `kroup/audio/` does not depend on Qt. `mixer.py` sums the tracks from a single
-  position, counted in frames of the song. `stretcher.py` changes the speed of the mix. `engine.py` runs it in a separate
-  process, because a busy interface would otherwise make the sound drop out.
+  position, counted in frames of the song. It also makes a loop, as an endless
+  sound. `stretcher.py` changes the speed of the mix, looped or not.
+  `engine.py` runs it in a separate process, because a busy interface would otherwise make the sound drop out.
   `client.py` controls that process; `loader.py` decodes files into shared memory.
 - `session.py`, `transport.py` and `track_model.py` connect it to the QML
   interface in `qml/`.

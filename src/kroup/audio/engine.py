@@ -12,8 +12,10 @@ from .loader import CHANNELS, as_array
 from .mixer import Mixer
 
 # Slots of the status array, written here and read by the interface.
-POSITION, PLAYING, LIMITED, UNDERRUNS, LATENCY = range(5)
-STATUS_SIZE = 5
+# The loop is there once it has started again, so that what is heard may be
+# from its previous turn. It is 0, 0 otherwise.
+POSITION, PLAYING, LIMITED, UNDERRUNS, LATENCY, LOOP_START, LOOP_END = range(7)
+STATUS_SIZE = 7
 
 LATENCY_SECONDS = 0.1  # we only play back, so safety matters more than speed
 POLL_SECONDS = 0.1
@@ -61,7 +63,7 @@ class Engine:
         if command == "tracks":
             self.set_tracks(*args)
         else:
-            if command == "play" and not self.ensure_stream():
+            if command in ("play", "once") and not self.ensure_stream():
                 return
             self.mixer.post(command, *args)
 
@@ -115,6 +117,7 @@ class Engine:
         self.publish()
 
     def publish(self):
+        self.status[LOOP_START], self.status[LOOP_END] = self.mixer.wrapped or (0, 0)
         self.status[POSITION] = self.mixer.position
         self.status[PLAYING] = self.mixer.playing
         self.status[LIMITED] = self.mixer.limited

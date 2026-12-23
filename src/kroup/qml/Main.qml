@@ -10,9 +10,9 @@ ApplicationWindow {
     readonly property var transport: session.transport
     readonly property bool hasSong: transport.duration > 0
 
-    width: 1100
+    width: 1160
     height: 560
-    minimumWidth: 940
+    minimumWidth: 1120
     minimumHeight: 320
     visible: true
     title: "Kroup"
@@ -40,6 +40,9 @@ ApplicationWindow {
     }
 
     Shortcut { sequence: "Space"; enabled: window.hasSong; autoRepeat: false; onActivated: window.transport.toggle() }
+    Shortcut { sequence: "Shift+Space"; autoRepeat: false; onActivated: window.transport.playSelection() }
+    Shortcut { sequence: "L"; enabled: window.hasSong; autoRepeat: false; onActivated: window.transport.toggleLooping() }
+    Shortcut { sequence: "Escape"; onActivated: window.transport.clearSelection() }
     Shortcut { sequence: "Home"; onActivated: window.transport.stop() }
     Shortcut { sequence: "Left"; onActivated: window.transport.seek(window.transport.position - 5) }
     Shortcut { sequence: "Right"; onActivated: window.transport.seek(window.transport.position + 5) }
@@ -106,13 +109,23 @@ ApplicationWindow {
             MouseArea {
                 objectName: "seekArea"
                 x: appTheme.headerWidth
+                y: ruler.height
                 width: parent.width - x
-                height: ruler.height + Math.min(lanes.contentHeight, lanes.height)
+                height: Math.min(lanes.contentHeight, lanes.height)
                 enabled: window.hasSong
                 preventStealing: true
                 function seekTo(x) { window.transport.seek(x / width * window.transport.duration) }
                 onPressed: mouse => seekTo(mouse.x)
                 onPositionChanged: mouse => seekTo(mouse.x)
+            }
+
+            Selection {
+                x: appTheme.headerWidth
+                width: parent.width - x
+                height: parent.height
+                rulerHeight: ruler.height
+                theme: appTheme
+                transport: window.transport
             }
 
             Rectangle {

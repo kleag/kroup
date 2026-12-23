@@ -18,6 +18,7 @@ class FakeClient:
     def __init__(self):
         self.position = self.limited = self.underruns = self.rate = 0
         self.playing = False
+        self.loop = self.once = None
         self.tracks = []
         self.gains = []
         self.errors = []
@@ -33,6 +34,12 @@ class FakeClient:
 
     def set_speed(self, speed):
         self.speed = speed
+
+    def set_loop(self, loop):
+        self.loop = loop
+
+    def play_once(self, start, end):
+        self.position, self.playing, self.once = start, True, (start, end)
 
     def play(self):
         self.playing = True
@@ -192,6 +199,79 @@ def test_speed(gui, make_file):
     assert client.speed == 1, "sticks to normal speed"
 
 
+def drag(window, name, start, end):
+    """Drag inside an item, from and to fractions of its width."""
+    item = window.findChild(QObject, name)
+    button, no_key = Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier
+    # All computed first, because the item may follow the mouse.
+    points = [item.mapToScene(QPointF(item.width() * (start + (end - start) * step / 10),
+                                      item.height() / 2)).toPoint() for step in range(11)]
+    QTest.mousePress(window, button, no_key, points[0])
+    for point in points[1:]:
+        QTest.mouseMove(window, point)
+        QTest.qWait(1)
+    QTest.mouseRelease(window, button, no_key, points[-1])
+    QTest.qWait(20)
+
+
+def test_select_and_loop(gui, make_file):
+    client, session, window = gui
+    transport = session.transport
+    load(session.openFiles, [make_file("a.wav", 10)], session)
+
+    def selected():
+        return transport.selectionStart, transport.selectionEnd
+
+    drag(window, "rulerArea", 0.6, 0.2)
+    assert selected() == pytest.approx((2, 6), abs=0.05)
+    assert client.loop is None and client.position == 0, "selecting does not seek"
+    QTest.keyClick(window, Qt.Key.Key_L)
+    assert client.loop == pytest.approx((16000, 48000), abs=400)
+    drag(window, "rulerArea", 0.6, 0.8)
+    assert selected() == pytest.approx((2, 8), abs=0.05), "moves the end"
+    position = client.position
+    drag(window, "lastEdge", 0.5, -6)  # over the tracks, 78 pixels to the left
+    ruler = window.findChild(QObject, "rulerArea")
+    assert selected() == pytest.approx((2, 8 - 78 / ruler.width() * 10), abs=0.05)
+    assert client.position == position, "moving an edge does not seek"
+    transport.select(2, 8)
+    drag(window, "rulerArea", 0.2, 0.9)
+    assert selected() == pytest.approx((8, 9), abs=0.05), "the start may cross the end"
+    drag(window, "rulerArea", 0.9, 1.05)
+    assert transport.selectionEnd == 10 and client.loop[1] == 80000
+
+    click(window, "rulerArea", 0.5)
+    assert client.position == pytest.approx(40000, rel=0.01), "a click seeks"
+    assert transport.hasSelection
+    click(window, "rulerArea", 0.8)
+    assert client.position == pytest.approx(64000, rel=0.01), "on an edge too"
+    assert selected() == pytest.approx((8, 10), abs=0.05)
+    QTest.keyClick(window, Qt.Key.Key_Space, Qt.KeyboardModifier.ShiftModifier)
+    assert client.playing and client.once == client.loop
+
+    QTest.keyClick(window, Qt.Key.Key_Escape)
+    assert not transport.hasSelection and client.loop == (0, 80000), "loops the song"
+    load(session.addFiles, [make_file("b.wav", 12)], session)
+    assert client.loop == (0, 96000)
+    click(window, "loopButton")
+    assert client.loop is None and not transport.looping
+
+    transport.select(1, 1.01)
+    assert not transport.hasSelection, "too short"
+    transport.select(1, 2)
+    load(session.addFiles, [make_file("c.wav")], session)
+    assert selected() == (1, 2)
+    client.once = None
+    click(window, "onceButton")
+    assert client.once == (8000, 16000)
+    click(window, "clearButton")
+    assert not transport.hasSelection
+    transport.select(1, 2)
+    transport.toggleLooping()
+    load(session.openFiles, [make_file("d.wav", 5)], session)
+    assert not transport.hasSelection and client.loop == (0, 40000)
+
+
 def test_volume_handle_sticks_to_unity(gui, make_file):
     client, session, window = gui
     load(session.openFiles, [make_file("a.wav")], session)
@@ -295,6 +375,17 @@ def test_engine_errors_are_shown(gui):
     wait_for(lambda: session.message == "No sound")
     session.dismissMessage()
     assert session.message == ""
+
+
+def test_loud_warning_fits_in_the_smallest_window(gui, make_file):
+    client, session, window = gui
+    load(session.openFiles, [make_file("a.wav")], session)
+    window.setWidth(window.minimumWidth())
+    client.limited = 1
+    status = window.findChild(QObject, "status")
+    wait_for(lambda: status.property("text"))
+    QTest.qWait(50)
+    assert not status.property("truncated")
 
 
 def test_file_dialog_selects_several_files(gui, make_file):
