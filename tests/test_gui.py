@@ -31,6 +31,9 @@ class FakeClient:
     def set_gains(self, gains):
         self.gains = gains
 
+    def set_speed(self, speed):
+        self.speed = speed
+
     def play(self):
         self.playing = True
 
@@ -165,6 +168,28 @@ def test_mute_solo_volume(gui, make_file):
     level = click(window, "level1")
     assert client.gains == [1, 1, 1] and level.property("text") == "0.0"
     assert slider.property("value") == pytest.approx(slider.property("unity"))
+
+
+def test_speed(gui, make_file):
+    client, session, window = gui
+    load(session.openFiles, [make_file("a.wav", 10)], session)
+    label = window.findChild(QObject, "speedLabel")
+    assert label.property("text") == "100%"
+    slider = click(window, "speedSlider", 0.17)
+    assert client.speed == round(client.speed, 2) == pytest.approx(0.39, abs=0.02)
+    assert label.property("text") == f"{client.speed:.0%}"
+    mark = 5 + (slider.width() - 10) / 4  # the handle is 10 wide
+    click(window, "speedSlider", (mark + 3) / slider.width())
+    assert client.speed == 0.5, "sticks to the mark"
+    click(window, "speedSlider", 0.01)
+    assert client.speed == 0.25
+    load(session.openFiles, [make_file("b.wav", 5)], session)
+    assert session.transport.speed == 0.25 and session.transport.duration == 5
+    click(window, "speedSlider", 0.99)
+    assert client.speed == 1.25 and label.property("text") == "125%"
+    mark = 5 + (slider.width() - 10) * 3 / 4
+    click(window, "speedSlider", (mark + 3) / slider.width())
+    assert client.speed == 1, "sticks to normal speed"
 
 
 def test_volume_handle_sticks_to_unity(gui, make_file):

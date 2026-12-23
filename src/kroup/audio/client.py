@@ -21,6 +21,7 @@ class EngineClient:
         self._retired = []  # (generation from which it is unused, track)
         self._gains = []
         self._rate = 0
+        self._speed = 1.0
 
     # Status
 
@@ -32,7 +33,8 @@ class EngineClient:
         """Song frame being heard."""
         position = self._read(engine.POSITION)
         if self.playing:
-            position = max(0, position - self._read(engine.LATENCY))
+            latency = round(self._read(engine.LATENCY) * self._speed)
+            position = max(0, position - latency)
         return position
 
     @property
@@ -67,6 +69,12 @@ class EngineClient:
         self._gains = list(gains)
         if self._alive():  # otherwise sent with the tracks at the next start
             self._send("gains", self._gains)
+
+    def set_speed(self, speed):
+        """Change the speed but not the pitch: 0.5 is half speed."""
+        self._speed = speed
+        if self._alive():  # otherwise sent at the next start
+            self._send("speed", speed)
 
     def play(self):
         self._command("play")
@@ -124,6 +132,7 @@ class EngineClient:
             name="kroup-audio", daemon=True)
         self._process.start()
         remote.close()
+        self._send("speed", self._speed)
         self._send_tracks(True)
 
     def _discard_process(self):

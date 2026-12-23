@@ -12,7 +12,7 @@ ApplicationWindow {
 
     width: 1100
     height: 560
-    minimumWidth: 720
+    minimumWidth: 940
     minimumHeight: 320
     visible: true
     title: "Kroup"

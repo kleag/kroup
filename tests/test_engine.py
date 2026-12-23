@@ -7,7 +7,7 @@ import pytest
 import soundfile as sf
 
 from kroup.audio.client import EngineClient
-from kroup.audio.engine import PLAYING, POSITION, STATUS_SIZE, Engine
+from kroup.audio.engine import LATENCY, PLAYING, POSITION, STATUS_SIZE, Engine
 from kroup.audio.loader import load_track
 
 FLAGS = SimpleNamespace(output_underflow=False)
@@ -95,6 +95,45 @@ def test_replaced_tracks_stay_mapped_while_in_use(make_engine, make_track):
     np.testing.assert_allclose(out[500:], 0.5)
     engine.check()
     assert not engine.retired
+
+
+def test_tracks_replaced_while_slowed_are_freed(make_engine, make_track):
+    ours, engine = make_engine(FakeStream)
+    engine.handle("tracks", 1, describe(make_track(frames=50000)), [1.0], 44100, True)
+    engine.handle("speed", 0.5)
+    engine.handle("play")
+    engine.stream.pull(5000)
+    engine.handle("tracks", 2, describe(make_track(frames=50000)), [1.0], 44100, False)
+    engine.stream.pull(1000)
+    engine.check()
+    assert engine.status[PLAYING] and not engine.retired
+
+
+def test_heard_position_accounts_for_speed():
+    client = EngineClient()
+    client._status = [0] * STATUS_SIZE
+    client._status[POSITION], client._status[PLAYING], client._status[LATENCY] = 10000, 1, 4000
+    assert client.position == 6000
+    client.set_speed(0.25)
+    assert client.position == 9000
+
+
+def test_speed_is_sent_to_a_new_engine(make_track, monkeypatch):
+    client = EngineClient()
+    client.set_speed(0.5)
+    sent = []
+    send = client._send
+    monkeypatch.setattr(client, "_send", lambda *message: (sent.append(message), send(*message)))
+    try:
+        client.set_tracks([make_track()], 44100)
+        assert ("speed", 0.5) in sent
+        client._process.kill()
+        client._process.join()
+        sent.clear()
+        client.play()
+        assert ("speed", 0.5) in sent
+    finally:
+        client.close()
 
 
 def test_no_output_device(make_engine, make_track):

@@ -52,6 +52,26 @@ Rectangle {
             font.pixelSize: 15
             font.features: { "tnum": 1 }
         }
+        MagnetSlider {
+            objectName: "speedSlider"
+            Layout.leftMargin: 16
+            Layout.preferredWidth: 100
+            theme: bar.theme
+            from: bar.transport.minimumSpeed
+            to: bar.transport.maximumSpeed
+            target: bar.transport.speed
+            marks: [0.5, 0.75, 1]
+            onTargetRequested: target => bar.transport.setSpeed(target)
+            Accessible.name: qsTr("Speed")
+        }
+        Text {
+            objectName: "speedLabel"
+            Layout.preferredWidth: 40
+            text: Math.round(bar.transport.speed * 100) + "%"
+            color: bar.transport.speed !== 1 ? bar.theme.accent : bar.theme.muted
+            font.pixelSize: 14
+            font.features: { "tnum": 1 }
+        }
         Text {
             Layout.fillWidth: true
             Layout.leftMargin: 16
