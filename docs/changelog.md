@@ -1,0 +1,11 @@
+# Changelog
+
+## 0.1.0b1
+
+First beta version, for Linux on PC and Raspberry Pi 4 and 5:
+
+- the tracks of a song played in sync, with mute, solo and volume;
+- speed from 25% to 125% at the same pitch;
+- waveforms, zoom, and a selection to loop;
+- beats and bars found automatically, with a metronome, a count-in and pauses in rhythm;
+- named parts, projects and a library of songs.

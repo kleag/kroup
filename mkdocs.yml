@@ -1,0 +1,56 @@
+site_name: Kroup
+site_description: Play along with the separate tracks of a song
+site_url: https://kleag.github.io/kroup/
+repo_url: https://github.com/kleag/kroup
+repo_name: kleag/kroup
+edit_uri: edit/main/docs/
+copyright: Copyright &copy; 2026 Gaël de Chalendar, MIT license
+
+theme:
+  name: material
+  icon:
+    logo: material/guitar-electric
+  palette:
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: black
+      accent: orange
+      toggle:
+        icon: material/brightness-4
+        name: Light mode
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: black
+      accent: deep orange
+      toggle:
+        icon: material/brightness-7
+        name: Dark mode
+  features:
+    - navigation.top
+    - content.code.copy
+    - content.action.edit
+    - search.highlight
+
+nav:
+  - Home: index.md
+  - Installation: installation.md
+  - Usage: usage.md
+  - Keyboard shortcuts: shortcuts.md
+  - Development: development.md
+  - Changelog: changelog.md
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.keys
+  - pymdownx.highlight
+  - pymdownx.superfences
+
+validation:
+  links:
+    not_found: warn
+    anchors: warn

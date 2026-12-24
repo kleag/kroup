@@ -1,0 +1,80 @@
+# Check the code, build the package and test it as users install it.
+# The release workflow runs this one, then publishes the package it built.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uvx flake8 src tests tools --max-line-length=110
+
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv build
+      - run: uvx twine check --strict dist/*
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+
+  test:
+    name: test (${{ matrix.os }}, Python ${{ matrix.python }})
+    needs: build
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04]
+        python: ["3.12", "3.13", "3.14"]
+        include:
+          - os: ubuntu-24.04-arm
+            python: "3.12"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - name: Install the system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libportaudio2 libegl1 libgl1 libfontconfig1 libdbus-1-3 libxkbcommon0
+      - name: Install the package, not the sources
+        run: |
+          uv venv --python ${{ matrix.python }}
+          uv pip install dist/*.whl pytest
+      - run: .venv/bin/python -m pytest
+
+  raspberry-pi:
+    name: test (Debian 13 on ARM, as Raspberry Pi OS)
+    needs: build
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - run: docker run --rm -v "$PWD:/kroup:ro" debian:trixie bash /kroup/tools/test_on_debian.sh
+      # The runners have a newer processor than the Raspberry Pi 4: imitate its own, to
+      # find the libraries that would not run on it. Too slow for all the tests.
+      - name: Imitate the processor of a Raspberry Pi 4
+        run: |
+          docker run --rm -v "$PWD:/kroup:ro" debian:trixie \
+            bash /kroup/tools/test_on_debian.sh cortex-a72
