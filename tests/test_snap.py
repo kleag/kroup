@@ -6,7 +6,7 @@ from PySide6.QtCore import QEvent, QObject, QPointF, Qt
 from PySide6.QtGui import QGuiApplication, QMouseEvent
 from PySide6.QtTest import QTest
 
-from gui_tools import click, find_item, load, wait_for
+from gui_tools import click, find_place, load, wait_for
 from kroup.audio.beats import Beats
 
 RATE = 8000  # of make_file()
@@ -29,7 +29,7 @@ def song(gui, make_file):
 
 def slide(window, name, start, end, key=NO_KEY, press_key=None):
     """Drag between two points of an item, in pixels, holding a key."""
-    item = find_item(window, name)
+    item = find_place(window, name)
     first, last = (item.mapToScene(QPointF(x, 10)) for x in (start, end))
     left, none = Qt.MouseButton.LeftButton, Qt.MouseButton.NoButton
     steps = [(QEvent.Type.MouseButtonPress, first, left, left)]

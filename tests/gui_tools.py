@@ -99,18 +99,20 @@ def load(action, urls, session):
 
 
 def click(window, name, x=0.5):
-    item = window.findChild(QObject, name) or find_item(window, name)
+    """Click on an item, at a fraction of its width."""
+    item = window.findChild(QObject, name) or find_place(window, name)
     point = item.mapToScene(QPointF(item.width() * x, item.height() / 2)).toPoint()
     QTest.mouseClick(window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, point)
     QTest.qWait(20)
     return item
 
 
-def evaluate(window, script):
-    """Run a script that can use items(): all the items, popups included.
+def values(window, script):
+    """What a function, in JavaScript, returns for the items for which it is not false.
 
-    Going through the items in Python crashes sometimes: PySide makes an object for
-    each of them, even those that Qt is about to delete.
+    It is given all the items, popups included, even those made by a Repeater or a
+    view, which findChild does not see. They stay in QML: after many windows, PySide
+    crashes when it makes Python objects for some of them.
     """
     script = """(function () {
         const probe = Qt.createQmlObject(
@@ -122,25 +124,39 @@ def evaluate(window, script):
         function below(item) {
             return [item].concat(...Array.from(item.children, child => below(child)))
         }
-        const items = () => [].concat(...roots.map(below))
-        return %s
+        return JSON.stringify([].concat(...roots.map(below)).map(%s).filter(Boolean))
     })()""" % script
     expression = QQmlExpression(QQmlEngine.contextForObject(window), window, script)
     result = expression.evaluate()
     assert not expression.hasError(), expression.error().toString()
-    return result[0] if isinstance(result, tuple) else result
+    return json.loads(result[0] if isinstance(result, tuple) else result)
 
 
-def find_item(window, name):
-    """Find an item, even made by a Repeater or a view, which findChild does not see."""
-    item = evaluate(window, f'items().find(item => item.objectName === "{name}") ?? null')
-    assert item, f"no item named {name}"
-    return item
+class Place:
+    """Where an item was found, with the same methods as the item."""
+
+    def __init__(self, window, name, x, left, top, width, height):
+        self._window, self._name = window, name
+        self.x, self.width, self.height = lambda: x, lambda: width, lambda: height
+        self._corner = QPointF(left, top)
+
+    def mapToScene(self, point):
+        return self._corner + point
+
+    def property(self, name):
+        (value,), = values(self._window, f'item => item.objectName === "{self._name}" && [item.{name}]')
+        return value
 
 
-def values(window, script):
-    """What a function, in JavaScript, returns for the items for which it is not false."""
-    return json.loads(evaluate(window, f"JSON.stringify(items().map({script}).filter(Boolean))"))
+def find_place(window, name):
+    found = values(window, """item => {
+        if (item.objectName !== "%s")
+            return null
+        const corner = item.mapToItem(null, 0, 0)
+        return [item.x, corner.x, corner.y, item.width, item.height]
+    }""" % name)
+    assert found, f"no item named {name}"
+    return Place(window, name, *found[0])
 
 
 def drag(window, name, start, end):
