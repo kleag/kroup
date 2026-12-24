@@ -22,8 +22,10 @@ python=(/tmp/venv/bin/python)
 tests=(tests)
 if [ -n "$cpu" ]; then
     python=(qemu-aarch64 -cpu "$cpu" "${python[@]}")
-    tests=(tests/test_beats.py tests/test_stretcher.py tests/test_loader.py
-           tests/test_gui.py::test_open_play_seek)
+    # This is slow. One test for onnxruntime, then soxr, soundfile and Qt; all use numpy.
+    tests=("tests/test_beats.py::test_the_model_finds_nothing_in_silence[400]"
+           tests/test_stretcher.py::test_position_follows_speed_changes
+           tests/test_loader.py tests/test_gui.py::test_open_play_seek)
 fi
 "${python[@]}" -c "import sounddevice; print(sounddevice.get_portaudio_version()[1])"
 "${python[@]}" -X faulthandler -m pytest "${tests[@]}"

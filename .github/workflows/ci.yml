@@ -65,6 +65,7 @@ jobs:
     name: test (Debian 13 on ARM, as Raspberry Pi OS)
     needs: build
     runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -73,7 +74,7 @@ jobs:
           path: dist/
       - run: docker run --rm -v "$PWD:/kroup:ro" debian:trixie bash /kroup/tools/test_on_debian.sh
       # The runners have a newer processor than the Raspberry Pi 4: imitate its own, to
-      # find the libraries that would not run on it. Too slow for all the tests.
+      # find the libraries that would not run on it. Too slow for many tests.
       - name: Imitate the processor of a Raspberry Pi 4
         run: |
           docker run --rm -v "$PWD:/kroup:ro" debian:trixie \
