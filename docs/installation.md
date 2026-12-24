@@ -17,7 +17,7 @@ Debian, Ubuntu and Raspberry Pi OS:
 
 ```bash
 sudo apt install libportaudio2 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 \
-    libxcb-xkb1 libxkbcommon-x11-0
+    libxcb-shape0 libxcb-xkb1 libxkbcommon-x11-0
 ```
 
 On Fedora, `sudo dnf install portaudio xcb-util-cursor xcb-util-wm xcb-util-keysyms libxkbcommon-x11`.

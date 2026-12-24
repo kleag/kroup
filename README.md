@@ -28,7 +28,7 @@ OS, with [uv](https://docs.astral.sh/uv/):
 
 ```bash
 sudo apt install libportaudio2 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 \
-    libxcb-xkb1 libxkbcommon-x11-0
+    libxcb-shape0 libxcb-xkb1 libxkbcommon-x11-0
 uv tool install kroup
 kroup
 ```
