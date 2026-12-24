@@ -1,9 +1,11 @@
 """What the tests of the interface share."""
 
+import json
 import time
 
 import numpy as np
 from PySide6.QtCore import QObject, QPointF, Qt
+from PySide6.QtQml import QQmlEngine, QQmlExpression
 from PySide6.QtTest import QTest
 
 from kroup.audio.beats import Activation
@@ -97,18 +99,64 @@ def load(action, urls, session):
 
 
 def click(window, name, x=0.5):
-    item = window.findChild(QObject, name) or next(
-        child for child in descendants(window.contentItem()) if child.objectName() == name)
+    """Click on an item, at a fraction of its width."""
+    item = window.findChild(QObject, name) or find_place(window, name)
     point = item.mapToScene(QPointF(item.width() * x, item.height() / 2)).toPoint()
     QTest.mouseClick(window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, point)
     QTest.qWait(20)
     return item
 
 
-def descendants(item):
-    for child in item.childItems():
-        yield child
-        yield from descendants(child)
+def values(window, script):
+    """What a function, in JavaScript, returns for the items for which it is not false.
+
+    It is given all the items, popups included, even those made by a Repeater or a
+    view, which findChild does not see. They stay in QML: after many windows, PySide
+    crashes when it makes Python objects for some of them.
+    """
+    script = """(function () {
+        const probe = Qt.createQmlObject(
+            "import QtQuick; import QtQuick.Controls.Basic;" +
+            "Item { property Item popups: Overlay.overlay }",
+            contentItem)
+        const roots = [contentItem, probe.popups]
+        probe.destroy()
+        function below(item) {
+            return [item].concat(...Array.from(item.children, child => below(child)))
+        }
+        return JSON.stringify([].concat(...roots.map(below)).map(%s).filter(Boolean))
+    })()""" % script
+    expression = QQmlExpression(QQmlEngine.contextForObject(window), window, script)
+    result = expression.evaluate()
+    assert not expression.hasError(), expression.error().toString()
+    return json.loads(result[0] if isinstance(result, tuple) else result)
+
+
+class Place:
+    """Where an item was found, with the same methods as the item."""
+
+    def __init__(self, window, name, x, left, top, width, height):
+        self._window, self._name = window, name
+        self.x, self.width, self.height = lambda: x, lambda: width, lambda: height
+        self._corner = QPointF(left, top)
+
+    def mapToScene(self, point):
+        return self._corner + point
+
+    def property(self, name):
+        (value,), = values(self._window, f'item => item.objectName === "{self._name}" && [item.{name}]')
+        return value
+
+
+def find_place(window, name):
+    found = values(window, """item => {
+        if (item.objectName !== "%s")
+            return null
+        const corner = item.mapToItem(null, 0, 0)
+        return [item.x, corner.x, corner.y, item.width, item.height]
+    }""" % name)
+    assert found, f"no item named {name}"
+    return Place(window, name, *found[0])
 
 
 def drag(window, name, start, end):

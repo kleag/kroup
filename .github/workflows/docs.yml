@@ -1,0 +1,44 @@
+# Build the documentation (MkDocs, docs/) and publish it on GitHub Pages.
+# Needs Settings > Pages > Source: "GitHub Actions" in the repository.
+name: Documentation
+
+on:
+  push:
+    branches: [main]
+    paths: [docs/**, mkdocs.yml, pyproject.toml, .github/workflows/docs.yml]
+  pull_request:
+    paths: [docs/**, mkdocs.yml, pyproject.toml, .github/workflows/docs.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv venv && uv pip install --group docs
+      - run: .venv/bin/mkdocs build --strict
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

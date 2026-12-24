@@ -1,0 +1,100 @@
+# Development
+
+## Run from the sources
+
+```bash
+git clone https://github.com/kleag/kroup.git && cd kroup
+uv venv
+uv pip install -e . --group dev
+.venv/bin/kroup
+```
+
+The [system libraries](installation.md#install) are needed too.
+
+`python -m kroup.audio.play FILE...` plays files without the interface.
+
+## Test
+
+```bash
+.venv/bin/python -m pytest
+.venv/bin/flake8 src tests tools --max-line-length=110
+```
+
+GitHub runs them on each pull request, on the built package: on PC with each version of
+Python, and on ARM, also in a Debian 13 like Raspberry Pi OS. `tools/test_on_debian.sh`
+does the latter, and checks that the libraries run on the processor of a Raspberry Pi 4.
+
+## How it is made
+
+- `kroup/audio/` does not depend on Qt. `mixer.py` sums the tracks from a single
+  position, counted in frames of the song. It also makes a loop, as an endless
+  sound. A count-in is silence before the position it leads to, so that it follows
+  the speed like the rest. The clicks are added last, at the frame of each beat.
+  `pulse.py` tells the mixer where the beats are. `stretcher.py` changes the speed of the mix, looped or not.
+  `engine.py` runs it in a separate process, because a busy interface would
+  otherwise make the sound drop out.
+  `client.py` controls that process; `loader.py` decodes files into shared memory.
+  `peaks.py` summarizes each track when it is loaded, to draw its waveform.
+- `beat_detector.py` finds the beats in the mix of all tracks, with the small
+  model of [Beat This!](https://github.com/CPJKU/beat_this) (`beat_this.onnx`,
+  made by `tools/export_beat_model.py`). `beats.py` turns its output into a list
+  of positions, in frames of the song, and corrects them. `rhythm.py`,
+  `practice.py` and `beat_grid.py` connect it to the interface.
+- `songs.py` recognizes the stems of a song from their names.
+- `project.py` reads and writes project files; `library.py` remembers them, with
+  their labels, in the user's application data folder.
+- `session.py`, `transport.py`, `track_model.py` and `part_model.py` connect it to the QML
+  interface in `qml/`. `waveform.py` draws the tracks. `TimeView.qml` holds the
+  visible part of the song: everything along the time axis is placed by it.
+  `Snap.qml` attracts what is dragged to the beats or the time marks.
+
+## Documentation
+
+It is in `docs/`, made with [MkDocs](https://www.mkdocs.org/), and published when it
+changes on the `main` branch. To see it while writing:
+
+```bash
+uv pip install --group docs
+.venv/bin/mkdocs serve
+```
+
+`tools/screenshot.py` makes the picture of the window again.
+
+## Release a version
+
+[BumpVer](https://github.com/mbarkhau/bumpver) changes the version everywhere it is
+written. Add `--dry` to see what it would do:
+
+| Command | From | To |
+| --- | --- | --- |
+| `uvx bumpver update --tag-num` | 0.1.0b1 | 0.1.0b2 |
+| `uvx bumpver update --tag final` | 0.1.0b2 | 0.1.0 |
+| `uvx bumpver update --patch` | 0.1.0 | 0.1.1 |
+| `uvx bumpver update --minor --tag beta` | 0.1.0 | 0.2.0b0 |
+
+1. Describe the changes in `docs/changelog.md`, then make a pull request with the new
+   version, because the `main` branch takes nothing else:
+
+    ```bash
+    git switch -c release origin/main
+    # edit and commit docs/changelog.md
+    uvx bumpver update --tag-num
+    git push -u origin release && gh pr create --fill
+    ```
+
+2. Once it is merged, push a tag named after the version:
+
+    ```bash
+    git switch main && git pull
+    git tag 0.1.0b2 && git push origin 0.1.0b2
+    ```
+
+GitHub then tests the package, publishes it on [PyPI](https://pypi.org/project/kroup/) and
+makes a GitHub release. A version published on PyPI can never be replaced: if it is wrong,
+publish the next one.
+
+### Set up once
+
+- GitHub, *Settings > Pages > Source*: **GitHub Actions**.
+- PyPI, *Your account > Publishing*: a trusted publisher for the project `kroup`, owner
+  `kleag`, repository `kroup`, workflow `release.yml`, environment `pypi`.

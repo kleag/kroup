@@ -6,7 +6,7 @@ from PySide6.QtGui import QGuiApplication, QWheelEvent
 from PySide6.QtQml import QQmlExpression, qmlContext
 from PySide6.QtTest import QTest
 
-from gui_tools import click, descendants, drag, load, names, wait_for
+from gui_tools import click, drag, find_place, load, names, values, wait_for
 from kroup.audio.loader import as_array
 
 
@@ -376,7 +376,7 @@ def test_folder_lists_songs(gui, make_file, tmp_path):
 
     session.openFiles([folder])
     wait_for(lambda: popup.property("opened"))
-    row = next(item for item in descendants(songs) if item.objectName() == "song2")
+    row = find_place(window, "song2")
     center = row.mapToScene(QPointF(row.width() / 2, row.height() / 2)).toPoint()
     QTest.mouseClick(window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, center)
     wait_for(lambda: window.title() == "c" and not session.loading)
@@ -445,12 +445,10 @@ def test_zoom_and_seek(gui, make_file):
     wait_for(lambda: session.transport.position > 0)
     playhead = window.findChild(QObject, "playhead")
     assert playhead.x() - area.x() == pytest.approx(500, abs=1)
-    waveform = next(item for item in descendants(window.contentItem())
-                    if item.objectName() == "waveform1")
-    assert (waveform.property("start"), waveform.property("span")) == shown()
-    mark = next(item for item in descendants(window.contentItem())
-                if item.objectName() == "mark3")
-    assert under(mark.x()) == pytest.approx(mark.property("seconds"))
+    waveform, = values(window, 'item => item.objectName === "waveform1" && [item.start, item.span]')
+    assert tuple(waveform) == shown()
+    (x, seconds), = values(window, 'item => item.objectName === "mark3" && [item.x, item.seconds]')
+    assert under(x) == pytest.approx(seconds)
 
     # Dragging out of the view stays in it.
     QTest.mousePress(window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, point)

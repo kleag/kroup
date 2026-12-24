@@ -1,0 +1,28 @@
+# Kroup
+
+Play along with the separate tracks (stems) of a song, for example the ones
+made by [Yaas](https://kleag.github.io/yaas/).
+
+![The Kroup window: four tracks with their waveforms, the beats, named parts and a loop](images/kroup.png)
+
+- **All the tracks in sync**, each with mute, solo and volume: silence your
+  instrument and take its place.
+- **Slower or faster**, from 25% to 125%, at the same pitch.
+- **Loops**: select a difficult part on the waveforms and repeat it.
+- **Beats and bars**, found automatically, to loop, move, count in and pause in
+  rhythm, with a metronome.
+- **Named parts** with notes, saved in a project file with everything else.
+- **A library** of your songs, with labels.
+
+[Install Kroup](installation.md){ .md-button .md-button--primary }
+[Learn to use it](usage.md){ .md-button }
+
+!!! note "Beta version, on Linux"
+    Kroup is young: please [report what goes wrong](https://github.com/kleag/kroup/issues).
+    It is made for Linux, on a PC or a Raspberry Pi 4 or 5. Windows and macOS
+    are untested.
+
+## Why this name?
+
+A kroup is a *group*, as in a rock band, with the K of Kleag, its author, instead of
+the G.
