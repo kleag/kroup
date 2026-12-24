@@ -54,7 +54,8 @@ It is in `docs/`, made with [MkDocs](https://www.mkdocs.org/), and published whe
 changes on the `main` branch. To see it while writing:
 
 ```bash
-uv run --no-project --group docs mkdocs serve
+uv pip install --group docs
+.venv/bin/mkdocs serve
 ```
 
 `tools/screenshot.py` makes the picture of the window again.

@@ -19,7 +19,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
-      - run: uv run --no-project --group docs mkdocs build --strict
+      - run: uv venv && uv pip install --group docs
+      - run: .venv/bin/mkdocs build --strict
       - if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v5
         with:
