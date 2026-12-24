@@ -150,7 +150,7 @@ Rectangle {
             objectName: "status"
             Layout.fillWidth: true
             wrapMode: Text.Wrap
-            maximumLineCount: 2
+            maximumLineCount: 3  // some fonts are wide
             elide: Text.ElideRight
             text: bar.session.loading ? bar.session.loading
                 : bar.transport.limited ? qsTr("Too loud, volume reduced")

@@ -1,9 +1,11 @@
 """What the tests of the interface share."""
 
+import json
 import time
 
 import numpy as np
 from PySide6.QtCore import QObject, QPointF, Qt
+from PySide6.QtQml import QQmlEngine, QQmlExpression
 from PySide6.QtTest import QTest
 
 from kroup.audio.beats import Activation
@@ -97,18 +99,48 @@ def load(action, urls, session):
 
 
 def click(window, name, x=0.5):
-    item = window.findChild(QObject, name) or next(
-        child for child in descendants(window.contentItem()) if child.objectName() == name)
+    item = window.findChild(QObject, name) or find_item(window, name)
     point = item.mapToScene(QPointF(item.width() * x, item.height() / 2)).toPoint()
     QTest.mouseClick(window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, point)
     QTest.qWait(20)
     return item
 
 
-def descendants(item):
-    for child in item.childItems():
-        yield child
-        yield from descendants(child)
+def evaluate(window, script):
+    """Run a script that can use items(): all the items, popups included.
+
+    Going through the items in Python crashes sometimes: PySide makes an object for
+    each of them, even those that Qt is about to delete.
+    """
+    script = """(function () {
+        const probe = Qt.createQmlObject(
+            "import QtQuick; import QtQuick.Controls.Basic;" +
+            "Item { property Item popups: Overlay.overlay }",
+            contentItem)
+        const roots = [contentItem, probe.popups]
+        probe.destroy()
+        function below(item) {
+            return [item].concat(...Array.from(item.children, child => below(child)))
+        }
+        const items = () => [].concat(...roots.map(below))
+        return %s
+    })()""" % script
+    expression = QQmlExpression(QQmlEngine.contextForObject(window), window, script)
+    result = expression.evaluate()
+    assert not expression.hasError(), expression.error().toString()
+    return result[0] if isinstance(result, tuple) else result
+
+
+def find_item(window, name):
+    """Find an item, even made by a Repeater or a view, which findChild does not see."""
+    item = evaluate(window, f'items().find(item => item.objectName === "{name}") ?? null')
+    assert item, f"no item named {name}"
+    return item
+
+
+def values(window, script):
+    """What a function, in JavaScript, returns for the items for which it is not false."""
+    return json.loads(evaluate(window, f"JSON.stringify(items().map({script}).filter(Boolean))"))
 
 
 def drag(window, name, start, end):

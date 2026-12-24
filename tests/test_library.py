@@ -5,7 +5,7 @@ import pytest
 from PySide6.QtCore import QObject, Qt, QUrl
 from PySide6.QtTest import QTest
 
-from gui_tools import click, descendants, load, names, no_beats, wait_for
+from gui_tools import click, load, names, no_beats, values, wait_for
 from kroup import library as library_module
 from kroup.app import create_window
 from kroup.library import Library, LibraryError, status
@@ -141,14 +141,12 @@ def open_library(window):
     wait_for(lambda: popup(window, "library").property("opened"))
     rows = popup(window, "librarySongs")
     wait_for(lambda: rows.property("count") == 0 or
-             any(item.objectName() == "forget0" and item.width() for item in descendants(rows)))
+             values(window, 'item => item.objectName === "forget0" && item.width'))
     QTest.qWait(20)
 
 
 def texts(window):
-    root = window.contentItem().parentItem() or window.contentItem()
-    return [item.property("text") for item in descendants(root)
-            if item.isVisible() and item.property("text")]
+    return values(window, "item => item.visible && item.text")
 
 
 @pytest.fixture

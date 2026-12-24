@@ -4,7 +4,7 @@ import pytest
 from PySide6.QtCore import QObject, QPoint, QPointF, Qt, QUrl
 from PySide6.QtTest import QTest
 
-from gui_tools import click, descendants, load, names, wait_for
+from gui_tools import click, find_item, load, names, values, wait_for
 from kroup.project import read
 
 LEFT, NO_KEY = Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier
@@ -25,7 +25,7 @@ def times(session):
 
 def drag_part(window, name, x, distance):
     """Drag from a point of a part, in pixels, from its end when negative."""
-    part = next(item for item in descendants(window.contentItem()) if item.objectName() == name)
+    part = find_item(window, name)
     start = part.mapToScene(QPointF(x if x >= 0 else part.width() + x, 10)).toPoint()
     QTest.mousePress(window, LEFT, NO_KEY, start)
     for step in range(1, 11):
@@ -74,7 +74,7 @@ def test_create_edit_and_delete(song):
     QTest.keyClick(window, Qt.Key.Key_L)
     assert client.loop == (16000, 32000)
 
-    part = next(item for item in descendants(window.contentItem()) if item.objectName() == "part0")
+    part = find_item(window, "part0")
     point = part.mapToScene(QPointF(part.width() / 2, 10)).toPoint()
     QTest.mouseClick(window, Qt.MouseButton.RightButton, NO_KEY, point)
     wait_for(lambda: shows(window, "partEditor"))
@@ -299,9 +299,8 @@ def test_project_menu(song, tmp_path):
     click(window, "projectButton")
     menu = window.findChild(QObject, "projectMenu")
     wait_for(lambda: menu.property("opened"))
-    root = window.contentItem().parentItem() or window.contentItem()
-    shown = [item.objectName() for item in descendants(root)
-             if item.objectName().startswith("recentItem") and item.isVisible()]
+    shown = values(window, """item => item.visible && item.objectName.startsWith("recentItem")
+                              && item.objectName""")
     assert shown == ["recentItem0"]
     click(window, "saveItem")
     assert not session.modified
