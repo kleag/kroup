@@ -617,10 +617,10 @@ class Session(QObject):
             return
         opening, entries = self._loading_project
         cuts = self._cuts if self._adding else ()
-        if opening:
+        if opening and thread.tracks:  # otherwise there is no rate
             cuts = merge((round(start * thread.rate), round(end * thread.rate))
                          for start, end in opening.project.cuts)
-            if thread.tracks and cuts and not _enough_left(thread.tracks, cuts):
+            if cuts and not _enough_left(thread.tracks, cuts):
                 thread.errors.append(f"{opening.path}: nothing is left of these files once cut")
                 for track in thread.tracks:
                     track.release()

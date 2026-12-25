@@ -258,3 +258,30 @@ def test_files_that_became_too_short(song, make_file, tmp_path):
     assert "nothing is left" in session.message
     assert session.transport.duration == 3, "the current song stays"
     assert read(tmp_path / "a.kroup").cuts, "and so does the project"
+
+
+def test_files_that_cannot_be_read_any_more(song, make_file, tmp_path):
+    client, session, window = song
+    client.position = 5 * RATE
+    session.startHere()
+    session.saveAs(QUrl.fromLocalFile(str(tmp_path / "a.kroup")))
+    load(session.openFiles, [make_file("b.wav", 3)], session)
+    (tmp_path / "a.wav").write_text("not audio")
+    load(session.openFiles, [QUrl.fromLocalFile(str(tmp_path / "a.kroup"))], session)
+    assert "not a readable audio file" in session.message
+    assert session.transport.duration == 3, "the current song stays"
+
+
+def test_typing_a_tempo_cuts_nothing(song):
+    client, session, window = song
+    session.transport.select(4, 8)
+    client.position = 5 * RATE
+    session.transport.refresh()
+    click(window, "practiceButton")
+    QTest.qWait(300)
+    field = click(window, "tempoField")
+    assert field.property("activeFocus")
+    QTest.keyClick(window, Qt.Key.Key_Delete)
+    QTest.keyClick(window, Qt.Key.Key_Delete)  # with nothing left to delete
+    QTest.keyClick(window, Qt.Key.Key_Home, CTRL)
+    assert session.transport.duration == 20
