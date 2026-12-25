@@ -402,6 +402,30 @@ class Session(QObject):
             self._load(paths, adding=True)
 
     @Slot(int)
+    def removeTrack(self, row):
+        """Remove a track from the song, unless it is the only one. Its file is left alone."""
+        if self._thread is not None or len(self._tracks) < 2 or not 0 <= row < len(self._tracks):
+            return
+        tracks = [*self._tracks[:row], *self._tracks[row + 1:]]
+        if self._cuts and not _enough_left(tracks, self._cuts):
+            self._show("Not enough of the song would be left. Restore what was cut first.")
+            return
+        self._tracks = tracks
+        self._forget_position(row)
+        self._name_tracks()
+        self._model.remove(row)
+        rate = self._transport.rate
+        self._client.set_tracks(tracks, rate, self._model.gains(), restart=False)
+        self._transport.set_song(max(track.frames for track in tracks), rate, keep_selection=True)
+        self._rhythm.set_song(tracks, rate, keep=True)
+        self._suggestions.set_song(tracks, lambda seconds: seconds)
+        self._lyrics.set_recording(self._recorded(), self._cuts)
+        self._check_modified()
+        self.titleChanged.emit()
+        self.projectChanged.emit()
+        self.cutsChanged.emit()
+
+    @Slot(int)
     def openSong(self, index):
         """Open one of the listed songs."""
         if self._thread is None and 0 <= index < len(self._songs):
@@ -489,6 +513,23 @@ class Session(QObject):
         if errors:
             self._show_more(*errors)
         self._set_songs(songs)
+
+    def _forget_position(self, row):
+        """The track of this row is removed: move the missing ones that come after it."""
+        place = row  # among all the tracks of the project
+        for position, _ in self._unloaded:
+            if position <= place:
+                place += 1
+        self._unloaded = [(position - (position > place), entry)
+                          for position, entry in self._unloaded]
+
+    def _name_tracks(self):
+        """Name the song and its tracks again: a removed track may have been of another song."""
+        self._title = common_title(track.path for track in self._tracks) or self._title
+        names = []
+        for track in self._tracks:
+            track.name = track_name(track.path, self._title, names)
+            names.append(track.name)
 
     def _recorded(self):
         """How many frames the files last."""

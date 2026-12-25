@@ -3,7 +3,8 @@
 ## Unreleased
 
 - applications for Windows and for the Macs with Apple Silicon;
-- the shortcuts are shown with the keys of a Mac on macOS, where Backspace also cuts the selection.
+- the shortcuts are shown with the keys of a Mac on macOS, where Backspace also cuts the selection;
+- a track added by mistake can be removed from the song.
 
 ## 0.2.0
 
