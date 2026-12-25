@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kroup"
-version = "0.1.0b1"
+version = "0.2.0"
 description = "Play along with the separate tracks of a song"
 readme = "README.md"
 license = "MIT"
@@ -13,7 +13,7 @@ authors = [{ name = "Gaël de Chalendar" }]
 requires-python = ">=3.12,<3.15"
 keywords = ["audio", "music", "practice", "stems", "player", "loop", "metronome", "qt"]
 classifiers = [
-    "Development Status :: 4 - Beta",
+    "Development Status :: 5 - Production/Stable",
     "Environment :: X11 Applications :: Qt",
     "Intended Audience :: End Users/Desktop",
     "Operating System :: POSIX :: Linux",
@@ -57,7 +57,7 @@ testpaths = ["tests"]
 # See docs/development.md. The main branch only takes pull requests: the tag, which
 # publishes the release, is made once the new version is merged.
 [tool.bumpver]
-current_version = "0.1.0b1"
+current_version = "0.2.0"
 version_pattern = "MAJOR.MINOR.PATCH[PYTAGNUM]"
 commit_message = "Bump version {old_version} -> {new_version}"
 commit = true
