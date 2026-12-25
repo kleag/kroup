@@ -406,7 +406,9 @@ ApplicationWindow {
                     tracks: window.session.tracks
                     view: timeView
                     selected: ListView.isCurrentItem
+                    removable: ListView.view.count > 1 && !window.session.loading
                     onSelectRequested: ListView.view.currentIndex = index
+                    onRemoveRequested: window.session.removeTrack(index)
                 }
                 ScrollBar.vertical: ScrollBar {}
             }

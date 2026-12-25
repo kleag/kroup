@@ -10,7 +10,9 @@ Item {
     required property var tracks
     required property TimeView view
     required property bool selected
+    required property bool removable
     signal selectRequested()
+    signal removeRequested()
 
     required property int index
     required property string name
@@ -48,18 +50,34 @@ Item {
             anchors.bottomMargin: 8
             spacing: 4
 
-            Text {
-                Layout.fillWidth: true
-                text: lane.name
-                textFormat: Text.PlainText
-                elide: Text.ElideMiddle // the end tells the stems apart
-                color: lane.theme.text
-                font.pixelSize: 14
+            RowLayout {
+                spacing: 6
 
-                HoverHandler { id: hover }
-                ToolTip.text: lane.path + "\n" + lane.theme.time(lane.duration, 0) + ", " + lane.details
-                ToolTip.visible: hover.hovered
-                ToolTip.delay: 600
+                Text {
+                    Layout.fillWidth: true
+                    text: lane.name
+                    textFormat: Text.PlainText
+                    elide: Text.ElideMiddle // the end tells the stems apart
+                    color: lane.theme.text
+                    font.pixelSize: 14
+
+                    HoverHandler { id: hover }
+                    ToolTip.text: lane.path + "\n" + lane.theme.time(lane.duration, 0) + ", " + lane.details
+                    ToolTip.visible: hover.hovered
+                    ToolTip.delay: 600
+                }
+                LetterButton {
+                    objectName: "remove" + lane.index
+                    implicitWidth: 22
+                    implicitHeight: 20
+                    theme: lane.theme
+                    visible: lane.removable
+                    text: "✕"
+                    tip: qsTr("Remove from the song. The file is kept.")
+                    on: false
+                    onColor: lane.theme.muted
+                    onClicked: lane.removeRequested() // deletes this item: do it last
+                }
             }
             RowLayout {
                 spacing: 6

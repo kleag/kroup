@@ -56,8 +56,15 @@ class TrackModel(QAbstractListModel):
                     for track, entry in zip(tracks, entries)]
             self.endResetModel()
 
+    def remove(self, row):
+        """Remove a track. The gains of the others may change, which gainsChanged does not tell."""
+        self.beginRemoveRows(QModelIndex(), row, row)
+        del self._strips[row]
+        self.endRemoveRows()
+        self.refresh()
+
     def refresh(self):
-        """Show the tracks again once they are cut."""
+        """Show the tracks again once they are cut, renamed or fewer."""
         if self._strips:
             self.dataChanged.emit(self.index(0), self.index(len(self._strips) - 1))
 

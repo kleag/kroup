@@ -45,6 +45,8 @@ class Transport(QObject):
 
     def set_song(self, frames, rate, keep_selection=False):
         self._frames, self._rate = frames, rate
+        if keep_selection and self._selection:  # the song may be shorter
+            self._selection = self._long_enough(*(min(frame, frames) for frame in self._selection))
         if not keep_selection:
             self._selection = None
             self.end_training()
@@ -216,9 +218,12 @@ class Transport(QObject):
         return self._selection
 
     def select_frames(self, start, end):
-        long_enough = end - start >= MIN_SELECTION * self._rate
-        self._selection = (start, end) if long_enough else None
+        self._selection = self._long_enough(start, end)
         self._update_loop()
+
+    def _long_enough(self, start, end):
+        """This selection, None if it is too short."""
+        return (start, end) if end - start >= MIN_SELECTION * self._rate else None
 
     @Slot()
     def clearSelection(self):

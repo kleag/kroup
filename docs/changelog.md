@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- a track added by mistake can be removed from the song.
+
 ## 0.2.0
 
 - a song can start later than its files, and any part of it can be cut, without changing them;
