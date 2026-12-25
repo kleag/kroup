@@ -23,34 +23,7 @@ Menu {
         border.color: menu.theme.line
     }
 
-    component Entry: MenuItem {
-        id: entry
-        property string side: ""
-
-        implicitHeight: 36
-        opacity: enabled ? 1 : 0.4
-        contentItem: Item {
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - (shortcut.visible ? shortcut.width + 12 : 0)
-                text: entry.text
-                textFormat: Text.PlainText
-                elide: Text.ElideMiddle
-                color: menu.theme.text
-                font.pixelSize: 14
-            }
-            Text {
-                id: shortcut
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                visible: text
-                text: entry.side
-                color: menu.theme.muted
-                font.pixelSize: 12
-            }
-        }
-        background: Rectangle { color: entry.highlighted ? menu.theme.selected : "transparent" }
-    }
+    component Entry: MenuEntry { theme: menu.theme }
 
     Entry {
         objectName: "saveItem"

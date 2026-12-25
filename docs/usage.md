@@ -38,6 +38,21 @@ be soloed; a muted track stays silent even when soloed.
 
 The slider next to the time changes the speed, from 25% to 125%, at the same pitch.
 
+## Cut a part
+
+When a recording starts long before the music, choose where the song really starts:
+
+- put the playhead there and press ++ctrl+home++. All that is before is cut, and the
+  song now starts at 0:00;
+- or select any part, at the start, in the middle or at the end, and press ++delete++
+  to cut it.
+
+The **Cut** menu, below **Project**, does the same. It also restores all that was cut:
+your files are never changed. The project keeps the cuts.
+
+The named parts and the corrected beats stay with the music, but those that are entirely
+inside what is cut are removed, and do not come back when it is restored.
+
 ## Loop a part
 
 - Drag on the ruler to select a part, then drag its edges, there or over the
@@ -87,13 +102,14 @@ delete it.
 ## Save a project
 
 ++ctrl+s++ saves the project: the tracks with their mute, solo and volume, the speed, the
-parts and the corrected beats. **Open song…** also opens projects, and the **Project**
+parts, the cuts and the corrected beats. **Open song…** also opens projects, and the **Project**
 menu lists the last ones.
 
 A project is a JSON file, `Song title.kroup`. It does not contain the audio, only
 the paths of the tracks, relative to it: move them together. When a file is
 missing, Kroup asks where it is, then looks for the others from there. A project
-opened without some of its files still remembers them.
+opened without some of its files still remembers them. Kroup 0.1.0b1
+cannot open the project of a song that was cut.
 
 ## The library
 

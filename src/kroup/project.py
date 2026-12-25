@@ -1,6 +1,7 @@
 """Project files: the tracks of a song, how they are played, its parts and beats.
 
-They are JSON, meant to be readable. Times are in seconds. The paths of the
+They are JSON, meant to be readable. Times are in seconds, of the
+song as it was cut, except those of the cuts. The paths of the
 tracks are relative to the project file, except on another Windows drive.
 """
 
@@ -12,7 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 SUFFIX = ".kroup"
-VERSION = 1
+VERSION = 2  # 1 has no cuts, and is still written without them
 
 _COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 
@@ -54,6 +55,7 @@ class Project:
     parts: tuple[Part, ...] = ()
     speed: float = 1.0
     beats: CorrectedBeats | None = None
+    cuts: tuple[tuple[float, float], ...] = ()  # (start, end), in the files
 
 
 def is_project(path):
@@ -64,7 +66,7 @@ def write(path, project):
     """Write a project file, replacing it only once complete."""
     folder = os.path.dirname(os.path.abspath(path))
     content = {
-        "version": VERSION,
+        "version": 2 if project.cuts else 1,
         "speed": project.speed,
         "tracks": [{"path": _relative(track.path, folder), "muted": track.muted,
                     "soloed": track.soloed, "gain": track.gain}
@@ -74,6 +76,8 @@ def write(path, project):
     }
     if project.beats:
         content["beats"] = {"times": project.beats.times, "firsts": project.beats.firsts}
+    if project.cuts:
+        content["cuts"] = [{"start": start, "end": end} for start, end in project.cuts]
     target = Path(os.path.realpath(path))  # keeps a symbolic link
     temporary = target.with_name(f".{target.name}.tmp")
     try:
@@ -110,7 +114,8 @@ def read(path):
             raise ValueError("no track")
         return Project(tracks, tuple(map(_part, _get(content, "parts", list, []))),
                        _number(content, "speed", 1.0),
-                       _beats(content["beats"]) if "beats" in content else None)
+                       _beats(content["beats"]) if "beats" in content else None,
+                       _cuts(_get(content, "cuts", list, [])))
     except ValueError as error:
         raise ProjectError(f"{path}: damaged project ({error})") from error
 
@@ -162,6 +167,15 @@ def _beats(item):
         if values and not (rising and 0 <= values[0] and values[-1] < end):
             raise ValueError("wrong beats")
     return CorrectedBeats(times, firsts)
+
+
+def _cuts(items):
+    cuts = tuple((_number(item, "start"), _number(item, "end")) for item in items)
+    times = [time for cut in cuts for time in cut]
+    if times and not (times[0] >= 0 and all(start < end for start, end in cuts)
+                      and all(a <= b for a, b in zip(times, times[1:]))):
+        raise ValueError("wrong cuts")
+    return cuts
 
 
 def _part(item):

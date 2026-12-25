@@ -8,6 +8,7 @@ import gc
 import signal
 from multiprocessing.shared_memory import SharedMemory
 
+from .cuts import cut_audio
 from .loader import CHANNELS, as_array
 from .mixer import Mixer
 
@@ -73,7 +74,7 @@ class Engine:
     def set_tracks(self, generation, tracks, gains, rate, restart):
         memories = []
         try:
-            for name, _ in tracks:
+            for name, *_ in tracks:
                 memories.append(SharedMemory(name=name))
         except OSError as error:
             for memory in memories:
@@ -86,8 +87,8 @@ class Engine:
         if restart:
             self.mixer.post("stop")
         self.mixer.post_tracks(
-            [as_array(memory, frames)
-             for memory, (_, frames) in zip(memories, tracks)], gains, rate)
+            [cut_audio(as_array(memory, frames), ranges)
+             for memory, (_, frames, ranges) in zip(memories, tracks)], gains, rate)
         self.retired += self.memories
         self.memories = memories
         self.connection.send(("tracks", generation))

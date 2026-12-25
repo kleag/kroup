@@ -83,6 +83,12 @@ ApplicationWindow {
             timeView.reveal(target)
     }
 
+    // After a change of the cuts, which gives where the playhead is now.
+    function showCut(position) {
+        if (position >= 0)
+            timeView.reveal(position)
+    }
+
     function stop() {
         transport.stop()
         timeView.reveal(0)
@@ -180,6 +186,8 @@ ApplicationWindow {
     Shortcut { sequence: "L"; enabled: window.hasSong; autoRepeat: false; onActivated: window.transport.toggleLooping() }
     Shortcut { sequence: "Escape"; onActivated: window.transport.clearSelection() }
     Shortcut { sequence: "Home"; onActivated: window.stop() }
+    Shortcut { sequence: "Ctrl+Home"; autoRepeat: false; onActivated: window.showCut(window.session.startHere()) }
+    Shortcut { sequence: "Delete"; autoRepeat: false; onActivated: window.showCut(window.session.cutSelection()) }
     Shortcut { sequence: "Left"; onActivated: window.seekBy(-5) }
     Shortcut { sequence: "Right"; onActivated: window.seekBy(5) }
     Shortcut { sequence: "Ctrl+Left"; onActivated: window.moveBy(-1, "beat") }
@@ -291,22 +299,22 @@ ApplicationWindow {
                 objectName: "newPartButton"
                 x: 16
                 y: ruler.height + 4
-                implicitWidth: 110
+                implicitWidth: 76
                 implicitHeight: 20
                 theme: appTheme
                 enabled: window.transport.hasSelection && !window.session.loading
                 opacity: enabled ? 1 : 0.4
                 on: false
                 onColor: appTheme.accent
-                text: qsTr("Name this part")
+                text: qsTr("Name part")
                 tip: qsTr("Create a part from the selection (P)")
                 onClicked: window.createPart()
             }
             LetterButton {
                 objectName: "snapButton"
-                x: 132
+                x: 98
                 y: ruler.height + 4
-                implicitWidth: 100
+                implicitWidth: 92
                 implicitHeight: 20
                 theme: appTheme
                 enabled: window.hasSong
@@ -317,6 +325,31 @@ ApplicationWindow {
                 tip: qsTr("What the edges of the selection and the parts stick to: the beats, "
                           + "the time marks or nothing (G). Hold Shift to place them freely.")
                 onClicked: snapping.nextMode()
+            }
+            LetterButton {
+                id: cutButton
+                objectName: "cutButton"
+                x: 196
+                y: ruler.height + 4
+                implicitWidth: 52
+                implicitHeight: 20
+                theme: appTheme
+                enabled: window.hasSong && !window.session.loading
+                opacity: enabled ? 1 : 0.4
+                on: window.session.cutDuration > 0
+                onColor: appTheme.muted
+                text: qsTr("Cut ▾")
+                tip: qsTr("Choose where the song starts, or cut a part of it. The files are not changed.")
+                onClicked: cutMenu.popup(cutButton, 0, cutButton.height + 4)
+
+                CutMenu {
+                    id: cutMenu
+                    theme: appTheme
+                    session: window.session
+                    onStartRequested: window.showCut(window.session.startHere())
+                    onCutRequested: window.showCut(window.session.cutSelection())
+                    onRestoreRequested: window.showCut(window.session.restoreCuts())
+                }
             }
 
             Ruler {

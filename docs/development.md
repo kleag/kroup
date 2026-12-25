@@ -34,6 +34,8 @@ does the latter, and checks that the libraries run on the processor of a Raspber
   `engine.py` runs it in a separate process, because a busy interface would
   otherwise make the sound drop out.
   `client.py` controls that process; `loader.py` decodes files into shared memory.
+  `cuts.py` leaves parts of the tracks out: everything else only knows the song that
+  remains, whose frame 0 is its new start.
   `peaks.py` summarizes each track when it is loaded, to draw its waveform.
 - `beat_detector.py` finds the beats in the mix of all tracks, with the small
   model of [Beat This!](https://github.com/CPJKU/beat_this) (`beat_this.onnx`,

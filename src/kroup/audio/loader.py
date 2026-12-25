@@ -11,6 +11,7 @@ import soundfile as sf
 import soxr
 
 from .beat_detector import RATE as BEATS_RATE
+from .cuts import join, kept_ranges, length
 from .peaks import Peaks
 
 CHANNELS = 2
@@ -26,7 +27,7 @@ class Track:
     """A decoded track. Whoever holds it must call release() once done."""
 
     path: Path
-    frames: int
+    frames: int  # without what is cut
     rate: int
     source_rate: int
     source_channels: int
@@ -35,6 +36,22 @@ class Track:
     peaks: Peaks = field(compare=False, repr=False)
     # To find the beats: a copy, which does not keep the shared memory in use
     mono: np.ndarray = field(compare=False, repr=False)
+
+    def __post_init__(self):
+        self.recorded = self.frames  # frames in the shared memory, which is never cut
+        self.ranges = ((0, self.frames),)  # those of the song
+        self._whole = self.peaks, self.mono
+
+    def cut(self, cuts):
+        """Leave these cuts out, and only them: earlier ones are undone."""
+        self.ranges = kept_ranges(cuts, self.recorded)
+        self.frames = length(self.ranges)
+        self.peaks, self.mono = self._whole
+        if self.frames < self.recorded:
+            scale = BEATS_RATE / self.rate
+            self.peaks = self.peaks.cut(self.ranges)
+            self.mono = join(self.mono, [(round(start * scale), round(end * scale))
+                                         for start, end in self.ranges])
 
     def release(self):
         self.memory.close()
