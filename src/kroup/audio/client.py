@@ -74,7 +74,7 @@ class EngineClient:
     # Commands
 
     def set_tracks(self, tracks, rate, gains=None, restart=True):
-        """Replace the tracks. Each has a gain, 1 by default."""
+        """Replace the tracks, or tell that they were cut. Each has a gain, 1 by default."""
         self._generation += 1
         self._retired += [(self._generation, track) for track in self._tracks
                           if track not in tracks]
@@ -215,7 +215,7 @@ class EngineClient:
 
     def _send_tracks(self, restart):
         self._send("tracks", self._generation,
-                   [(track.memory.name, track.frames) for track in self._tracks],
+                   [(track.memory.name, track.recorded, track.ranges) for track in self._tracks],
                    self._gains, self._rate, restart)
 
     def _send(self, *message):

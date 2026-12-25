@@ -64,7 +64,7 @@ def make_engine():
 
 
 def describe(*tracks):
-    return [(track.memory.name, track.frames) for track in tracks]
+    return [(track.memory.name, track.recorded, track.ranges) for track in tracks]
 
 
 def test_engine_plays_and_swaps_songs(make_engine, make_track):

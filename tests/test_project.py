@@ -29,6 +29,14 @@ def test_corrected_beats(tmp_path):
     assert read(tmp_path / "a.kroup") == project
 
 
+def test_cuts(tmp_path):
+    project = Project((TrackEntry(tmp_path / "a.wav"),), cuts=((0.0, 45.5), (60.25, 61.0)))
+    write(tmp_path / "a.kroup", project)
+    assert read(tmp_path / "a.kroup") == project
+    # Older versions would ignore the cuts, and misplace the parts
+    assert json.loads((tmp_path / "a.kroup").read_text())["version"] == 2
+
+
 def test_minimal_project(tmp_path):
     (tmp_path / "a.kroup").write_text('{"version": 1, "tracks": [{"path": "a.wav"}]}')
     assert read(tmp_path / "a.kroup") == Project((TrackEntry(tmp_path / "a.wav"),))
@@ -42,7 +50,7 @@ PART = {"name": "a", "color": "#123456", "start": 0, "end": 1}
     ("[" * 200000, "not a Kroup project"),
     ("[]", "damaged"),
     ("{}", "version"),
-    ({"version": 2}, "newer version"),
+    ({"version": 3}, "newer version"),
     ({"version": True}, "version"),
     ({"tracks": []}, "no track"),
     ({"tracks": ["a.wav"]}, "structure"),
@@ -55,6 +63,11 @@ PART = {"name": "a", "color": "#123456", "start": 0, "end": 1}
     ({"parts": [PART | {"start": -1}]}, "times"),
     ({"parts": [PART | {"color": "red"}]}, "color"),
     ({"parts": [PART | {"name": None}]}, "name"),
+    ({"cuts": {}}, "cuts"),
+    ({"cuts": [{"start": 1}]}, "end"),
+    ({"cuts": [{"start": 1, "end": 1}]}, "wrong cuts"),
+    ({"cuts": [{"start": -1, "end": 1}]}, "wrong cuts"),
+    ({"cuts": [{"start": 2, "end": 4}, {"start": 3, "end": 5}]}, "wrong cuts"),
     ({"beats": None}, "structure"),
     ({"beats": {"times": [1]}}, "firsts"),
     ({"beats": {"times": ["1"], "firsts": []}}, "beat"),

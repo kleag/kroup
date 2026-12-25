@@ -56,6 +56,11 @@ class TrackModel(QAbstractListModel):
                     for track, entry in zip(tracks, entries)]
             self.endResetModel()
 
+    def refresh(self):
+        """Show the tracks again once they are cut."""
+        if self._strips:
+            self.dataChanged.emit(self.index(0), self.index(len(self._strips) - 1))
+
     def entries(self):
         """The tracks and their controls, to save them."""
         return [TrackEntry(Path(os.path.abspath(strip.track.path)),
