@@ -10,6 +10,9 @@ converted to the rate of the first one.
   contains, without looking into its subfolders.
 - When you open a single stem, Kroup offers to add the others of the same song.
 - **Add tracks…** adds files to the open song.
+- **✕**, next to the name of a track, removes it from the song, for instance when it was
+  added by mistake. Its file is not deleted. The last track cannot be removed: open another
+  song instead.
 
 Songs are recognized from the file names Yaas gives: `Song title_bass.wav` or
 `Song title_(bass)_BS-Roformer-SW.wav`. Tracks are then named after the
