@@ -224,11 +224,11 @@ class Rhythm(QObject):
 
     @Slot()
     def tap(self):
-        """Take what is heard now for a beat.
+        """Take what is heard now for a beat. Nothing is heard of the song in a count-in.
 
         Once tapping stops, all the beats follow the tempo of the last taps.
         """
-        if self._thread is not None or not self._client.playing:
+        if self._thread is not None or not self._client.playing or self._client.counting:
             return
         now, position = time.monotonic(), self._client.position
         if self._taps:

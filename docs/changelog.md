@@ -3,6 +3,7 @@
 ## Unreleased
 
 - a song can start later than its files, and any part of it can be cut, without changing them.
+- one bar is counted before playing, by default, or 2 seconds of silence without beats.
 
 ## 0.1.0b1
 
