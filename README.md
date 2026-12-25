@@ -10,6 +10,7 @@ Each track can be muted, soloed and turned up or down, and the song can be
 slowed down or sped up without changing its pitch. The waveforms show where the
 parts start, and a difficult part can be played in a loop, at any speed.
 The beats and bars are found and shown, to pause, move, loop and count in rhythm.
+The lyrics are downloaded and shown when they are sung.
 The parts can be named and annotated, and everything is found again in a project
 file.
 

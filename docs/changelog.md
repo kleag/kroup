@@ -4,7 +4,8 @@
 
 - a song can start later than its files, and any part of it can be cut, without changing them;
 - one bar is counted before playing, by default, or 2 seconds of silence without beats;
-- a Settings page, where pausing can be made to go back to the start of the part.
+- a Settings page, where pausing can be made to go back to the start of the part;
+- the lyrics, downloaded from LRCLIB and shown when they are sung.
 
 ## 0.1.0b1
 
