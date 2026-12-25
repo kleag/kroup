@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from kroup.audio.beats import Beats
-from kroup.audio.mixer import FADE_FRAMES, Mixer
+from kroup.audio.mixer import FADE_FRAMES, SILENT_BAR, Mixer
 from kroup.audio.pulse import NO_PULSE, Pulse, click_sounds
 
 RATE = 44100
@@ -251,9 +251,36 @@ def test_count_in_where_there_is_no_beat():
         found = pulse(start=50000).count_in(start, 1)
         assert len(found.clicks) == 4 and 3 * PERIOD < found.length <= 4 * PERIOD
         assert all((50000 - at) % PERIOD == 0 for at, _ in found.clicks)
-    mixer = make(noise(90000), ("count_in", (2, True)), ("play",), beats=NO_PULSE)
-    render(mixer, 100)
-    assert mixer.position == 100, "nothing to count"
+
+
+@pytest.mark.parametrize("bars", [1, 2])
+def test_silent_count_in_without_beats(bars):
+    song = noise(90000)
+    mixer = make(song, ("count_in", (bars, True)), ("seek", 22000), ("play",), beats=NO_PULSE)
+    silent = bars * SILENT_BAR * RATE
+    out = render(mixer, silent, 1000)
+    assert not out[:silent - FADE_FRAMES].any()
+    np.testing.assert_array_equal(out[silent:], song[22000:23000])
+
+
+def test_silent_count_in_lasts_as_long_at_any_speed():
+    mixer = make(noise(90000), ("count_in", (1, False)), ("seek", 22000), ("play",),
+                 beats=NO_PULSE, speed=0.5)
+    render(mixer, *[1000] * (SILENT_BAR * RATE // 1000 - 1))
+    assert mixer.counting
+    render(mixer, 2000)
+    assert not mixer.counting and mixer.position == pytest.approx(22000, abs=1000)
+
+
+def test_pause_during_a_silent_count_in():
+    mixer = make(noise(90000), ("count_in", (1, False)), ("seek", 22000), ("play",), beats=NO_PULSE)
+    render(mixer, 1000)
+    mixer.post("beats", pulse())  # found meanwhile
+    render(mixer, 1000)
+    assert mixer.counting
+    mixer.post("pause")
+    render(mixer, 1000)
+    assert mixer.position == 22000 and not mixer.playing
 
 
 @pytest.mark.parametrize("speed", SPEEDS)

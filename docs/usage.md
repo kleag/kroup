@@ -67,11 +67,12 @@ playhead, or moves the edges of the selection to the nearest bars.
 
 ### Metronome and count-in
 
-The metronome button opens what helps to play in rhythm, once the beats are known:
+The metronome button opens what helps to play in rhythm, mostly once the beats are known:
 
 - a **metronome** (++k++) that follows the speed, with its own volume;
-- a **count-in** of one or two bars before playing, and before each turn of a
-  loop if wanted;
+- a **count-in** before playing, to have time to put the hands on the guitar: one bar
+  by default, two, or none; and before each turn of a loop if wanted. While the beats
+  are not known, it is a silence of 2 seconds for each bar;
 - **pausing on a beat** or a bar: playback goes on until then, and starts again
   exactly there. Pause again to stop at once;
 - the speed as a **tempo**, in beats per minute at the playhead.

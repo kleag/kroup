@@ -1,11 +1,12 @@
 """Playing in rhythm, from the interface."""
 
+import numpy as np
 import pytest
 from PySide6.QtCore import QObject, Qt, QUrl
 from PySide6.QtTest import QTest
 
 from gui_tools import click, load, wait_for
-from kroup.audio.beats import NO_BEATS
+from kroup.audio.beats import NO_BEATS, Activation
 from test_rhythm import RATE, every_half_second
 
 CTRL, ALT, SHIFT = (Qt.KeyboardModifier.ControlModifier, Qt.KeyboardModifier.AltModifier,
@@ -159,6 +160,23 @@ def test_the_exact_speed_is_saved(song, make_file, tmp_path):
     session.transport.setSpeed(1)
     load(session.openFiles, [url], session)
     assert session.transport.speed == speed != 0.83 and not session.modified
+
+
+def test_one_bar_is_counted_by_default(gui):
+    client, session, window = gui
+    assert session.practice.countIn == 1 and client.count_in == (1, False)
+
+
+def test_the_count_in_can_be_removed_without_beats(gui, make_file):
+    client, session, window = gui
+    session.rhythm._detect = lambda *_: Activation(*np.full((2, 101), -8.0))
+    load(session.openFiles, [make_file("a.wav", 2)], session)
+    wait_for(lambda: not session.rhythm.busy)
+    assert not session.rhythm.found
+    click(window, "practiceButton")
+    QTest.qWait(300)
+    click(window, "countIn0")
+    assert client.count_in == (0, False)
 
 
 def test_options(song):
