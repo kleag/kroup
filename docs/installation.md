@@ -5,12 +5,44 @@
 | Computer | System |
 | --- | --- |
 | PC (x86-64) | Linux with glibc 2.34 or later: Ubuntu 22.04, Debian 12, Fedora 35… |
+| PC (x86-64) | Windows 10 (1809) or later, 64-bit |
+| Mac with Apple Silicon (M1 or later) | macOS 15 (Sequoia) or later |
 | Raspberry Pi 4 or 5, other 64-bit ARM | Linux with glibc 2.39 or later: **64-bit** Raspberry Pi OS 13 (Trixie), Ubuntu 24.04… |
 
-Kroup runs on Python 3.12 to 3.14. If your system has another version, uv downloads a
-suitable one: see below.
+Macs with an Intel processor are not supported, because a library that Kroup needs to find
+the beats is no longer made for them. The window is at least 1264 pixels wide.
 
-## Install
+!!! warning "Windows and macOS are new"
+    These versions are tested automatically, but on computers without speakers, and nobody
+    has played with them yet: [tell us](https://github.com/kleag/kroup/issues) how they work
+    on yours.
+
+## Windows
+
+1. Download `Kroup-…-windows-x64.zip` from the
+   [latest release](https://github.com/kleag/kroup/releases/latest).
+2. Right-click on it, choose **Extract All…**, and put the `Kroup` folder where you want.
+3. Start `Kroup.exe` in this folder. It needs the other files next to it.
+
+The application is not signed, so Windows may show *Windows protected your PC* the first time:
+click **More info**, then **Run anyway**.
+
+To update it, replace the folder. To remove it, delete the folder.
+
+## macOS
+
+1. Download `Kroup-…-macos-arm64.zip` from the
+   [latest release](https://github.com/kleag/kroup/releases/latest), and open it if your
+   browser did not.
+2. Move `Kroup` to the **Applications** folder, and open it.
+
+The application is not signed by a developer known to Apple, so macOS refuses to open it the first
+time. Open **System Settings > Privacy & Security**, and click **Open Anyway** next to the message
+about Kroup.
+
+To update it, replace the application. To remove it, move it to the Trash.
+
+## Linux
 
 First install PortAudio, which plays the sound, and the libraries Qt needs on X11. On
 Debian, Ubuntu and Raspberry Pi OS:
@@ -22,7 +54,10 @@ sudo apt install libportaudio2 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 \
 
 On Fedora, `sudo dnf install portaudio xcb-util-cursor xcb-util-wm xcb-util-keysyms libxkbcommon-x11`.
 
-Then install Kroup with [uv](https://docs.astral.sh/uv/getting-started/installation/):
+Kroup runs on Python 3.12 to 3.14. If your system has another version, uv downloads a
+suitable one.
+
+Install Kroup with [uv](https://docs.astral.sh/uv/getting-started/installation/):
 
 ```bash
 uv tool install kroup
@@ -40,22 +75,22 @@ Start it with `kroup`. You can also give it audio files, a project or a folder:
 kroup song_*.wav
 ```
 
-## Update or remove
+This also works on Windows and macOS, without installing any library first, and without the
+warnings about the application.
+
+### Update or remove
 
 ```bash
 uv tool upgrade kroup       # or: pipx upgrade kroup
 uv tool uninstall kroup     # or: pipx uninstall kroup
 ```
 
-Your projects are kept, and so are the list of songs, in `~/.local/share/kroup`, and the
-settings, in `~/.config/kroup`.
-
-## Raspberry Pi
+### Raspberry Pi
 
 - The system must be the 64-bit Raspberry Pi OS 13 (Trixie) or later. Qt does not
   provide its Python packages for the 32-bit system, nor for version 12 (Bookworm).
   `uname -m` must print `aarch64`, and `grep VERSION= /etc/os-release` version 13.
-- The window is at least 1264 pixels wide, too much for the small touch screens:
+- The window is too wide for the small touch screens:
   use a monitor.
 - The Raspberry Pi 5 has no headphone output: use HDMI, Bluetooth or a USB
   audio interface.
@@ -68,6 +103,17 @@ settings, in `~/.config/kroup`.
     imitation of the processor of the Raspberry Pi 4. The smoothness of the sound and of
     the display is still to be confirmed: [tell us](https://github.com/kleag/kroup/issues) how it
     works on yours.
+
+## Where your data is
+
+Your projects are where you saved them. The list of songs and the settings are kept when Kroup is
+updated or removed:
+
+| System | List of songs | Settings |
+| --- | --- | --- |
+| Linux | `~/.local/share/kroup` | `~/.config/kroup` |
+| Windows | `%APPDATA%\kroup` | `%LOCALAPPDATA%\kroup` |
+| macOS | `~/Library/Application Support/kroup` | `~/Library/Preferences/kroup` |
 
 ## If something goes wrong
 

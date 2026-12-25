@@ -35,6 +35,10 @@ jobs:
     name: test (${{ matrix.os }}, Python ${{ matrix.python }})
     needs: build
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
     strategy:
       fail-fast: false
       matrix:
@@ -43,7 +47,7 @@ jobs:
         include:
           - os: ubuntu-24.04-arm
             python: "3.12"
-    steps:
+    steps: &test-steps
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
       - uses: actions/download-artifact@v8
@@ -51,6 +55,7 @@ jobs:
           name: dist
           path: dist/
       - name: Install the system libraries
+        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
@@ -59,7 +64,95 @@ jobs:
         run: |
           uv venv --python ${{ matrix.python }}
           uv pip install dist/*.whl pytest
-      - run: .venv/bin/python -m pytest
+      - name: Test
+        run: |
+          source .venv/*/activate
+          python -X faulthandler -m pytest
+      - name: Test the command, with the real windows on Windows and macOS
+        run: |
+          if [ "$RUNNER_OS" = Linux ]; then export QT_QPA_PLATFORM=offscreen; fi
+          source .venv/*/activate
+          status=0; kroup --self-test report.txt || status=$?
+          cat report.txt; exit $status
+
+  # Not for pull requests: the runners, those of macOS above all, can be long to get.
+  test-desktop:
+    name: test (${{ matrix.os }}, Python ${{ matrix.python }})
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, macos-15]
+        python: ["3.12", "3.14"]
+    steps: *test-steps
+
+  # Applications that need no Python, for the GitHub release. Not in "dist", which goes to PyPI.
+  bundle:
+    name: bundle (${{ matrix.name }})
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2025
+            name: windows-x64
+          - os: macos-15
+            name: macos-arm64
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: actions/download-artifact@v8
+        with:
+          name: dist
+          path: dist/
+      - name: Bundle the package
+        run: |
+          uv venv --python 3.13
+          uv pip install dist/*.whl "pyinstaller>=6.16,<7"
+          source .venv/*/activate
+          pyinstaller --distpath bundle tools/bundle/kroup.spec
+      # Not left to upload-artifact, which loses the links and permissions of macOS.
+      - name: Archive it
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml)
+          archive=$PWD/Kroup-$version-${{ matrix.name }}.zip
+          cd bundle
+          if [ "$RUNNER_OS" = macOS ]; then
+            ditto -c -k --keepParent Kroup.app "$archive"
+          else
+            7z a -bso0 "$archive" Kroup
+          fi
+          ls -l "$archive"
+      - name: Test what is in the archive
+        run: |
+          mkdir "$RUNNER_TEMP/extracted" && cd "$RUNNER_TEMP/extracted"
+          if [ "$RUNNER_OS" = macOS ]; then
+            ditto -x -k "$GITHUB_WORKSPACE"/Kroup-*.zip .
+            codesign --verify --deep --strict Kroup.app
+            program=Kroup.app/Contents/MacOS/Kroup
+          else
+            7z x -bso0 "$GITHUB_WORKSPACE"/Kroup-*.zip
+            program=Kroup/Kroup.exe
+          fi
+          find . -path '*licenses/*' | sort
+          status=0; "./$program" --self-test report.txt || status=$?
+          cat report.txt; exit $status
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bundle-${{ matrix.name }}
+          path: Kroup-*.zip
 
   raspberry-pi:
     name: test (Debian 13 on ARM, as Raspberry Pi OS)

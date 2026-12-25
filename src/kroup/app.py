@@ -25,6 +25,7 @@ def parse_args(argv):
     parser.add_argument("files", nargs="*",
                         help="audio files to open together, a project, or a folder of songs")
     parser.add_argument("--version", action="version", version=__version__)
+    parser.add_argument("--self-test", metavar="REPORT", help=argparse.SUPPRESS)  # see self_test.py
     return parser.parse_args(argv[1:])
 
 
@@ -52,6 +53,9 @@ def run(argv):
     QQuickStyle.setStyle("Basic")
     data = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppDataLocation)
     config = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppConfigLocation)
+    if args.self_test:
+        from kroup.self_test import self_test
+        return self_test(args.self_test, app, create_window, {"data": data, "settings": config})
     session = Session(EngineClient(), library_file=os.path.join(data, "library.json"),
                       settings_file=os.path.join(config, "settings.ini"),
                       lyrics_source=LrcLib(parent=app))

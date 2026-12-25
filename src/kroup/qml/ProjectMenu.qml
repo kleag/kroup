@@ -30,34 +30,34 @@ Menu {
     Entry {
         objectName: "saveItem"
         text: qsTr("Save project")
-        side: "Ctrl+S"
+        side: menu.theme.keys("Ctrl+S")
         enabled: menu.hasSong
         onTriggered: menu.saveRequested()
     }
     Entry {
         text: qsTr("Save project as…")
-        side: "Ctrl+Shift+S"
+        side: menu.theme.keys("Ctrl+Shift+S")
         enabled: menu.hasSong
         onTriggered: menu.saveAsRequested()
     }
     Entry {
         objectName: "suggestionsItem"
         text: menu.session.suggestions.shown ? qsTr("Hide the suggested parts") : qsTr("Suggest parts")
-        side: "Shift+P"
+        side: menu.theme.keys("Shift+P")
         enabled: menu.hasSong
         onTriggered: menu.suggestionsRequested()
     }
     Entry {
         objectName: "libraryItem"
         text: qsTr("Library…")
-        side: "Ctrl+L"
+        side: menu.theme.keys("Ctrl+L")
         enabled: !menu.session.loading
         onTriggered: menu.libraryRequested()
     }
     Entry {
         objectName: "settingsItem"
         text: qsTr("Settings…")
-        side: "Ctrl+,"
+        side: menu.theme.keys("Ctrl+,")
         onTriggered: menu.settingsRequested()
     }
     MenuSeparator {

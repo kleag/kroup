@@ -50,13 +50,13 @@ Popup {
             objectName: "shorter" + resize.unit
             enabled: panel.ready && panel.transport.hasSelection
             text: "− " + resize.name
-            tip: qsTr("Make the selection shorter (%1+Left)").arg(resize.keys)
+            tip: qsTr("Make the selection shorter (%1)").arg(panel.theme.keys(resize.keys + "+Left"))
             onClicked: panel.practice.resizeSelection(-1, resize.unit)
         }
         Action {
             objectName: "longer" + resize.unit
             text: "+ " + resize.name
-            tip: qsTr("Make the selection longer (%1+Right)").arg(resize.keys)
+            tip: qsTr("Make the selection longer (%1)").arg(panel.theme.keys(resize.keys + "+Right"))
             onClicked: panel.practice.resizeSelection(1, resize.unit)
         }
     }

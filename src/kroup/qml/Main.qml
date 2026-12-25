@@ -204,7 +204,8 @@ ApplicationWindow {
     Shortcut { sequence: "Escape"; onActivated: window.transport.clearSelection() }
     Shortcut { sequence: "Home"; onActivated: window.stop() }
     Shortcut { sequence: "Ctrl+Home"; autoRepeat: false; onActivated: window.showCut(window.session.startHere()) }
-    Shortcut { sequence: "Delete"; autoRepeat: false; onActivated: window.showCut(window.session.cutSelection()) }
+    // The key named Delete on a Mac is Backspace.
+    Shortcut { sequences: appTheme.mac ? ["Delete", "Backspace"] : ["Delete"]; autoRepeat: false; onActivated: window.showCut(window.session.cutSelection()) }
     Shortcut { sequence: "Left"; onActivated: window.seekBy(-5) }
     Shortcut { sequence: "Right"; onActivated: window.seekBy(5) }
     Shortcut { sequence: "Ctrl+Left"; onActivated: window.moveBy(-1, "beat") }
@@ -238,7 +239,7 @@ ApplicationWindow {
     Shortcut { sequence: "Ctrl+Shift+O"; onActivated: window.chooseFolder() }
     Shortcut { sequence: "Ctrl+L"; autoRepeat: false; onActivated: window.openLibrary() }
     Shortcut { sequence: "Ctrl+,"; autoRepeat: false; onActivated: settingsView.open() }
-    Shortcut { sequences: [StandardKey.Quit]; onActivated: window.close() }
+    Shortcut { sequence: "Ctrl+Q"; onActivated: window.close() }
 
     ColumnLayout {
         anchors.fill: parent
@@ -273,7 +274,7 @@ ApplicationWindow {
                     theme: appTheme
                     enabled: window.hasSong
                     text: qsTr("Fit")
-                    tip: qsTr("Show the whole song (Ctrl+0)")
+                    tip: qsTr("Show the whole song (%1)").arg(appTheme.keys("Ctrl+0"))
                     on: timeView.fitted
                     onColor: appTheme.muted
                     onClicked: timeView.fit()
@@ -554,7 +555,7 @@ ApplicationWindow {
                         visible: window.session.recents.length > 0
                         theme: appTheme
                         text: qsTr("Library…")
-                        tip: qsTr("All the known songs (Ctrl+L)")
+                        tip: qsTr("All the known songs (%1)").arg(appTheme.keys("Ctrl+L"))
                         onClicked: window.openLibrary()
                     }
                 }

@@ -52,6 +52,11 @@ jobs:
         with:
           name: dist
           path: dist/
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: bundle-*
+          path: bundles/
+          merge-multiple: true
       - name: Create the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -59,5 +64,5 @@ jobs:
         run: |
           prerelease=
           case "$GITHUB_REF_NAME" in *[a-z]*) prerelease=--prerelease ;; esac
-          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag \
+          gh release create "$GITHUB_REF_NAME" dist/* bundles/*.zip --verify-tag \
             --title "Kroup $GITHUB_REF_NAME" --generate-notes $prerelease

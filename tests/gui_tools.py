@@ -113,6 +113,9 @@ def load(action, urls, session):
 
 def click(window, name, x=0.5):
     """Click on an item, at a fraction of its width."""
+    def present():
+        return window.findChild(QObject, name) or values(window, f'item => item.objectName === "{name}"')
+    wait_for(present)  # a view may still be making it
     item = window.findChild(QObject, name) or find_place(window, name)
     point = item.mapToScene(QPointF(item.width() * x, item.height() / 2)).toPoint()
     QTest.mouseClick(window, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, point)
