@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 
-// Saves the project, opens the library, and lists the songs used last.
+// Saves the project, opens the library and the settings, and lists the songs used last.
 Menu {
     id: menu
 
@@ -11,6 +11,7 @@ Menu {
     signal saveRequested()
     signal saveAsRequested()
     signal libraryRequested()
+    signal settingsRequested()
 
     objectName: "projectMenu"
     width: 320
@@ -72,6 +73,12 @@ Menu {
         enabled: !menu.session.loading
         onTriggered: menu.libraryRequested()
     }
+    Entry {
+        objectName: "settingsItem"
+        text: qsTr("Settings…")
+        side: "Ctrl+,"
+        onTriggered: menu.settingsRequested()
+    }
     MenuSeparator {
         contentItem: Rectangle {
             implicitHeight: 1
@@ -97,6 +104,6 @@ Menu {
             ToolTip.visible: hovered
             ToolTip.delay: 600
         }
-        onObjectAdded: (index, object) => menu.insertItem(5 + index, object)
+        onObjectAdded: (index, object) => menu.insertItem(6 + index, object)
     }
 }

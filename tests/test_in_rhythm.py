@@ -208,6 +208,79 @@ def test_pausing_on_a_beat_keeps_the_part_to_play_once():
     assert not mixer.playing and mixer.position == 20000
 
 
+# Going back when pausing
+
+def test_go_back_at_once():
+    song = tone(90000)
+    mixer = make(song, ("seek", 30000), ("play",))
+    before = render(mixer, 1000)
+    mixer.post("pause", None, 10000)
+    out = np.concatenate([before, render(mixer, 1000)])
+    assert not mixer.playing and mixer.position == 10000
+    assert np.abs(np.diff(out[500:], axis=0)).max() < 0.06, "no click"
+    mixer.post("play")
+    np.testing.assert_array_equal(render(mixer, 1000)[FADE_FRAMES:], song[10000 + FADE_FRAMES:11000])
+
+
+@pytest.mark.parametrize("speed", SPEEDS)
+def test_go_back_once_on_the_beat(speed):
+    mixer = make(tone(90000), ("play",), speed=speed)
+    render(mixer, 3000)
+    mixer.post("halt", "bar", 500)
+    render(mixer, 1000)
+    assert mixer.playing and mixer.position > 2500 * min(speed, 1), "not yet"
+    render(mixer, *[1000] * round(30 / speed))
+    assert not mixer.playing and mixer.position == 500
+
+
+def test_go_back_from_the_end_of_a_loop():
+    mixer = make(noise(90000), ("loop", (8000, 21000)), ("play",))
+    render(mixer, 100)
+    mixer.post("halt", "bar", 9000)
+    render(mixer, 14000)
+    assert not mixer.playing and mixer.position == 9000
+
+
+def test_go_back_when_asked_again_to_pause():
+    mixer = make(noise(90000), ("play",))
+    render(mixer, 2500)
+    mixer.post("halt", "bar", 500)
+    render(mixer, 100)
+    mixer.post("halt", "bar", 700)
+    render(mixer, 100)
+    assert not mixer.playing and mixer.position == 500, "the first request holds"
+
+
+@pytest.mark.parametrize("command", [("pause", None, 500), ("halt", "beat", 500)])
+def test_go_back_during_a_count_in(command):
+    mixer = make(noise(90000), ("count_in", (1, False)), ("seek", 22000), ("play",))
+    render(mixer, 1000)
+    assert mixer.counting
+    mixer.post(*command)
+    render(mixer, 100)
+    assert not mixer.playing and mixer.position == 500
+
+
+def test_moving_wins_over_going_back():
+    mixer = make(noise(90000), ("play",), ("halt", "bar", 500))
+    render(mixer, 100)
+    mixer.post("seek", 40000)
+    render(mixer, 100)
+    assert not mixer.playing and mixer.position == 40000
+    mixer.post("play")
+    mixer.post("halt", "beat")
+    render(mixer, 5000)
+    assert mixer.position == 42000, "forgotten"
+
+
+def test_going_back_gives_up_the_part_to_play_once():
+    mixer = make(noise(90000), ("once", (10000, 20000)))
+    render(mixer, 100)
+    mixer.post("pause", None, 5000)
+    render(mixer, 100)
+    assert mixer.once is None and mixer.position == 5000
+
+
 # The count-in
 
 @pytest.mark.parametrize("speed", SPEEDS)

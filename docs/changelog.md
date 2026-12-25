@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- one bar is counted before playing, by default, or 2 seconds of silence without beats.
+- one bar is counted before playing, by default, or 2 seconds of silence without beats;
+- a Settings page, where pausing can be made to go back to the start of the part.
 
 ## 0.1.0b1
 

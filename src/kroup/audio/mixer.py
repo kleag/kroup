@@ -52,6 +52,7 @@ class Mixer:
         self.loop = None  # (start, end) of the part to repeat
         self.once = None  # (start, end) of the part to play once, wins over loop
         self.halt = None  # the beat to pause on
+        self._back = None  # where to go once paused there, None to stay
         self.count = None  # the count-in before the sound of this turn
         self.wrapped = None  # the loop, with its count-in, once it has started again
         self._pulse = NO_PULSE
@@ -67,7 +68,7 @@ class Mixer:
         self._commands = deque()
         self._scratch = np.zeros((FADE_FRAMES, 2), dtype=np.float32)
 
-    def post(self, command, value=None):
+    def post(self, command, value=None, back=None):
         """Queue a command:
 
         "gains", "play", "pause", "stop", "seek", "speed", "loop", "once",
@@ -75,8 +76,10 @@ class Mixer:
         "beats": a Pulse,
         "metronome": (on, gain), the gain being also that of the count-in,
         "count_in": (bars, whether to count before each turn of a loop).
+
+        "pause" and "halt" then go to the position `back`, if given.
         """
-        self._commands.append((command, value))
+        self._commands.append((command, value, back))
 
     def post_tracks(self, tracks, gains=None, rate=44100):
         """Queue new tracks together with their gains, 1 by default."""
@@ -98,7 +101,7 @@ class Mixer:
 
     def apply_commands(self):
         while self._commands:
-            command, value = self._commands.popleft()
+            command, value, back = self._commands.popleft()
             if command == "tracks":
                 self.tracks, self.gains, self._stretcher, self._click_sounds, self._rate = value
                 self._applied = self.gains
@@ -111,9 +114,9 @@ class Mixer:
             elif command == "play":
                 self._play()
             elif command == "pause":
-                self._pause()
+                self._pause(back)
             elif command == "halt":
-                self._halt(value)
+                self._halt(value, back)
             elif command == "stop":
                 self._pause()
                 self.position = 0
@@ -178,21 +181,30 @@ class Mixer:
         self.playing = True
         self._go(self.position, True)
 
-    def _pause(self):
+    def _pause(self, back=None):
         if self.counting:
             self.position = self.count.at
         self.playing = False
         self.halt = self.count = None
+        self._go_back(back)
 
-    def _halt(self, unit):
+    def _go_back(self, back):
+        if back is not None:
+            self.position = min(back, self.length)
+            self.once = None
+
+    def _halt(self, unit, back):
         if not self.playing:
             return
+        if self.halt is not None:
+            self._pause(self._back)
+            return
         beat = self._pulse.following(self.position, unit)
-        if self.halt is not None or self.counting or beat is None:
-            self._pause()
+        if self.counting or beat is None:
+            self._pause(back)
             return
         end = self.once[1] if self.once else self.loop[1] if self.loop else self.length
-        self.halt = min(beat, end)
+        self.halt, self._back = min(beat, end), back
 
     def render(self, out):
         """Fill `out`, a (frames, 2) float32 array, and move forward."""
@@ -245,8 +257,11 @@ class Mixer:
         self.position = min(position, end)
         self.playing = position < end + rest
         if not self.playing:
+            back = self._back if self.halt is not None else None
             self.halt = self.count = None
-            if self.once and end >= min(self.once[1], self.length):
+            if back is not None:
+                self._go_back(back)
+            elif self.once and end >= min(self.once[1], self.length):
                 self.once = None
             elif self.loop and not self.once and end == self.loop[1]:
                 self.position = self.loop[0]

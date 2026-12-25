@@ -70,6 +70,10 @@ ApplicationWindow {
             window.close()
         }
     }
+    Connections {
+        target: window.transport
+        function onReturned(seconds) { timeView.reveal(seconds) }
+    }
 
     function seekBy(seconds) {
         const target = Math.max(0, Math.min(transport.position + seconds, transport.duration))
@@ -155,6 +159,11 @@ ApplicationWindow {
         theme: appTheme
         session: window.session
     }
+    SettingsView {
+        id: settingsView
+        theme: appTheme
+        settings: window.session.settings
+    }
     PartEditor {
         id: partEditor
         theme: appTheme
@@ -210,6 +219,7 @@ ApplicationWindow {
     Shortcut { sequences: [StandardKey.Open]; onActivated: window.chooseFiles(false) }
     Shortcut { sequence: "Ctrl+Shift+O"; onActivated: window.chooseFolder() }
     Shortcut { sequence: "Ctrl+L"; autoRepeat: false; onActivated: window.openLibrary() }
+    Shortcut { sequence: "Ctrl+,"; autoRepeat: false; onActivated: settingsView.open() }
     Shortcut { sequences: [StandardKey.Quit]; onActivated: window.close() }
 
     ColumnLayout {
@@ -273,7 +283,7 @@ ApplicationWindow {
                     on: false
                     onColor: appTheme.accent
                     text: qsTr("Project ▾")
-                    tip: qsTr("Save the project or open a known song")
+                    tip: qsTr("Save the project, open a known song or change the settings")
                     onClicked: projectMenu.popup(projectButton, 0, projectButton.height + 4)
 
                     ProjectMenu {
@@ -283,6 +293,7 @@ ApplicationWindow {
                         onSaveRequested: window.save()
                         onSaveAsRequested: window.saveAs()
                         onLibraryRequested: window.openLibrary()
+                        onSettingsRequested: settingsView.open()
                     }
                 }
             }
@@ -575,6 +586,7 @@ ApplicationWindow {
         anchors.fill: parent
         enabled: !window.session.loading && !partEditor.visible && !missingFiles.visible
                  && !unsavedPrompt.visible && !songList.visible && !library.visible
+                 && !settingsView.visible
                  && !window.session.confirming
         onEntered: drag => drag.accepted = drag.hasUrls
         onDropped: drop => {

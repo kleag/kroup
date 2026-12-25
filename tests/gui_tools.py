@@ -48,8 +48,8 @@ class FakeClient:
     def set_count_in(self, bars, every_turn):
         self.count_in = bars, every_turn
 
-    def pause_on(self, unit):
-        self.playing, self.stopping = not self.stopping, unit
+    def pause_on(self, unit, back=None):
+        self.playing, self.stopping, self.back = not self.stopping, unit, back
 
     def play_once(self, start, end):
         self.position, self.playing, self.once = start, True, (start, end)
@@ -57,8 +57,10 @@ class FakeClient:
     def play(self):
         self.playing = True
 
-    def pause(self):
+    def pause(self, back=None):
         self.playing = False
+        if back is not None:
+            self.position = back
 
     def stop(self):
         self.position, self.playing = 0, False

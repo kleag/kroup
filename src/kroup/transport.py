@@ -17,11 +17,15 @@ class Transport(QObject):
     speedChanged = Signal()
     loopChanged = Signal()
     stopOnChanged = Signal()
+    returned = Signal(float)  # paused, and back at the start of a part or of the song
     error = Signal(str)
 
-    def __init__(self, client, parent=None):
+    def __init__(self, client, parts, settings, parent=None):
         super().__init__(parent)
         self._client = client
+        self._parts = parts
+        self._settings = settings
+        self._back = None  # the frame to be at once paused, until it is
         self._rate = 1
         self._frames = 0
         self._speed = 1.0
@@ -68,6 +72,9 @@ class Transport(QObject):
         if state != self._state:
             self._state = state
             self.changed.emit()
+        if self._back is not None and not self._client.playing and self._client.position == self._back:
+            back, self._back = self._back, None
+            self.returned.emit(back / self._rate)
 
     @Property(float, notify=changed)
     def position(self):
@@ -193,13 +200,28 @@ class Transport(QObject):
 
     @Slot()
     def toggle(self):
-        """Play or pause. While waiting for a beat to pause on, pause at once."""
-        if self._client.playing and self._stop_on:
-            self._client.pause_on(self._stop_on)
-        elif self._client.playing:
-            self._client.pause()
-        else:
+        """Play or pause. While waiting for a beat to pause on, pause at once.
+
+        Pausing may go back to the start of the part, depending on the settings.
+        """
+        if not self._client.playing:
+            self._back = None
             self._client.play()
+            return
+        if not self._client.stopping:  # otherwise the first request holds
+            self._back = self._return_frame() if self._settings.returnOnPause else None
+        if self._stop_on:
+            self._client.pause_on(self._stop_on, self._back)
+        else:
+            self._client.pause(self._back)
+
+    def _return_frame(self):
+        """The start of the part being heard, or of the song, but not before that of the loop."""
+        position = self._client.position
+        start = self._parts.start_at(position, self._rate)
+        if self._loop and self._loop[0] <= position < self._loop[1]:
+            start = max(start, self._loop[0])
+        return start
 
     @Slot()
     def stop(self):
