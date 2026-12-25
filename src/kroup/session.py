@@ -1,24 +1,27 @@
 """The open song: loads files in the background and hands them to the player."""
 
 import os
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from PySide6.QtCore import Property, QObject, QThread, QUrl, Signal, Slot
 
 from kroup import project as project_file
 from kroup.audio.beat_detector import detect
+from kroup.audio.cuts import (cut_more, is_cut, kept_ranges, length, merge, to_recording,
+                              to_song)
 from kroup.audio.loader import TrackError, load_track
 from kroup.library import SORTS, Library, LibraryError, status
 from kroup.part_model import PartModel
 from kroup.practice import Practice
-from kroup.project import SUFFIX, Project, ProjectError, is_project
+from kroup.project import SUFFIX, CorrectedBeats, Project, ProjectError, is_project
 from kroup.rhythm import Rhythm
 from kroup.songs import common_title, find_others, find_songs, join_halves, other_half, track_name
 from kroup.track_model import TrackModel
 from kroup.transport import Transport
 
 MOST_RECENTS = 8
+SHORTEST = 1  # seconds that must remain after a cut
 
 
 @dataclass
@@ -36,6 +39,11 @@ class Opening:
         """The missing files, each once."""
         paths = dict.fromkeys(entry.path for entry in self.project.tracks)
         return [path for path in paths if path not in self.located and not path.is_file()]
+
+
+def _enough_left(tracks, cuts):
+    """Whether these cuts leave something to play."""
+    return any(length(kept_ranges(cuts, track.recorded)) >= SHORTEST * track.rate for track in tracks)
 
 
 class LoadThread(QThread):
@@ -80,11 +88,13 @@ class Session(QObject):
     recentsChanged = Signal()
     libraryChanged = Signal()
     closeConfirmed = Signal()
+    cutsChanged = Signal()
 
     def __init__(self, client, parent=None, library_file=None, detect_beats=detect):
         super().__init__(parent)
         self._client = client
         self._tracks = []
+        self._cuts = ()  # see cuts.py
         self._thread = None
         self._adding = False
         self._loading = ""
@@ -184,7 +194,7 @@ class Session(QObject):
 
     @Property(bool, notify=modifiedChanged)
     def modified(self):
-        """Whether something would be lost. Without a project, only parts count."""
+        """Whether something would be lost. Without a project, only parts, beats and cuts count."""
         return self._modified
 
     @Property(bool, notify=confirmingChanged)
@@ -371,6 +381,29 @@ class Session(QObject):
             self._show("")
             self._confirm(lambda: self._load(paths, adding=False))
 
+    @Property(float, notify=cutsChanged)
+    def cutDuration(self):
+        """How many seconds are cut from the song."""
+        if not self._tracks:
+            return 0.0
+        recorded = max(track.recorded for track in self._tracks)
+        return (recorded - self._transport.frames) / self._transport.rate
+
+    @Slot(result=float)
+    def startHere(self):
+        """Cut all that is before the playhead. Return where it is now, -1 if nothing is cut."""
+        return self._cut(0, min(self._client.position, self._transport.frames))
+
+    @Slot(result=float)
+    def cutSelection(self):
+        """Cut the selection. Return where the playhead is now, -1 if nothing is cut."""
+        return self._cut(*self._transport.selection or (0, 0))
+
+    @Slot(result=float)
+    def restoreCuts(self):
+        """Put back all that was cut. Return where the playhead is now, -1 if nothing was."""
+        return self._set_cuts(()) if self._cuts and self._thread is None else -1.0
+
     @Slot()
     def dismissSongs(self):
         self._set_songs([])
@@ -434,13 +467,61 @@ class Session(QObject):
         for position, entry in self._unloaded:
             entries.insert(position, entry)
         return Project(tuple(entries), self._parts.parts(), self._transport.speed,
-                       self._rhythm.corrections())
+                       self._rhythm.corrections(),
+                       tuple((start / self._transport.rate, end / self._transport.rate)
+                             for start, end in self._cuts))
+
+    def _cut(self, start, end):
+        if self._thread is not None or end <= start:
+            return -1.0
+        cuts = cut_more(self._cuts, start, end)
+        if not _enough_left(self._tracks, cuts):
+            self._show("Not enough of the song would be left.")
+            return -1.0
+        return self._set_cuts(cuts)
+
+    def _set_cuts(self, cuts):
+        """Replace the cuts. Playback stops, and the rest stays with the music."""
+        before, self._cuts = self._cuts, cuts
+        rate = self._transport.rate
+
+        def move(frame, ending=False):
+            return to_song(to_recording(frame, before, ending), cuts)
+
+        position = move(min(self._client.position, self._transport.frames))
+        parts = []
+        for part in self._parts.parts():
+            start, end = move(round(part.start * rate)), move(round(part.end * rate), ending=True)
+            if start < end:
+                parts.append(replace(part, start=start / rate, end=end / rate))
+        beats = self._rhythm.corrections()
+        if beats:
+            frames = [round(time * rate) for time in beats.times]
+            kept = [index for index, frame in enumerate(frames)
+                    if not is_cut(to_recording(frame, before), cuts)]
+            firsts = set(beats.firsts)
+            beats = CorrectedBeats(
+                tuple(move(frames[index]) / rate for index in kept),
+                tuple(place for place, index in enumerate(kept) if index in firsts))
+            if len(kept) < 2:
+                beats = None
+        for track in self._tracks:
+            track.cut(cuts)
+        self._model.refresh()
+        self._client.set_tracks(self._tracks, rate, self._model.gains(), restart=True)
+        self._transport.set_song(max(track.frames for track in self._tracks), rate)
+        self._client.seek(position)
+        self._parts.set_parts(parts)
+        self._rhythm.set_song(self._tracks, rate, saved=beats)
+        self.cutsChanged.emit()
+        self._check_modified()
+        return position / rate
 
     def _check_modified(self):
         if self._project_path:
             modified = self._state() != self._saved
         else:
-            modified = self._parts.rowCount() > 0 or self._rhythm.corrected
+            modified = self._parts.rowCount() > 0 or self._rhythm.corrected or bool(self._cuts)
         if modified != self._modified:
             self._modified = modified
             self.modifiedChanged.emit()
@@ -535,7 +616,19 @@ class Session(QObject):
         if thread is None:
             return
         opening, entries = self._loading_project
+        cuts = self._cuts if self._adding else ()
+        if opening:
+            cuts = merge((round(start * thread.rate), round(end * thread.rate))
+                         for start, end in opening.project.cuts)
+            if thread.tracks and cuts and not _enough_left(thread.tracks, cuts):
+                thread.errors.append(f"{opening.path}: nothing is left of these files once cut")
+                for track in thread.tracks:
+                    track.release()
+                thread.tracks = []
         if thread.tracks:  # otherwise keep the current song
+            self._cuts = cuts
+            for track in thread.tracks:
+                track.cut(cuts)
             if not self._adding:
                 self._tracks = []
                 self._title = common_title(track.path for track in thread.tracks)
@@ -564,6 +657,7 @@ class Session(QObject):
                 self._opened(opening, entries)
             self._check_modified()
             self.projectChanged.emit()
+            self.cutsChanged.emit()
         if thread.errors:
             self._show_more(*thread.errors)
         self._set_loading("")

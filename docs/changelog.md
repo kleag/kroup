@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- a song can start later than its files, and any part of it can be cut, without changing them.
+
 ## 0.1.0b1
 
 First beta version, for Linux on PC and Raspberry Pi 4 and 5:
