@@ -7,7 +7,7 @@ from PySide6.QtCore import Property, QObject, QThread, QTimer, Signal, Slot
 
 from kroup.audio.beat_detector import Cancelled
 from kroup.audio.beats import FPS, NO_BEATS, Activation, Beats, find_beats, follow_taps
-from kroup.audio.pulse import NO_PULSE, Pulse
+from kroup.audio.pulse import NO_PULSE, NOWHERE, Pulse
 from kroup.beat_grid import snap_targets
 from kroup.project import CorrectedBeats
 
@@ -42,6 +42,7 @@ class Rhythm(QObject):
     changed = Signal()
     busyChanged = Signal()
     tempoChanged = Signal()
+    placeChanged = Signal()
     error = Signal(str)
 
     def __init__(self, client, transport, detect, parent=None):
@@ -56,6 +57,7 @@ class Rhythm(QObject):
         self._periods = np.zeros(0)  # in seconds
         self._activation = None
         self._tempo = 0.0
+        self._place = NOWHERE
         self._thread = None  # the one whose result is wanted
         self._threads = []  # all those running
         self._taps = []
@@ -63,6 +65,7 @@ class Rhythm(QObject):
         self._tap_timer = QTimer(self, singleShot=True)
         self._tap_timer.timeout.connect(self._end_taps)
         transport.changed.connect(self._update_tempo)
+        transport.changed.connect(self._update_place)
         transport.speedChanged.connect(self._update_tempo)
 
     def set_song(self, tracks, rate, keep=False, saved=None):
@@ -131,6 +134,7 @@ class Rhythm(QObject):
         self._client.set_pulse(self._pulse)
         self.changed.emit()
         self._update_tempo()
+        self._update_place()
 
     def _update_tempo(self):
         if len(self._taps) > 1:
@@ -145,6 +149,16 @@ class Rhythm(QObject):
         if tempo != self._tempo:
             self._tempo = tempo
             self.tempoChanged.emit()
+
+    def _update_place(self):
+        client = self._client
+        if client.counting:
+            place = self._pulse.count_in_place(client.heard, client.position, client.count_in[0])
+        else:
+            place = self._pulse.place(client.position)
+        if place != self._place:
+            self._place = place
+            self.placeChanged.emit()
 
     def usual_tempo(self, part):
         """The tempo of a part, (start, end) in frames, or of the song without one.
@@ -202,6 +216,21 @@ class Rhythm(QObject):
     def tempo(self):
         """Beats per minute heard at the playhead, 0 if unknown."""
         return self._tempo
+
+    @Property(int, notify=placeChanged)
+    def barNumber(self):
+        """The bar at the playhead, from 1. 0 before the first one, and in a count-in."""
+        return self._place.bar
+
+    @Property(int, notify=placeChanged)
+    def beatNumber(self):
+        """The beat of this bar being heard, from 1, count-in included. 0 if none is."""
+        return self._place.beat
+
+    @Property(int, notify=placeChanged)
+    def barBeats(self):
+        """How many beats this bar has, 0 if the bars are unknown."""
+        return self._place.beats
 
     def _correct(self, beats):
         if self._thread is None and beats is not self._beats:

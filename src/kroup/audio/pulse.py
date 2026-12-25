@@ -21,6 +21,17 @@ class CountIn(NamedTuple):
     clicks: tuple  # (position, whether it starts a bar), from at - length
 
 
+class Place(NamedTuple):
+    """A beat, as musicians count: the bars and their beats start from 1."""
+
+    bar: int  # 0 before the first bar, and in a count-in
+    beat: int  # 0 where there is none, before the first beat or after the last one
+    beats: int  # in this bar, 0 if the bars are unknown
+
+
+NOWHERE = Place(0, 0, 0)
+
+
 @dataclass(frozen=True, eq=False)
 class Pulse:
     positions: np.ndarray
@@ -66,6 +77,32 @@ class Pulse:
         first = self.firsts[before] if len(self.firsts) else beat
         accents = ((beat - first - steps) % self.bar == 0).tolist()
         return CountIn(at, at - clicks[0], tuple(zip(clicks, accents)))
+
+    def place(self, position):
+        """The beat being heard at a position."""
+        if not self or not len(self.firsts):
+            return NOWHERE
+        beat = int(np.searchsorted(self.positions, position, "right")) - 1
+        bar = int(np.searchsorted(self.firsts, beat, "right"))
+        if not bar:  # these beats lead to the first bar
+            number = (beat - int(self.firsts[0])) % self.bar + 1 if beat >= 0 else 0
+            return Place(0, number, self.bar)
+        first = int(self.firsts[bar - 1])
+        number = beat - first + 1
+        if bar < len(self.firsts):
+            return Place(bar, number, int(self.firsts[bar]) - first)
+        if beat == len(self.positions) - 1 and position >= self.positions[-1] + self.period(beat):
+            number = 0
+        return Place(bar, number, max(self.bar, len(self.positions) - first))
+
+    def count_in_place(self, position, at, bars):
+        """The same during the count-in of this many bars that leads to `at`."""
+        count = self.count_in(at, bars)
+        if not count or not len(self.firsts):
+            return NOWHERE
+        clicked = sum(click <= position for click, _ in count.clicks)
+        first = [accent for _, accent in count.clicks].index(True)
+        return Place(0, (max(clicked - 1, 0) - first) % self.bar + 1, self.bar)
 
     def between(self, start, end):
         """The beats from start to end, excluded, like the clicks of a count-in."""

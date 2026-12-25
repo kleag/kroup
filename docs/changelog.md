@@ -4,7 +4,8 @@
 
 - applications for Windows and for the Macs with Apple Silicon;
 - the shortcuts are shown with the keys of a Mac on macOS, where Backspace also cuts the selection;
-- a track added by mistake can be removed from the song.
+- a track added by mistake can be removed from the song;
+- the bar and the beat being played are shown below the tracks, count-in included.
 
 ## 0.2.0
 
