@@ -19,6 +19,7 @@ from kroup.rhythm import Rhythm
 from kroup.settings import Settings
 from kroup.songs import common_title, find_others, find_songs, join_halves, other_half, track_name
 from kroup.track_model import TrackModel
+from kroup.trainer import Trainer
 from kroup.transport import Transport
 
 MOST_RECENTS = 8
@@ -129,6 +130,7 @@ class Session(QObject):
         self._rhythm.error.connect(self._show_more)
         self._rhythm.changed.connect(self._check_modified)
         self._practice = Practice(client, self._transport, self._rhythm, self)
+        self._trainer = Trainer(self._transport, self._rhythm, self)
         self._use_library(self._library.load)
         self._show(self._library_problem)
 
@@ -155,6 +157,10 @@ class Session(QObject):
     @Property(QObject, constant=True)
     def practice(self):
         return self._practice
+
+    @Property(QObject, constant=True)
+    def trainer(self):
+        return self._trainer
 
     @Property(str, notify=loadingChanged)
     def loading(self):
@@ -474,7 +480,7 @@ class Session(QObject):
         entries = self._model.entries()
         for position, entry in self._unloaded:
             entries.insert(position, entry)
-        return Project(tuple(entries), self._parts.parts(), self._transport.speed,
+        return Project(tuple(entries), self._parts.parts(), self._transport.chosen_speed,
                        self._rhythm.corrections(),
                        tuple((start / self._transport.rate, end / self._transport.rate)
                              for start, end in self._cuts))

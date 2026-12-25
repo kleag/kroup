@@ -17,6 +17,7 @@ class Transport(QObject):
     speedChanged = Signal()
     loopChanged = Signal()
     stopOnChanged = Signal()
+    trainingChanged = Signal()
     returned = Signal(float)  # paused, and back at the start of a part or of the song
     error = Signal(str)
 
@@ -28,7 +29,9 @@ class Transport(QObject):
         self._back = None  # the frame to be at once paused, until it is
         self._rate = 1
         self._frames = 0
-        self._speed = 1.0
+        self._speed = 1.0  # as chosen
+        self._training = ()  # speeds to go through instead
+        self._progress = None  # see EngineClient.progress
         self._stop_on = ""
         self._selection = None  # (start, end) in frames
         self._looping = False
@@ -44,6 +47,7 @@ class Transport(QObject):
         self._frames, self._rate = frames, rate
         if not keep_selection:
             self._selection = None
+            self.end_training()
         self.songChanged.emit()
         self._update_loop()
 
@@ -55,6 +59,8 @@ class Transport(QObject):
         if loop != self._loop:
             self._loop = loop
             self._client.set_loop(loop)
+        if not loop:
+            self.end_training()
         self.loopChanged.emit()
 
     def refresh(self):
@@ -72,6 +78,8 @@ class Transport(QObject):
         if state != self._state:
             self._state = state
             self.changed.emit()
+        if self._training and self._client.progress != self._progress:
+            self._follow_training()
         if self._back is not None and not self._client.playing and self._client.position == self._back:
             back, self._back = self._back, None
             self.returned.emit(back / self._rate)
@@ -124,19 +132,60 @@ class Transport(QObject):
 
     @Property(float, notify=speedChanged)
     def speed(self):
+        """The speed now, whether it was chosen or comes from the training."""
+        return self._training[self._progress[0]] if self._training else self._speed
+
+    @property
+    def chosen_speed(self):
+        """The speed without the training, which comes back after it."""
         return self._speed
 
     @Slot(float)
     def setSpeed(self, speed):
-        """Change the speed, to a whole percentage. The pitch does not change."""
+        """Change the speed, to a whole percentage. The pitch does not change. This ends the training."""
         self.setExactSpeed(round(speed, 2))
 
     def setExactSpeed(self, speed):
         speed = min(max(round(speed, 4), MIN_SPEED), MAX_SPEED)
-        if speed != self._speed:
+        if speed != self._speed or self._training:
+            trained, self._training, self._progress = bool(self._training), (), None
             self._speed = speed
             self._client.set_speed(speed)
             self.speedChanged.emit()
+            if trained:
+                self.trainingChanged.emit()
+
+    @property
+    def training(self):
+        """(index of the speed, turns left before the next one, or before the end), or None."""
+        return self._progress
+
+    def train(self, speeds, turns, stop):
+        """Loop from the start of the part, going through these speeds, each for some turns.
+
+        Then stop, or go on at the last one.
+        """
+        if not self._frames:
+            return
+        if not self._looping:
+            self.toggleLooping()
+        self._training = tuple(speeds)
+        self._client.set_training(self._training, turns, stop)
+        self._client.seek(self._loop[0])
+        self._follow_training()
+
+    def end_training(self):
+        if self._training:
+            self.setExactSpeed(self._speed)
+
+    def _follow_training(self):
+        progress = self._client.progress
+        if progress[0] == len(self._training):  # it has stopped
+            self.end_training()
+            return
+        self._progress = progress
+        self.speedChanged.emit()
+        self.trainingChanged.emit()
 
     @Property(bool, notify=loopChanged)
     def looping(self):

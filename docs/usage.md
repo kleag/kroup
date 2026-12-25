@@ -66,6 +66,24 @@ inside what is cut are removed, and do not come back when it is restored.
   **Snap** button, changes to the time marks of the ruler, then to nothing. Hold
   ++shift++ while dragging to place an edge freely.
 
+## Bring a part up to speed
+
+Click on the speed, next to its slider, to open the **speed trainer**. It plays the loop a
+little faster every few turns:
+
+- choose the first speed, the last one, how much faster to go each time, and after how
+  many turns: by default from 70% to 100%, by 5% every 2 turns;
+- give the speeds as percentages, or as tempos (**BPM**) once the beats are known;
+- at the final speed, keep looping, or stop after as many turns as for the others.
+
+Switch it **On**: the selection, or the whole song, is looped from the first speed. Press
+++space++ to play. The speed changes exactly when the loop starts again, count-in
+included, and what comes next is shown in the bar: *Faster in 2 turns*.
+
+Pausing does not lose the turns already played, but ++home++ starts again from the first
+speed. Switching the trainer off, or the loop, goes back to the speed there was before, which
+is also the one saved in the project. Moving the speed slider ends the training too.
+
 ## Play in rhythm
 
 ### Beats and bars

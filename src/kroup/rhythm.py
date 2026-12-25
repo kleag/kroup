@@ -146,6 +146,18 @@ class Rhythm(QObject):
             self._tempo = tempo
             self.tempoChanged.emit()
 
+    def usual_tempo(self, part):
+        """The tempo of a part, (start, end) in frames, or of the song without one.
+
+        In beats per minute at normal speed, 0 if unknown.
+        """
+        if not len(self._periods):
+            return 0.0
+        start, end = part or (0, self._frames)
+        first, last = np.searchsorted(self._beats.positions, (start, end))
+        first = min(first, len(self._periods) - 1)
+        return float(60 / np.median(self._periods[first:max(last, first + 1)]))
+
     @property
     def pulse(self):
         """The beats as the mixer knows them."""
