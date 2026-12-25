@@ -13,6 +13,7 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 
 from kroup import project as project_file
+from kroup.i18n import translate
 from kroup.project import ProjectError
 
 VERSION = 1
@@ -52,15 +53,18 @@ class Library:
         try:
             content = json.loads(self._file.read_bytes())
             if content["version"] > VERSION:
-                raise LibraryError(f"{self._file}: made by a newer version of Kroup")
+                raise LibraryError(
+                    translate("Library", "{}: made by a newer version of Kroup").format(self._file))
             self._songs = {song.path: song for song in map(_song, content["songs"])}
         except FileNotFoundError:
             if not self._songs:
                 self._import_recent()
         except OSError as error:
-            raise LibraryError(f"{self._file}: cannot be read ({error.strerror})") from error
+            raise LibraryError(
+                translate("Library", "{}: cannot be read ({})").format(self._file, error.strerror)) from error
         except (ValueError, TypeError, KeyError, RecursionError) as error:
-            raise _Damaged(f"{self._file}: damaged library") from error
+            raise _Damaged(
+                translate("Library", "{}: damaged library").format(self._file)) from error
 
     def sorted(self, order):
         """The songs by "name", by "label" (those without one last) or by "used" (latest first)."""
@@ -122,7 +126,7 @@ class Library:
         try:
             self.load()
         except _Damaged as error:
-            damaged = f"{error}. It was kept as {self._set_aside()}."
+            damaged = translate("Library", "{}. It was kept as {}.").format(error, self._set_aside())
         change(self._songs)
         self._write()
         if damaged:
@@ -148,7 +152,9 @@ class Library:
         try:
             self._file.rename(kept)
         except OSError as error:
-            raise LibraryError(f"{self._file}: damaged, cannot be renamed ({error.strerror})") from error
+            raise LibraryError(
+                translate("Library", "{}: damaged, cannot be renamed ({})")
+                .format(self._file, error.strerror)) from error
         return kept.name
 
     def _write(self):
@@ -167,7 +173,9 @@ class Library:
                 temporary.unlink(missing_ok=True)
                 raise
         except OSError as error:
-            raise LibraryError(f"{self._file}: cannot be saved ({error.strerror})") from error
+            raise LibraryError(
+                translate("Library", "{}: cannot be saved ({})")
+                .format(self._file, error.strerror)) from error
 
 
 def status(path):

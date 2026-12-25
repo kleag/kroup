@@ -11,7 +11,7 @@ from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuickControls2 import QQuickStyle
 
-from kroup import __version__, beat_grid, waveform
+from kroup import __version__, beat_grid, i18n, waveform
 from kroup.audio.client import EngineClient
 from kroup.lrclib import LrcLib
 from kroup.session import Session
@@ -56,6 +56,7 @@ def run(argv):
     if args.self_test:
         from kroup.self_test import self_test
         return self_test(args.self_test, app, create_window, {"data": data, "settings": config})
+    i18n.install(app)
     session = Session(EngineClient(), library_file=os.path.join(data, "library.json"),
                       settings_file=os.path.join(config, "settings.ini"),
                       lyrics_source=LrcLib(parent=app))

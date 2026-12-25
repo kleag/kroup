@@ -35,7 +35,7 @@ Menu {
         objectName: "cutItem"
         theme: menu.theme
         text: qsTr("Cut the selection")
-        side: menu.theme.mac ? menu.theme.keys("Delete") : qsTr("Delete")
+        side: menu.theme.keys("Delete")
         enabled: menu.session.transport.hasSelection
         onTriggered: menu.cutRequested()
     }

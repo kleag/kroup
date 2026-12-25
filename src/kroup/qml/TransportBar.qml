@@ -101,7 +101,7 @@ Rectangle {
             implicitWidth: 52
             theme: bar.theme
             enabled: bar.hasSong
-            text: Math.round(bar.transport.speed * 100) + "%"
+            text: qsTr("%1%").arg(Math.round(bar.transport.speed * 100))
             textColor: bar.transport.speed !== 1 ? bar.theme.accent : bar.theme.text
             tip: qsTr("Speed trainer: play a loop a little faster every few turns")
             on: trainerPanel.visible || bar.trainer.running

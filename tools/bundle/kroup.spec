@@ -43,6 +43,7 @@ def allowed(files):
 
 
 import kroup.__main__  # noqa: E402
+from kroup.i18n import languages  # noqa: E402
 
 analysis = Analysis([kroup.__main__.__file__],
                     datas=collect_data_files("kroup") + [(licenses(), "licenses")],
@@ -53,4 +54,6 @@ if sys.platform == "darwin":
     BUNDLE(folder, name="Kroup.app", bundle_identifier="io.github.kleag.kroup", version=VERSION,
            # The oldest one it was tested on: Qt asks for 14.4, but some of PySide is built for 26.
            info_plist={"LSMinimumSystemVersion": "15.0", "NSHighResolutionCapable": True,
+                       # Otherwise the dialogs of macOS stay in English.
+                       "CFBundleLocalizations": languages(),
                        "LSApplicationCategoryType": "public.app-category.music"})

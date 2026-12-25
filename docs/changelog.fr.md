@@ -1,0 +1,35 @@
+# Nouveautés
+
+## Prochaine version { #next-version }
+
+- l'interface et la documentation en français. L'interface suit la langue du système.
+
+## 0.3.0
+
+- des applications pour Windows et pour les Mac avec une puce Apple ;
+- les raccourcis sont affichés avec les touches d'un Mac sur macOS, où la touche Retour arrière coupe
+  aussi la sélection ;
+- une piste ajoutée par erreur peut être retirée du morceau ;
+- la mesure et le temps joués sont affichés sous les pistes, y compris pendant le décompte.
+
+## 0.2.0
+
+- un morceau peut commencer plus tard que ses fichiers, et n'importe quelle partie peut en être
+  coupée, sans les modifier ;
+- une mesure est décomptée avant la lecture, par défaut, ou 2 secondes de silence sans les temps ;
+- les débuts des parties sont suggérés, à nommer, déplacer ou ignorer ;
+- une page de réglages, où la pause peut revenir au début de la partie ;
+- un entraîneur de vitesse, qui joue une boucle un peu plus vite tous les quelques tours ;
+- le métronome ne bat plus le temps juste avant une boucle quand elle recommence ;
+- les paroles, téléchargées de LRCLIB et affichées au moment où elles sont chantées.
+
+## 0.1.0b1
+
+Première version bêta, pour Linux sur PC et Raspberry Pi 4 et 5 :
+
+- les pistes d'un morceau jouées ensemble, avec muet, solo et volume ;
+- une vitesse de 25 % à 125 % à la même hauteur ;
+- les formes d'onde, le zoom, et une sélection à lire en boucle ;
+- les temps et les mesures trouvés automatiquement, avec un métronome, un décompte et des pauses en
+  rythme ;
+- des parties nommées, des projets et une bibliothèque de morceaux.

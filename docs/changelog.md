@@ -1,5 +1,9 @@
 # Changelog
 
+## Next version
+
+- the interface and the documentation in French. The interface follows the language of the system.
+
 ## 0.3.0
 
 - applications for Windows and for the Macs with Apple Silicon;

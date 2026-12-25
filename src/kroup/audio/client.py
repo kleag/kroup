@@ -3,6 +3,7 @@
 import multiprocessing
 
 from . import engine
+from .messages import QT_TRANSLATE_NOOP, Message
 from .mixer import Training
 from .pulse import NO_PULSE
 
@@ -206,7 +207,8 @@ class EngineClient:
             alive = False
         if not alive:
             self._discard_process()
-            errors.append("The audio engine stopped. Press play to restart it.")
+            errors.append(Message(
+                QT_TRANSLATE_NOOP("audio", "The audio engine stopped. Press play to restart it.")))
         return errors
 
     def close(self):

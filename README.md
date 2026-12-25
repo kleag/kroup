@@ -24,6 +24,8 @@ A kroup is a *group*, as in a rock band, with the K of Kleag instead of the G.
 [usage](https://kleag.github.io/kroup/usage/),
 [development](https://kleag.github.io/kroup/development/)
 
+**[Documentation en français](https://kleag.github.io/kroup/fr/)**
+
 ## Install
 
 On **Windows** (64-bit) and **macOS** 15 or later (Apple Silicon), download the application from the

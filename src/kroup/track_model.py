@@ -127,13 +127,14 @@ class TrackModel(QAbstractListModel):
         position = role - Qt.ItemDataRole.UserRole
         if not 0 <= position < len(ROLES):
             return None
-        channels = {1: "mono", 2: "stereo"}.get(
-            track.source_channels, f"{track.source_channels} channels")
+        channels = {1: self.tr("mono"), 2: self.tr("stereo")}.get(
+            track.source_channels, self.tr("{} channels").format(track.source_channels))
+        rate = f"{track.source_rate / 1000:g}".replace(".", self.tr(".", "decimal point"))
         return {
             "name": track.name,
             "path": str(track.path),
             "duration": track.frames / track.rate,
-            "details": f"{channels}, {track.source_rate / 1000:g} kHz",
+            "details": f"{channels}, {rate} kHz",
             "muted": strip.muted,
             "soloed": strip.soloed,
             "gain": strip.gain,

@@ -12,6 +12,7 @@ import soxr
 
 from .beat_detector import RATE as BEATS_RATE
 from .cuts import join, kept_ranges, length
+from .messages import QT_TRANSLATE_NOOP, Message
 from .peaks import Peaks
 
 CHANNELS = 2
@@ -19,7 +20,7 @@ FRAME_BYTES = CHANNELS * 4
 
 
 class TrackError(Exception):
-    """A file cannot be used as a track; the message is meant for the user."""
+    """A file cannot be used as a track; its argument is a Message, for the user."""
 
 
 @dataclass
@@ -80,20 +81,21 @@ def to_stereo(data):
 def _allocate(size):
     # On Linux, writing to a full /dev/shm kills the process: check first.
     if sys.platform == "linux" and shutil.disk_usage("/dev/shm").free < size:
-        raise TrackError("not enough shared memory")
+        raise TrackError(Message(QT_TRANSLATE_NOOP("audio", "not enough shared memory")))
     try:
         return SharedMemory(create=True, size=size)
     except OSError as error:
-        raise TrackError(f"cannot allocate memory: {error}") from error
+        raise TrackError(Message(
+            QT_TRANSLATE_NOOP("audio", "cannot allocate memory: {error}"), error=error)) from error
 
 
 def _read(path):
     if not path.is_file():
-        raise TrackError("file not found")
+        raise TrackError(Message(QT_TRANSLATE_NOOP("audio", "file not found")))
     try:
         return sf.read(path, dtype="float32", always_2d=True)
     except (sf.SoundFileError, OSError) as error:
-        raise TrackError("not a readable audio file") from error
+        raise TrackError(Message(QT_TRANSLATE_NOOP("audio", "not a readable audio file"))) from error
 
 
 def _join(left, right):
@@ -114,10 +116,11 @@ def load_track(path, rate=None, right=None):
     if right is not None:
         right_data, right_rate = _read(Path(right))
         if right_rate != source_rate or data.shape[1] != 1 or right_data.shape[1] != 1:
-            raise TrackError(f"does not go with {Path(right).name}")
+            raise TrackError(Message(
+                QT_TRANSLATE_NOOP("audio", "does not go with {file}"), file=Path(right).name))
         data = _join(data, right_data)
     if not len(data):
-        raise TrackError("the file contains no audio")
+        raise TrackError(Message(QT_TRANSLATE_NOOP("audio", "the file contains no audio")))
     source_channels = data.shape[1]
     data = to_stereo(data)
     rate = rate or source_rate

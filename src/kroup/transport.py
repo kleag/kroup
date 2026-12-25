@@ -4,6 +4,8 @@ import time
 
 from PySide6.QtCore import Property, QObject, QTimer, Signal, Slot
 
+from kroup.i18n import translated
+
 REFRESH_MS = 33
 MIN_SPEED, MAX_SPEED = 0.25, 1.25
 MIN_SELECTION = 0.05  # seconds
@@ -67,7 +69,7 @@ class Transport(QObject):
 
     def refresh(self):
         for message in self._client.poll():
-            self.error.emit(message)
+            self.error.emit(translated(message))
         count, now = self._client.limited, time.monotonic()
         if count > self._limited_count:
             self._limited_at = now

@@ -51,4 +51,4 @@ class Settings(QObject):
         self._file.setValue(key, value)
         self._file.sync()
         if self._file.status() != QSettings.Status.NoError:
-            self.error.emit(f"{self._file.fileName()}: the settings cannot be saved")
+            self.error.emit(self.tr("{}: the settings cannot be saved").format(self._file.fileName()))
