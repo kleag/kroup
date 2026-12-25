@@ -19,6 +19,8 @@
 | ++g++ | Snap to the beats, the time marks or nothing |
 | ++p++ | Name the selected part |
 | ++escape++ | Clear the selection |
+| **Lyrics** | |
+| ++y++ | Look for the lyrics, or move them |
 | **Cutting** | |
 | ++ctrl+home++ | Start the song at the playhead |
 | ++delete++ | Cut the selection |

@@ -119,10 +119,27 @@ notes. Click a part to select it, ready to loop. Drag it, or its ends, to change
 this does not happen when moving the selection on the ruler. Double-click it to edit or
 delete it.
 
+## Read the lyrics
+
+When a song is opened, Kroup looks for its lyrics on [LRCLIB](https://lrclib.net), a free
+database. They are shown above the tracks, where they are sung: click a line to go there.
+The line being sung, and the next one, are also shown larger at the bottom.
+
+This works best when the files are named after the artist and the title, such as
+`Artist - Title_vocals.wav`. Lyrics are taken only if they are those of a recording that
+lasts as long, within 3 seconds, because another one is not sung at the same times.
+Otherwise, or if they are wrong, press ++y++ to look for others and choose.
+
+When they are not in time, press ++y++, or click **Lyrics**, to move all the lines earlier or
+later, or to put the first one at the playhead. **Remove** shows no lyrics for this song.
+
+The project keeps the lyrics, which are then not downloaded again. They stay with the music
+when a part is cut, and come back when it is restored.
+
 ## Save a project
 
 ++ctrl+s++ saves the project: the tracks with their mute, solo and volume, the speed, the
-parts, the cuts and the corrected beats. **Open song…** also opens projects, and the **Project**
+parts, the cuts, the lyrics and the corrected beats. **Open song…** also opens projects, and the **Project**
 menu lists the last ones.
 
 A project is a JSON file, `Song title.kroup`. It does not contain the audio, only
@@ -146,3 +163,7 @@ to all songs.
 
 **When pausing**, playback can stay there, or go back to the start of the current part, or
 of the song outside of any named part. When looping, it does not go back before the loop.
+
+**Lyrics** are looked for when a song is opened, or only when you ask. To find them, the title
+of the song, taken from the names of its files or of its project, is sent to lrclib.net, with the
+version of Kroup. The network is used for nothing else.

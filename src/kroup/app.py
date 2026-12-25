@@ -13,6 +13,7 @@ from PySide6.QtQuickControls2 import QQuickStyle
 
 from kroup import __version__, beat_grid, waveform
 from kroup.audio.client import EngineClient
+from kroup.lrclib import LrcLib
 from kroup.session import Session
 
 QML = Path(__file__).parent / "qml" / "Main.qml"
@@ -52,7 +53,8 @@ def run(argv):
     data = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppDataLocation)
     config = QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppConfigLocation)
     session = Session(EngineClient(), library_file=os.path.join(data, "library.json"),
-                      settings_file=os.path.join(config, "settings.ini"))
+                      settings_file=os.path.join(config, "settings.ini"),
+                      lyrics_source=LrcLib(parent=app))
     try:
         engine = create_window(session)
         if not engine.rootObjects():

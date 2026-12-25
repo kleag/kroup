@@ -6,7 +6,8 @@
 - one bar is counted before playing, by default, or 2 seconds of silence without beats;
 - a Settings page, where pausing can be made to go back to the start of the part;
 - a speed trainer, which plays a loop a little faster every few turns;
-- the metronome no longer clicks on the beat just before a loop when it starts again.
+- the metronome no longer clicks on the beat just before a loop when it starts again;
+- the lyrics, downloaded from LRCLIB and shown when they are sung.
 
 ## 0.1.0b1
 

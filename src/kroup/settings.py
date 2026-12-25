@@ -3,6 +3,7 @@
 from PySide6.QtCore import Property, QObject, QSettings, Signal, Slot
 
 RETURN_ON_PAUSE = "playback/return_on_pause"
+DOWNLOAD_LYRICS = "lyrics/download"
 
 
 class Settings(QObject):
@@ -15,6 +16,7 @@ class Settings(QObject):
         super().__init__(parent)
         self._file = QSettings(str(file), QSettings.Format.IniFormat, self) if file else None
         self._return_on_pause = self._read(RETURN_ON_PAUSE, False)
+        self._download_lyrics = self._read(DOWNLOAD_LYRICS, True)
 
     @Property(bool, notify=changed)
     def returnOnPause(self):
@@ -27,6 +29,18 @@ class Settings(QObject):
             self._return_on_pause = on
             self.changed.emit()
             self._write(RETURN_ON_PAUSE, on)
+
+    @Property(bool, notify=changed)
+    def downloadLyrics(self):
+        """Whether to look for the lyrics of the songs when they are opened."""
+        return self._download_lyrics
+
+    @Slot(bool)
+    def setDownloadLyrics(self, on):
+        if on != self._download_lyrics:
+            self._download_lyrics = on
+            self.changed.emit()
+            self._write(DOWNLOAD_LYRICS, on)
 
     def _read(self, key, default):
         return self._file.value(key, default, type=type(default)) if self._file else default
