@@ -119,6 +119,32 @@ def test_seeking_in_the_last_turn_stays_in_the_loop():
     assert mixer.position == LOOP[0] + 1000
 
 
+def test_seeking_to_the_end_in_the_last_turn_goes_back_to_the_start():
+    mixer = make(noise(90000), (1,), stop=True)
+    render(mixer, 1000)
+    mixer.post("seek", LOOP[1])
+    render(mixer, 1000)
+    assert mixer.playing and mixer.position == LOOP[0] + 1000 and mixer.turns_left == 1
+
+
+def test_the_last_turn_is_played_after_playing_once():
+    mixer = make(noise(90000), (1,), stop=True)
+    render(mixer, 1000)
+    mixer.post("once", LOOP)
+    render(mixer, *[1000] * 21)
+    assert not mixer.playing and mixer.turns_left == 1
+    mixer.post("play")
+    render(mixer, 1000)
+    assert mixer.playing and mixer.position == LOOP[0] + 1000 and mixer.turns_left == 1
+
+
+@pytest.mark.parametrize("speeds, turns, stop", [((0.9, 1), 1, False), ((1,), 2, True)])
+def test_a_step_at_the_start_of_the_song_is_not_louder(speeds, turns, stop):
+    mixer = make(np.full((30000, 2), 0.9, np.float32), speeds, turns, stop, loop=(0, 10000))
+    out = render(mixer, *[1000] * 15)
+    assert mixer.limited == 0 and out.max() < 0.95
+
+
 def test_pausing_goes_on_later_but_stopping_starts_again():
     mixer = make(noise(90000), (0.8, 1), 2)
     render(mixer, *[1000] * 30)

@@ -144,6 +144,7 @@ class Mixer:
                 and self.step == len(training.speeds) - 1)
 
     def apply_commands(self):
+        ending = self.position if self.playing and self._last_turn else None
         while self._commands:
             command, value, back = self._commands.popleft()
             if command == "tracks":
@@ -195,7 +196,9 @@ class Mixer:
             elif command == "count_in":
                 self._count_bars, self._count_turns = value
                 self._count_loop()
-        if self.playing:
+        # Stay at the end of the last turn while its last sound dies away
+        if self.playing and not (self._last_turn and self.loop
+                                 and self.position == self.loop[1] == ending):
             self._enter_loop()
 
     def _go(self, position, count):
@@ -209,8 +212,6 @@ class Mixer:
     def _enter_loop(self):
         if self.loop and self.halt is None and not self.once:
             start, end = self.loop
-            if self._last_turn:
-                end += 1  # stays there while the last sound dies away
             if not start <= (self.count.at if self.counting else self.position) < end:
                 self._go(start, self.counting)
 
@@ -328,6 +329,7 @@ class Mixer:
             self.speed = training.speeds[self.step]
         if self.speed != before.speed or self._path != before.path:
             self._change_from(before)
+            self._fade_in = True  # even at the start of the song: it was playing
 
     @property
     def turns_left(self):
