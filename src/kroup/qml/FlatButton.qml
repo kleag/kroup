@@ -9,6 +9,7 @@ AbstractButton {
     property string symbol: "" // "play", "pause", "stop", "loop", "once", "clear" or "metronome"
     property bool on: false // for a button that switches something
     property string tip: text
+    property color textColor: theme.text
 
     // Keyboard shortcuts drive the window: Space must never press a button.
     focusPolicy: Qt.NoFocus
@@ -35,7 +36,7 @@ AbstractButton {
             visible: !button.symbol
             text: button.text
             textFormat: Text.PlainText
-            color: button.theme.text
+            color: button.textColor
             font.pixelSize: 14
         }
         Canvas {

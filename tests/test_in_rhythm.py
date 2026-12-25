@@ -103,6 +103,13 @@ def test_clicks_are_neither_lost_nor_repeated_when_the_speed_changes():
     assert len(onsets(np.concatenate(out))) == np.ceil((mixer.position - 2000) / PERIOD)
 
 
+def test_the_beat_just_before_a_loop_is_not_heard():
+    mixer = make(silence(), ("metronome", (True, 1.0)), ("loop", (22100, 42000)), ("play",))
+    beats = [4900, 9900, 14900]
+    assert [start for start, _ in onsets(render(mixer, *[1000] * 39))] == (
+        beats + [19900 + beat for beat in beats])
+
+
 @pytest.mark.parametrize("speed", SPEEDS)
 def test_clicks_in_a_loop(speed):
     """The beat of the start is heard once per turn, and nothing adds up."""

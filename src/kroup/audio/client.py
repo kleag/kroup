@@ -3,6 +3,7 @@
 import multiprocessing
 
 from . import engine
+from .mixer import Training
 from .pulse import NO_PULSE
 
 
@@ -23,6 +24,8 @@ class EngineClient:
         self._gains = []
         self._rate = 0
         self._speed = 1.0
+        self._training = None  # wins over the speed
+        self._training_key = 0
         self._loop = None
         self._pulse = NO_PULSE
         self._metronome = (False, 1.0)
@@ -42,7 +45,7 @@ class EngineClient:
         """The same, but before the start of the sound during a count-in."""
         position = self._read(engine.POSITION)
         if self.playing:
-            latency = round(self._read(engine.LATENCY) * self._speed)
+            latency = round(self._read(engine.LATENCY) * self.speed)
             position -= latency
             start, end = self._read(engine.LOOP_START), self._read(engine.LOOP_END)
             if position < start < end:
@@ -71,6 +74,27 @@ class EngineClient:
     def underruns(self):
         return self._read(engine.UNDERRUNS)
 
+    @property
+    def progress(self):
+        """(index of the speed, turns left before the next one) of the training, None without.
+
+        No turn is left at the last speed, unless the training stops after it.
+        Once it has stopped, the index is the number of speeds.
+        """
+        if not self._training:
+            return None
+        if self._read(engine.TRAINING) != self._training.key:  # not there yet
+            return 0, self._training.turns
+        return self._read(engine.STEP), self._read(engine.TURNS_LEFT)
+
+    @property
+    def speed(self):
+        """The speed now, whether it was set or comes from the training."""
+        if not self._training:
+            return self._speed
+        speeds = self._training.speeds
+        return speeds[min(self.progress[0], len(speeds) - 1)]
+
     # Commands
 
     def set_tracks(self, tracks, rate, gains=None, restart=True):
@@ -93,10 +117,20 @@ class EngineClient:
             self._send("gains", self._gains)
 
     def set_speed(self, speed):
-        """Change the speed but not the pitch: 0.5 is half speed."""
-        self._speed = speed
+        """Change the speed but not the pitch: 0.5 is half speed. This ends the training."""
+        self._speed, self._training = speed, None
         if self._alive():  # otherwise sent at the next start
             self._send("speed", speed)
+
+    def set_training(self, speeds, turns, stop):
+        """Go through these speeds while looping, each for some turns.
+
+        Then stop, or go on at the last one.
+        """
+        self._training_key += 1
+        self._training = Training(self._training_key, tuple(speeds), turns, stop)
+        if self._alive():  # otherwise sent at the next start
+            self._send("train", self._training)
 
     def set_loop(self, loop):
         """Repeat a part of the song, (start, end) in frames, or None.
@@ -194,6 +228,8 @@ class EngineClient:
         self._process.start()
         remote.close()
         self._send("speed", self._speed)
+        if self._training:
+            self._send("train", self._training)
         self._send("loop", self._loop)
         self._send("beats", self._pulse)
         self._send("metronome", self._metronome)

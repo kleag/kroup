@@ -19,6 +19,8 @@ class FakeClient:
         self.playing = self.counting = self.stopping = False
         self.metronome, self.count_in = (False, 1.0), (0, False)
         self.pulse = None
+        self.speed = 1.0
+        self.training = self.progress = None
         self.loop = self.once = None
         self.tracks = []
         self.gains = []
@@ -35,6 +37,10 @@ class FakeClient:
 
     def set_speed(self, speed):
         self.speed = speed
+        self.training = self.progress = None
+
+    def set_training(self, speeds, turns, stop):
+        self.training, self.progress = (speeds, turns, stop), (0, turns)
 
     def set_loop(self, loop):
         self.loop = loop
