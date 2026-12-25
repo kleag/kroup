@@ -1,22 +1,21 @@
 import QtQuick
 
 // What is sung now, to be read from a distance, and what comes next.
-Rectangle {
+Item {
     id: bar
 
     required property Theme theme
     required property var lyrics
+    required property real margin // on each side
 
     function lineAt(index) { return lyrics.lines[index]?.text ?? "" }
 
     objectName: "lyricBar"
     visible: lyrics.known
-    implicitHeight: 68
-    color: theme.panel
 
     Column {
         anchors.centerIn: parent
-        width: parent.width - 32
+        width: parent.width - 2 * bar.margin
         spacing: 4
 
         Text {

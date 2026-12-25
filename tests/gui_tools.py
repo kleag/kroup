@@ -17,6 +17,7 @@ class FakeClient:
     def __init__(self):
         self.position = self.limited = self.underruns = self.rate = 0
         self.playing = self.counting = self.stopping = False
+        self.count_position = None  # what is heard during a count-in
         self.metronome, self.count_in = (False, 1.0), (0, False)
         self.pulse = None
         self.speed = 1.0
@@ -25,6 +26,10 @@ class FakeClient:
         self.tracks = []
         self.gains = []
         self.errors = []
+
+    @property
+    def heard(self):
+        return self.position if self.count_position is None else self.count_position
 
     def set_tracks(self, tracks, rate, gains, restart=True):
         self.release([track for track in self.tracks if track not in tracks])

@@ -39,9 +39,10 @@ class EngineClient:
     @property
     def position(self):
         """Song frame being heard, or about to be after a count-in."""
-        return max(0, self._read(engine.SOUND_START), self._heard())
+        return max(0, self._read(engine.SOUND_START), self.heard)
 
-    def _heard(self):
+    @property
+    def heard(self):
         """The same, but before the start of the sound during a count-in."""
         position = self._read(engine.POSITION)
         if self.playing:
@@ -55,7 +56,12 @@ class EngineClient:
     @property
     def counting(self):
         """Whether a count-in is being heard."""
-        return self.playing and self._heard() < self._read(engine.SOUND_START)
+        return self.playing and self.heard < self._read(engine.SOUND_START)
+
+    @property
+    def count_in(self):
+        """(bars, whether to count before each turn of a loop), as last set."""
+        return self._count_in
 
     @property
     def stopping(self):

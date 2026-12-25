@@ -32,7 +32,7 @@ does the latter, and checks that the libraries run on the processor of a Raspber
   the speed like the rest. The clicks are added last, at the frame of each beat.
   The speed trainer is there too: a block is split where the loop starts again, to
   change the speed exactly there.
-  `pulse.py` tells the mixer where the beats are. `stretcher.py` changes the speed of the mix, looped or not.
+  `pulse.py` tells the mixer where the beats are, and the interface which one is heard. `stretcher.py` changes the speed of the mix, looped or not.
   `engine.py` runs it in a separate process, because a busy interface would
   otherwise make the sound drop out.
   `client.py` controls that process; `loader.py` decodes files into shared memory.

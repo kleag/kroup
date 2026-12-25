@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- a track added by mistake can be removed from the song.
+- a track added by mistake can be removed from the song;
+- the bar and the beat being played are shown below the tracks, count-in included.
 
 ## 0.2.0
 

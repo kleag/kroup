@@ -311,3 +311,7 @@ def test_counting_at_the_start_of_the_song(bars, make_engine, make_track):
     engine.stream.pull(512)
     assert client.playing and client.position == 0
     assert client.counting == (bars > 0)
+    before = client.heard
+    engine.stream.pull(512)
+    assert client.heard == before + 512, "it moves, unlike the position"
+    assert client.position == 0
