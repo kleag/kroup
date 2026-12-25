@@ -146,8 +146,9 @@ def open_library(window):
     QTest.keyClick(window, Qt.Key.Key_L, Qt.KeyboardModifier.ControlModifier)
     wait_for(lambda: popup(window, "library").property("opened"))
     rows = popup(window, "librarySongs")
-    wait_for(lambda: rows.property("count") == 0 or
-             values(window, 'item => item.objectName === "forget0" && item.width'))
+    # All of them: the view may make the first one before the others
+    wait_for(lambda: len(values(window, "item => /^forget[0-9]+$/.test(item.objectName) && item.width"))
+             == rows.property("count"))
     QTest.qWait(20)
 
 
