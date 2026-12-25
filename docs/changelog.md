@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- one bar is counted before playing, by default, or 2 seconds of silence without beats.
+
 ## 0.1.0b1
 
 First beta version, for Linux on PC and Raspberry Pi 4 and 5:

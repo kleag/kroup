@@ -175,6 +175,7 @@ Popup {
                     required property int index
                     required property string modelData
                     objectName: "countIn" + index
+                    enabled: true  // it is silent without beats
                     text: modelData
                     on: panel.practice.countIn === index
                     onClicked: panel.practice.setCountIn(index)

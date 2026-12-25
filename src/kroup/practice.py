@@ -21,8 +21,9 @@ class Practice(QObject):
         self._rhythm = rhythm
         self._metronome = False
         self._click_gain = 1.0
-        self._count_in = 0
+        self._count_in = 1  # time to put the hands on the guitar
         self._count_turns = False
+        client.set_count_in(self._count_in, self._count_turns)
         self._target = None  # (frame, when) of the last move
         transport.songChanged.connect(self._forget_target)
 

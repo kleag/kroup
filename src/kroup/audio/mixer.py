@@ -11,6 +11,7 @@ from .pulse import NO_PULSE, CountIn, click_sounds
 from .stretcher import Stretcher
 
 FADE_FRAMES = 256  # smooths out play, pause, seek, etc. (about 5 ms)
+SILENT_BAR = 2  # seconds; to count in without beats
 RELEASE = 1 / 22050  # limiter recovery per frame: full scale in about 0.5 s
 
 
@@ -60,6 +61,7 @@ class Mixer:
         self._click_sounds = ()  # come with the tracks
         self._clicks = []  # what remains of those being heard
         self._stretcher = None  # comes with the tracks
+        self._rate = 0  # too
         self.limited = 0  # number of blocks turned down for being too loud
         self._gain = 1.0
         self._commands = deque()
@@ -80,7 +82,7 @@ class Mixer:
         """Queue new tracks together with their gains, 1 by default."""
         tracks = tuple(tracks)
         gains = tuple(gains) if gains is not None else (1.0,) * len(tracks)
-        self.post("tracks", (tracks, gains, Stretcher(rate), click_sounds(rate)))
+        self.post("tracks", (tracks, gains, Stretcher(rate), click_sounds(rate), rate))
 
     @property
     def counting(self):
@@ -98,7 +100,7 @@ class Mixer:
         while self._commands:
             command, value = self._commands.popleft()
             if command == "tracks":
-                self.tracks, self.gains, self._stretcher, self._click_sounds = value
+                self.tracks, self.gains, self._stretcher, self._click_sounds, self._rate = value
                 self._applied = self.gains
                 self._clicks = []
                 self.length = max(map(len, self.tracks), default=0)
@@ -146,8 +148,11 @@ class Mixer:
             self._enter_loop()
 
     def _go(self, position, count):
-        """Move there, or to the count-in that leads there."""
+        """Move there, or to the count-in that leads there, silent without beats."""
         self.count = self._pulse.count_in(position, self._count_bars) if count else None
+        if count and self._count_bars and not self._pulse:
+            length = round(self._count_bars * SILENT_BAR * self._rate * self.speed)
+            self.count = CountIn(position, length, ())
         self.position = position - (self.count.length if self.count else 0)
 
     def _enter_loop(self):

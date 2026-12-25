@@ -152,7 +152,10 @@ def test_tap(song):
     client.position = 0
     QTest.keyClick(window, Qt.Key.Key_T)
     assert not rhythm._taps, "nothing is heard while paused"
-    client.playing = True
+    client.playing = client.counting = True
+    QTest.keyClick(window, Qt.Key.Key_T)
+    assert not rhythm._taps, "nor during a count-in"
+    client.counting = False
     for time in (4, 5.02, 5.98, 7):
         client.position = round(time * RATE)
         QTest.keyClick(window, Qt.Key.Key_T)
