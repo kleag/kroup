@@ -1,46 +1,102 @@
 # Installation
 
+Choose your system: [Windows](#windows), [macOS](#macos) or [Linux](#linux). On Windows and macOS,
+Kroup is an application to download: there is nothing else to install, and nothing to type.
+
 ## What you need
 
 | Computer | System |
 | --- | --- |
-| PC (x86-64) | Linux with glibc 2.34 or later: Ubuntu 22.04, Debian 12, Fedora 35… |
 | PC (x86-64) | Windows 10 (1809) or later, 64-bit |
 | Mac with Apple Silicon (M1 or later) | macOS 15 (Sequoia) or later |
+| PC (x86-64) | Linux with glibc 2.34 or later: Ubuntu 22.04, Debian 12, Fedora 35… |
 | Raspberry Pi 4 or 5, other 64-bit ARM | Linux with glibc 2.39 or later: **64-bit** Raspberry Pi OS 13 (Trixie), Ubuntu 24.04… |
 
-Macs with an Intel processor are not supported, because a library that Kroup needs to find
-the beats is no longer made for them. The window is at least 1264 pixels wide.
+The window is at least 1264 pixels wide.
+
+You also need a song as separate tracks, one audio file for each instrument.
+[Yaas](https://kleag.github.io/yaas/) can make them from a normal recording.
 
 !!! warning "Windows and macOS are new"
-    These versions are tested automatically, but on computers without speakers, and nobody
-    has played with them yet: [tell us](https://github.com/kleag/kroup/issues) how they work
-    on yours.
+    These versions are tested automatically, but nobody has played with them yet:
+    [tell us](https://github.com/kleag/kroup/issues) how they work on yours.
 
 ## Windows
 
-1. Download `Kroup-…-windows-x64.zip` from the
-   [latest release](https://github.com/kleag/kroup/releases/latest).
-2. Right-click on it, choose **Extract All…**, and put the `Kroup` folder where you want.
-3. Start `Kroup.exe` in this folder. It needs the other files next to it.
+### Download it
 
-The application is not signed, so Windows may show *Windows protected your PC* the first time:
-click **More info**, then **Run anyway**.
+1. Open the [page of the latest version](https://github.com/kleag/kroup/releases/latest).
+2. Under **Assets**, at the bottom, click the file whose name ends with **`windows-x64.zip`**. You do
+   not need the others. It is about 100 MB.
 
-To update it, replace the folder. To remove it, delete the folder.
+### Install it
+
+1. Open your **Downloads** folder, right-click on the file and choose **Extract All…**, then
+   **Extract**. Do not skip this: Kroup does not start from inside the zip file.
+2. In the new folder is one named `Kroup`. Move it where you want to keep it, for example in
+   your **Documents**.
+
+### Start it
+
+1. Open the `Kroup` folder and double-click on **Kroup** (or `Kroup.exe`). Leave the `_internal`
+   folder next to it: Kroup needs it.
+2. The first time, Windows may show a blue window, *Windows protected your PC*, because Kroup does not
+   have a paid certificate. Click **More info**, then **Run anyway**.
+
+To find it more easily, right-click on `Kroup.exe`, then **Show more options** on Windows 11, and
+choose **Send to > Desktop (create shortcut)**.
+
+Now [open a song](usage.md#open-a-song).
+
+### Update or remove it
+
+To update Kroup, close it, delete the `Kroup` folder and install the new version in the same place.
+To remove it, delete the folder. Your projects are not in it: see
+[where your data is](#where-your-data-is).
 
 ## macOS
 
-1. Download `Kroup-…-macos-arm64.zip` from the
-   [latest release](https://github.com/kleag/kroup/releases/latest), and open it if your
-   browser did not.
-2. Move `Kroup` to the **Applications** folder, and open it.
+### Check your Mac
 
-The application is not signed by a developer known to Apple, so macOS refuses to open it the first
-time. Open **System Settings > Privacy & Security**, and click **Open Anyway** next to the message
-about Kroup.
+Open the Apple menu, at the top left of the screen, and choose **About This Mac**:
 
-To update it, replace the application. To remove it, move it to the Trash.
+- **Chip** must be *Apple M1* or later. If you see **Processor** and *Intel* instead, Kroup does not
+  work on your Mac: a library it needs is no longer made for these.
+- **macOS** must be 15 or later.
+
+### Download it
+
+1. Open the [page of the latest version](https://github.com/kleag/kroup/releases/latest).
+2. Under **Assets**, at the bottom, click the file whose name ends with **`macos-arm64.zip`**. You do
+   not need the others. It is about 90 MB.
+
+### Install it
+
+1. Open your **Downloads** folder. If you see a zip file and not **Kroup**, double-click on it.
+2. Drag **Kroup** to the **Applications** folder, in the sidebar of the Finder.
+
+### Start it
+
+The first time, macOS refuses to open Kroup, because it is not signed with a paid Apple account. You
+only have to allow it once:
+
+1. In **Applications**, double-click on **Kroup**. A message says that it was not opened. Click
+   **Done**, not **Move to Trash**.
+2. Open **System Settings** from the Apple menu, choose **Privacy & Security**, and scroll down to
+   **Security**.
+3. Next to the message about Kroup, click **Open Anyway**, then confirm, with your password if it is asked.
+
+From then on, open it like any other application. If macOS asks whether Kroup can access the files of
+a folder, allow it: your songs are there.
+
+Now [open a song](usage.md#open-a-song). In this documentation, ++ctrl++ is the ++cmd++ key of your Mac:
+see the [shortcuts](shortcuts.md).
+
+### Update or remove it
+
+To update Kroup, quit it, then install the new version the same way and choose **Replace**. macOS may ask
+you to allow it again. To remove it, drag it from **Applications** to the Trash. Your projects are kept:
+see [where your data is](#where-your-data-is).
 
 ## Linux
 
@@ -75,8 +131,8 @@ Start it with `kroup`. You can also give it audio files, a project or a folder:
 kroup song_*.wav
 ```
 
-This also works on Windows and macOS, without installing any library first, and without the
-warnings about the application.
+If you are used to Python, this also works on Windows and macOS, without installing any library
+first, and without the warnings about the application.
 
 ### Update or remove
 
@@ -115,7 +171,21 @@ updated or removed:
 | Windows | `%APPDATA%\kroup` | `%LOCALAPPDATA%\kroup` |
 | macOS | `~/Library/Application Support/kroup` | `~/Library/Preferences/kroup` |
 
+To open one of these folders, on Windows, paste its name in the address bar of the File Explorer. On
+macOS, choose **Go > Go to Folder…** in the Finder, and paste it there.
+
 ## If something goes wrong
+
+**Windows: nothing happens, or `Failed to load Python DLL`**
+:   `Kroup.exe` was started from inside the zip file, or moved out of its folder.
+    [Extract everything](#install-it), and leave `Kroup.exe` next to `_internal`.
+
+**macOS: Kroup cannot be opened, and there is no Open Anyway button**
+:   The button is only there for about an hour after you tried to open Kroup. Try again, then go back
+    to **Privacy & Security**.
+
+**`Cannot open the audio output: Error querying device -1`**
+:   The computer has no sound output. Connect speakers or headphones, then press play again.
 
 **`Cannot open the audio output: PortAudio library not found`**
 :   Install `libportaudio2` as shown above.
