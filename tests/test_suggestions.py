@@ -188,6 +188,19 @@ def test_failure_is_shown(gui, make_file):
     assert "out of ideas" in session.message and rows(session) == []
 
 
+def test_each_change_is_searched_once(gui, make_file):
+    client, session, window = gui
+    searched = []
+    session.rhythm._detect = every_half_second
+    session.suggestions._find = lambda spectrum, bars: searched.append(bars[0]) or []
+    load(session.openFiles, [make_file("a.wav", 20)], session)
+    settle(session)
+    assert searched == [0]
+    session.rhythm.moveFirsts(1)
+    settle(session)
+    assert searched == [0, 0.5]
+
+
 def test_results_for_another_song_are_dropped(gui, make_file):
     client, session, window = gui
     go, asked = threading.Event(), []

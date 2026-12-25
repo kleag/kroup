@@ -56,6 +56,7 @@ class Suggestions(QAbstractListModel):
         self._rows = []  # (start, end, where it was found)
         self._thread = None
         self._outdated = False  # whether what the thread looks for has changed
+        self._searching = None  # the beats the thread uses
         self._song = object()  # another one when the tracks change
         parts.changed.connect(self._refresh)
         rhythm.changed.connect(self._search)
@@ -159,12 +160,13 @@ class Suggestions(QAbstractListModel):
         if not self._shown or not self._tracks or self._rhythm.busy:
             return
         if self._thread is not None:
-            self._outdated = True
+            if self._rhythm.beats is not self._searching:
+                self._outdated = True
             return
         self._outdated = False
         thread = self._thread = SectionThread(self._tracks, self._spectrum, self._bars(),
                                               self._find, self)
-        song = self._song
+        song, self._searching = self._song, self._rhythm.beats
         thread.finished.connect(lambda: self._searched(thread, song))
         thread.start()
 
