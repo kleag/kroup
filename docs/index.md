@@ -9,8 +9,12 @@ made by [Yaas](https://kleag.github.io/yaas/).
   instrument and take its place.
 - **Slower or faster**, from 25% to 125%, at the same pitch.
 - **Loops**: select a difficult part on the waveforms and repeat it.
+- **A speed trainer**, which plays a loop a little faster every few turns.
 - **Beats and bars**, found automatically, to loop, move, count in and pause in
   rhythm, with a metronome.
+- **Lyrics**, downloaded and shown when they are sung.
+- **Cuts**: start the song where the music does, or leave any part out, without
+  changing your files.
 - **Named parts** with notes, saved in a project file with everything else.
 - **A library** of your songs, with labels.
 

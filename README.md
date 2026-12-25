@@ -8,9 +8,12 @@ made by [Yaas](https://github.com/kleag/yaas).
 Kroup opens several audio files and plays them together, in sync.
 Each track can be muted, soloed and turned up or down, and the song can be
 slowed down or sped up without changing its pitch. The waveforms show where the
-parts start, and a difficult part can be played in a loop, at any speed.
+parts start, and a difficult part can be played in a loop, at any speed, or a
+little faster every few turns.
 The beats and bars are found and shown, to pause, move, loop and count in rhythm.
 The lyrics are downloaded and shown when they are sung.
+The song can start later than its files, and any part of it can be cut, without changing
+them.
 The parts can be named and annotated, and everything is found again in a project
 file.
 
