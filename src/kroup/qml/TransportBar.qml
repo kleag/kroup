@@ -8,6 +8,7 @@ Rectangle {
     required property var session
     readonly property var transport: session.transport
     readonly property var rhythm: session.rhythm
+    readonly property var trainer: session.trainer
     readonly property bool hasSong: transport.duration > 0
 
     signal stopRequested()
@@ -95,13 +96,27 @@ Rectangle {
             onTargetRequested: target => bar.transport.setSpeed(target)
             Accessible.name: qsTr("Speed")
         }
-        Text {
+        FlatButton {
             objectName: "speedLabel"
-            Layout.preferredWidth: 40
+            implicitWidth: 52
+            theme: bar.theme
+            enabled: bar.hasSong
             text: Math.round(bar.transport.speed * 100) + "%"
-            color: bar.transport.speed !== 1 ? bar.theme.accent : bar.theme.muted
-            font.pixelSize: 14
-            font.features: { "tnum": 1 }
+            textColor: bar.transport.speed !== 1 ? bar.theme.accent : bar.theme.text
+            tip: qsTr("Speed trainer: play a loop a little faster every few turns")
+            on: trainerPanel.visible || bar.trainer.running
+            onClicked: {
+                beatPanel.close()
+                practicePanel.close()
+                trainerPanel.visible ? trainerPanel.close() : trainerPanel.open()
+            }
+
+            TrainerPanel {
+                id: trainerPanel
+                y: parent.height + 16
+                theme: bar.theme
+                trainer: bar.trainer
+            }
         }
         FlatButton {
             objectName: "tempoButton"
@@ -113,6 +128,7 @@ Rectangle {
             on: beatPanel.visible
             onClicked: {
                 practicePanel.close()
+                trainerPanel.close()
                 beatPanel.visible ? beatPanel.close() : beatPanel.open()
             }
 
@@ -134,6 +150,7 @@ Rectangle {
             on: practicePanel.visible || bar.session.practice.metronome
             onClicked: {
                 beatPanel.close()
+                trainerPanel.close()
                 practicePanel.visible ? practicePanel.close() : practicePanel.open()
             }
 
@@ -155,7 +172,8 @@ Rectangle {
             text: bar.session.loading ? bar.session.loading
                 : bar.transport.limited ? qsTr("Too loud, volume reduced")
                 : bar.transport.stopping ? qsTr("Pausing on the beat")
-                : bar.transport.counting ? qsTr("Count-in") : ""
+                : bar.transport.counting ? qsTr("Count-in")
+                : bar.trainer.progress
             color: bar.transport.limited && !bar.session.loading ? bar.theme.warning : bar.theme.muted
             font.pixelSize: 13
         }

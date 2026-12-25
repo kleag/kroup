@@ -66,6 +66,25 @@ inside what is cut are removed, and do not come back when it is restored.
   **Snap** button, changes to the time marks of the ruler, then to nothing. Hold
   ++shift++ while dragging to place an edge freely.
 
+## Bring a part up to speed
+
+Click on the speed, next to its slider, to open the **speed trainer**. It plays the loop a
+little faster every few turns:
+
+- choose the first speed, the last one, how much faster to go each time, and after how
+  many turns: by default from 70% to 100%, by 5% every 2 turns;
+- give the speeds as percentages, or as tempos (**BPM**) once the beats are known;
+- at the final speed, keep looping, or stop after as many turns as for the others.
+
+Switch it **On**: the selection, or the whole song, is looped from the first speed. Press
+++space++ to play. The speed changes exactly when the loop starts again, count-in
+included, and what comes next is shown in the bar: *Faster in 2 turns*.
+
+Pausing does not lose the turns already played, but ++home++ starts again from the first
+speed. When the trainer stops by itself, or when you switch it off, or the loop, the speed
+goes back to what it was before, which is also the one saved in the project. Moving the speed
+slider ends the training too. Switch the trainer off to change its speeds or turns.
+
 ## Play in rhythm
 
 ### Beats and bars
@@ -86,7 +105,8 @@ playhead, or moves the edges of the selection to the nearest bars.
 
 The metronome button opens what helps to play in rhythm, mostly once the beats are known:
 
-- a **metronome** (++k++) that follows the speed, with its own volume;
+- a **metronome** (++k++) that follows the speed, with its own volume, which is also that of
+  the count-in;
 - a **count-in** before playing, to have time to put the hands on the guitar: one bar
   by default, two, or none; and before each turn of a loop if wanted. While the beats
   are not known, it is a silence of 2 seconds for each bar;
@@ -117,11 +137,29 @@ were dismissed. They follow the bars when you correct the beats, and never chang
 parts you made. They are not saved in the project. When you open a project that already
 has parts, press ++shift+p++ to see them.
 
+## Read the lyrics
+
+When a song is opened, Kroup looks for its lyrics on [LRCLIB](https://lrclib.net), a free
+database. They are shown above the tracks, where they are sung: click a line to go there.
+The line being sung, and the next one, are also shown larger at the bottom.
+
+This works best when the files are named after the artist and the title, such as
+`Artist - Title_vocals.wav`. Lyrics are taken only if they are those of a recording that
+lasts as long, within 3 seconds, because another one is not sung at the same times.
+Otherwise, or if they are wrong, press ++y++ to look for others and choose.
+
+When they are not in time, press ++y++, or click **Lyrics**, to move all the lines earlier or
+later, or to put the first one at the playhead. **Remove** shows no lyrics for this song.
+
+The project keeps the lyrics, which are then not downloaded again. They stay with the music
+when a part is cut, and come back when it is restored.
+
 ## Save a project
 
 ++ctrl+s++ saves the project: the tracks with their mute, solo and volume, the speed, the
-parts, the cuts and the corrected beats. **Open song…** also opens projects, and the **Project**
-menu lists the last ones.
+parts, the cuts, the lyrics and the corrected beats. **Open song…** also opens projects, and the **Project**
+menu lists the last ones. The loop, the metronome, the count-in and the speed trainer are
+not saved.
 
 A project is a JSON file, `Song title.kroup`. It does not contain the audio, only
 the paths of the tracks, relative to it: move them together. When a file is
@@ -144,3 +182,7 @@ to all songs.
 
 **When pausing**, playback can stay there, or go back to the start of the current part, or
 of the song outside of any named part. When looping, it does not go back before the loop.
+
+**Lyrics** are looked for when a song is opened, or only when you ask. To find them, the title
+of the song, taken from the names of its files or of its project, is sent to lrclib.net, with the
+version of Kroup. So is what you type to look for others. The network is used for nothing else.

@@ -172,6 +172,12 @@ ApplicationWindow {
         theme: appTheme
         settings: window.session.settings
     }
+    LyricSearch {
+        id: lyricSearch
+        theme: appTheme
+        lyrics: window.session.lyrics
+        duration: window.transport.duration
+    }
     PartEditor {
         id: partEditor
         theme: appTheme
@@ -225,6 +231,7 @@ ApplicationWindow {
     Shortcut { sequence: "G"; enabled: window.hasSong; autoRepeat: false; onActivated: snapping.nextMode() }
     Shortcut { sequence: "P"; autoRepeat: false; onActivated: window.createPart() }
     Shortcut { sequence: "Shift+P"; enabled: window.hasSong; autoRepeat: false; onActivated: window.toggleSuggestions() }
+    Shortcut { sequence: "Y"; enabled: window.hasSong; autoRepeat: false; onActivated: lyricStrip.toggle() }
     Shortcut { sequence: "Ctrl+S"; enabled: window.hasSong; autoRepeat: false; onActivated: window.save() }
     Shortcut { sequence: "Ctrl+Shift+S"; autoRepeat: false; onActivated: window.saveAs() }
     Shortcut { sequences: [StandardKey.Open]; onActivated: window.chooseFiles(false) }
@@ -379,7 +386,7 @@ ApplicationWindow {
                 id: lanes
                 objectName: "lanes"
                 highlightMoveDuration: 100
-                anchors.top: partStrip.bottom
+                anchors.top: lyricStrip.bottom
                 anchors.bottom: scrollBar.top
                 width: parent.width
                 clip: true
@@ -469,6 +476,19 @@ ApplicationWindow {
                 snap: snapping
                 onNameRequested: (start, end) => partEditor.create(start, end)
                 onEditRequested: (row, name, color, notes) => partEditor.edit(row, name, color, notes)
+            }
+
+            LyricStrip {
+                id: lyricStrip
+                anchors.top: partStrip.bottom
+                width: parent.width
+                visible: window.hasSong
+                height: visible ? 26 : 0
+                theme: appTheme
+                lyrics: window.session.lyrics
+                transport: window.transport
+                view: timeView
+                onSearchRequested: lyricSearch.start()
             }
 
             Rectangle {
@@ -575,6 +595,12 @@ ApplicationWindow {
             }
         }
 
+        LyricBar {
+            Layout.fillWidth: true
+            theme: appTheme
+            lyrics: window.session.lyrics
+        }
+
         OthersBar {
             Layout.fillWidth: true
             theme: appTheme
@@ -625,7 +651,7 @@ ApplicationWindow {
         anchors.fill: parent
         enabled: !window.session.loading && !partEditor.visible && !missingFiles.visible
                  && !unsavedPrompt.visible && !songList.visible && !library.visible
-                 && !settingsView.visible
+                 && !settingsView.visible && !lyricSearch.visible
                  && !window.session.confirming
         onEntered: drag => drag.accepted = drag.hasUrls
         onDropped: drop => {

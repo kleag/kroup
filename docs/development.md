@@ -30,6 +30,8 @@ does the latter, and checks that the libraries run on the processor of a Raspber
   position, counted in frames of the song. It also makes a loop, as an endless
   sound. A count-in is silence before the position it leads to, so that it follows
   the speed like the rest. The clicks are added last, at the frame of each beat.
+  The speed trainer is there too: a block is split where the loop starts again, to
+  change the speed exactly there.
   `pulse.py` tells the mixer where the beats are. `stretcher.py` changes the speed of the mix, looped or not.
   `engine.py` runs it in a separate process, because a busy interface would
   otherwise make the sound drop out.
@@ -41,12 +43,17 @@ does the latter, and checks that the libraries run on the processor of a Raspber
   model of [Beat This!](https://github.com/CPJKU/beat_this) (`beat_this.onnx`,
   made by `tools/export_beat_model.py`). `beats.py` turns its output into a list
   of positions, in frames of the song, and corrects them. `rhythm.py`,
-  `practice.py` and `beat_grid.py` connect it to the interface.
+  `practice.py` and `beat_grid.py` connect it to the interface. `trainer.py` plans the
+  speeds of the trainer.
 - `sections.py` guesses where the parts start, with numpy only: it compares how the bars
   sound in the mix, looks for those that differ from what comes before, and prefers parts
   of 8 or 16 bars. `suggestions.py` runs it again when the beats change, and
   remembers what the user moved or dismissed. A suggestion only becomes a part, in
   `part_model.py`, when the user names it.
+- `lrc.py` reads lyrics with the time of each line, and tells which ones are those of a song.
+  `lrclib.py` downloads them. Only `app.py` uses it: a `Session` made without it, as in the
+  tests, stays offline. `lyrics.py` connects them to the interface. Their times are those of
+  the files, not of the song once cut, so that nothing is lost when a part is cut.
 - `songs.py` recognizes the stems of a song from their names.
 - `project.py` reads and writes project files; `library.py` remembers them, with
   their labels, in the user's application data folder.

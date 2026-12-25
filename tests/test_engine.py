@@ -120,6 +120,29 @@ def test_heard_position_accounts_for_speed():
     assert client.position == 9000
 
 
+def test_training_is_reported(make_engine, make_track):
+    ours, engine = make_engine(FakeStream)
+    client = EngineClient()
+    client._status = engine.status
+    assert client.progress is None
+    engine.handle("tracks", 1, describe(make_track(frames=50000)), [1.0], 44100, True)
+    engine.handle("loop", (10000, 20000))
+    for speeds in ((0.5, 1.25), (0.8, 1)):
+        client.set_training(speeds, 1, True)
+        assert client.progress == (0, 1) and client.speed == speeds[0], "not that of the last one"
+        engine.handle("train", client._training)
+        engine.handle("play")
+        engine.stream.pull(1000)
+        assert client.progress == (0, 1)
+        engine.stream.pull(20000)
+        assert client.progress == (1, 1) and client.speed == speeds[1]
+        assert 10000 <= client.position < 20000, "from the last turn"
+        engine.stream.pull(15000)
+        assert client.progress == (2, 0) and client.speed == speeds[1] and not client.playing
+    client.set_speed(0.9)
+    assert client.progress is None and client.speed == 0.9
+
+
 def test_heard_position_wraps_with_the_loop(make_engine, make_track):
     ours, engine = make_engine(FakeStream)
     client = EngineClient()

@@ -6,6 +6,8 @@ sound already there. The turn is measured at each spectral peak and applied to
 all the bins around it, which keeps attacks and timbre (phase locking).
 """
 
+from math import ceil
+
 import numpy as np
 
 WINDOW_SECONDS = 0.093  # shorter blurs low notes, longer blurs attacks
@@ -46,6 +48,17 @@ class Stretcher:
         """Song position of the next output frame."""
         first, second = self._centres[:2]
         return first + (second - first) * self._used / self.hop
+
+    def frames_to(self, distance, speed):
+        """How many frames to output to move by this distance in the song, at least."""
+        target = self.position + distance
+        centres = [*self._centres, self._next]  # already decided, maybe at another speed
+        frames = np.arange(len(centres)) * self.hop - self._used
+        if target < centres[-1]:
+            count = np.interp(target, centres, frames)
+        else:
+            count = frames[-1] + (target - centres[-1]) / speed
+        return ceil(count - 1e-6)
 
     def render(self, source, speed, out):
         """Add the next frames to `out`."""

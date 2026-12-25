@@ -47,7 +47,8 @@ uv tool upgrade kroup       # or: pipx upgrade kroup
 uv tool uninstall kroup     # or: pipx uninstall kroup
 ```
 
-Your projects are kept, and so is the list of songs, in `~/.local/share/kroup`.
+Your projects are kept, and so are the list of songs, in `~/.local/share/kroup`, and the
+settings, in `~/.config/kroup`.
 
 ## Raspberry Pi
 

@@ -20,6 +20,7 @@ from PySide6.QtTest import QTest  # noqa: E402
 
 from gui_tools import FakeClient, wait_for  # noqa: E402
 from kroup.app import create_window  # noqa: E402
+from kroup.lrc import FoundLyrics, parse_lrc  # noqa: E402
 from kroup.session import Session  # noqa: E402
 
 IMAGE = Path(__file__).parents[1] / "docs/images/kroup.png"
@@ -28,6 +29,29 @@ BEAT = 0.5  # seconds
 BARS = 16
 PARTS = (("Intro", "#4f8a8b", 0, 4), ("Verse", "#a86f5b", 4, 8),  # bars
          ("Chorus", "#7d86b2", 8, 12), ("Verse 2", "#a86f5b", 12, 16))
+
+LYRICS = """[00:08.00]Paper boats on a tin river
+[00:10.00]Carry the morning away
+[00:12.00]Nobody asks where they are going
+[00:14.00]Nobody asks them to stay
+[00:16.00]Oh, turn the wheel
+[00:18.00]Turn it slow
+[00:20.00]Every river has a song
+[00:22.00]That only paper boats know
+[00:24.00]Lanterns are lit on the water
+[00:26.00]One for each name that we knew
+[00:28.00]Paper is thin but it carries
+[00:30.00]Me to you"""
+
+
+class MadeUpLyrics:
+    """Instead of the database."""
+
+    def search(self, words, done):
+        done([FoundLyrics("Practice song", "Kroup", BARS * 4 * BEAT, parse_lrc(LYRICS))], "")
+
+    def cancel(self):
+        pass
 
 
 def hits(times, length, decay, sound):
@@ -65,7 +89,7 @@ def main():
     app = QGuiApplication([])
     QQuickStyle.setStyle("Basic")
     client = FakeClient()
-    session = Session(client)
+    session = Session(client, lyrics_source=MadeUpLyrics())
     engine = create_window(session)
     window = engine.rootObjects()[0]
     with tempfile.TemporaryDirectory() as folder:

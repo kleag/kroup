@@ -16,9 +16,10 @@ from .mixer import Mixer
 # The loop is there once it has started again, so that what is heard may be
 # from its previous turn. It is 0, 0 otherwise. Its count-in belongs to it.
 # The song is silent before SOUND_START: it is a count-in. NO_COUNT_IN otherwise.
+# STEP and TURNS_LEFT are those of the training whose key is TRAINING, 0 if none.
 (POSITION, PLAYING, LIMITED, UNDERRUNS, LATENCY, LOOP_START, LOOP_END,
- SOUND_START, STOPPING) = range(9)
-STATUS_SIZE = 9
+ SOUND_START, STOPPING, STEP, TURNS_LEFT, TRAINING) = range(12)
+STATUS_SIZE = 12
 NO_COUNT_IN = -2 ** 62  # before any position
 
 LATENCY_SECONDS = 0.1  # we only play back, so safety matters more than speed
@@ -128,6 +129,9 @@ class Engine:
         self.status[PLAYING] = self.mixer.playing
         self.status[LIMITED] = self.mixer.limited
         self.status[UNDERRUNS] = self.underruns
+        self.status[STEP] = self.mixer.step
+        self.status[TURNS_LEFT] = self.mixer.turns_left
+        self.status[TRAINING] = self.mixer.training.key if self.mixer.training else 0
 
     def check(self):
         if self.stream is not None and not self.stream.active:

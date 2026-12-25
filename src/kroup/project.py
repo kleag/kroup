@@ -1,7 +1,7 @@
 """Project files: the tracks of a song, how they are played, its parts and beats.
 
 They are JSON, meant to be readable. Times are in seconds, of the
-song as it was cut, except those of the cuts. The paths of the
+song as it was cut, except those of the cuts and the lyrics. The paths of the
 tracks are relative to the project file, except on another Windows drive.
 """
 
@@ -50,12 +50,31 @@ class CorrectedBeats:
 
 
 @dataclass(frozen=True)
+class LyricLine:
+    time: float  # in the files, whatever is cut
+    text: str  # empty when nothing is sung any more
+
+
+@dataclass(frozen=True)
+class LyricSheet:
+    """The lyrics of the song. Without lines, the user wants none.
+
+    When there are lines, at least one has a text.
+    """
+
+    title: str = ""
+    artist: str = ""
+    lines: tuple[LyricLine, ...] = ()
+
+
+@dataclass(frozen=True)
 class Project:
     tracks: tuple[TrackEntry, ...]
     parts: tuple[Part, ...] = ()
     speed: float = 1.0
     beats: CorrectedBeats | None = None
     cuts: tuple[tuple[float, float], ...] = ()  # (start, end), in the files
+    lyrics: LyricSheet | None = None  # None if unknown
 
 
 def is_project(path):
@@ -78,6 +97,10 @@ def write(path, project):
         content["beats"] = {"times": project.beats.times, "firsts": project.beats.firsts}
     if project.cuts:
         content["cuts"] = [{"start": start, "end": end} for start, end in project.cuts]
+    if project.lyrics:
+        content["lyrics"] = {
+            "title": project.lyrics.title, "artist": project.lyrics.artist,
+            "lines": [{"time": line.time, "text": line.text} for line in project.lyrics.lines]}
     target = Path(os.path.realpath(path))  # keeps a symbolic link
     temporary = target.with_name(f".{target.name}.tmp")
     try:
@@ -115,7 +138,8 @@ def read(path):
         return Project(tracks, tuple(map(_part, _get(content, "parts", list, []))),
                        _number(content, "speed", 1.0),
                        _beats(content["beats"]) if "beats" in content else None,
-                       _cuts(_get(content, "cuts", list, [])))
+                       _cuts(_get(content, "cuts", list, [])),
+                       _lyrics(content["lyrics"]) if "lyrics" in content else None)
     except ValueError as error:
         raise ProjectError(f"{path}: damaged project ({error})") from error
 
@@ -176,6 +200,16 @@ def _cuts(items):
                       and all(a <= b for a, b in zip(times, times[1:]))):
         raise ValueError("wrong cuts")
     return cuts
+
+
+def _lyrics(item):
+    lines = tuple(LyricLine(_number(line, "time"), _get(line, "text", str))
+                  for line in _get(item, "lines", list))
+    if any(a.time > b.time for a, b in zip(lines, lines[1:])):
+        raise ValueError("wrong lyrics")
+    if lines and not any(line.text for line in lines):
+        raise ValueError("empty lyrics")
+    return LyricSheet(_get(item, "title", str, ""), _get(item, "artist", str, ""), lines)
 
 
 def _part(item):
