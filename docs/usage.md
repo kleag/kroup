@@ -29,6 +29,8 @@ be soloed; a muted track stays silent even when soloed.
 
 - ++space++ plays and pauses, ++home++ stops and goes back to the start, ++left++ and
   ++right++ move by 5 seconds. Click on the timeline, or drag over the tracks, to seek.
+- ++space++ can also go back to the start of the current part when it pauses: see the
+  [settings](#settings).
 - **Ctrl+wheel** zooms around the mouse pointer, ++ctrl+plus++ and ++ctrl+minus++ around
   the playhead. **Shift+wheel**, a sideways wheel or the scroll bar moves along
   the song. **Fit** (++ctrl+0++) shows the whole song.
@@ -118,3 +120,11 @@ opened from one. Click a song to open it. Give it a label to group it with
 others, and sort by name, label or date last used. A song that was moved is
 shown as such, and can be located again. Removing a song from the library does
 not delete any file.
+
+## Settings
+
+++ctrl+comma++, or **Settings…** in the **Project** menu, opens the settings. They apply
+to all songs.
+
+**When pausing**, playback can stay there, or go back to the start of the current part, or
+of the song outside of any named part. When looping, it does not go back before the loop.

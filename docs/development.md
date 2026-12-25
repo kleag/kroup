@@ -45,6 +45,7 @@ does the latter, and checks that the libraries run on the processor of a Raspber
 - `songs.py` recognizes the stems of a song from their names.
 - `project.py` reads and writes project files; `library.py` remembers them, with
   their labels, in the user's application data folder.
+- `settings.py` keeps the preferences in the user's configuration folder.
 - `session.py`, `transport.py`, `track_model.py` and `part_model.py` connect it to the QML
   interface in `qml/`. `waveform.py` draws the tracks. `TimeView.qml` holds the
   visible part of the song: everything along the time axis is placed by it.

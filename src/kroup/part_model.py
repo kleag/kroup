@@ -26,6 +26,14 @@ class PartModel(QAbstractListModel):
         """The parts in the order of the song."""
         return tuple(sorted(self._parts, key=lambda part: (part.start, part.end, part.name)))
 
+    def start_at(self, frame, rate):
+        """The first frame of the part at this one, or 0 outside of any part.
+
+        Where parts overlap, it is the one that started last.
+        """
+        return max((round(part.start * rate) for part in self._parts
+                    if round(part.start * rate) <= frame < round(part.end * rate)), default=0)
+
     @Slot(str, str, str, float, float)
     def add(self, name, color, notes, start, end):
         if 0 <= start < end:

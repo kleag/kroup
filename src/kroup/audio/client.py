@@ -132,12 +132,16 @@ class EngineClient:
     def play(self):
         self._command("play")
 
-    def pause(self):
-        self._command("pause")
+    def pause(self, back=None):
+        """Pause, then go to the frame `back` if given."""
+        self._command("pause", None, back)
 
-    def pause_on(self, unit):
-        """Pause on the next "beat" or "bar". At once if asked again or if it is far."""
-        self._command("halt", unit)
+    def pause_on(self, unit, back=None):
+        """Pause on the next "beat" or "bar", then go to the frame `back` if given.
+
+        At once if asked again or if it is far.
+        """
+        self._command("halt", unit, back)
 
     def stop(self):
         self._command("stop")

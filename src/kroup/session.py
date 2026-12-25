@@ -16,6 +16,7 @@ from kroup.part_model import PartModel
 from kroup.practice import Practice
 from kroup.project import SUFFIX, CorrectedBeats, Project, ProjectError, is_project
 from kroup.rhythm import Rhythm
+from kroup.settings import Settings
 from kroup.songs import common_title, find_others, find_songs, join_halves, other_half, track_name
 from kroup.track_model import TrackModel
 from kroup.transport import Transport
@@ -90,7 +91,8 @@ class Session(QObject):
     closeConfirmed = Signal()
     cutsChanged = Signal()
 
-    def __init__(self, client, parent=None, library_file=None, detect_beats=detect):
+    def __init__(self, client, parent=None, library_file=None, detect_beats=detect,
+                 settings_file=None):
         super().__init__(parent)
         self._client = client
         self._tracks = []
@@ -112,13 +114,15 @@ class Session(QObject):
         self._library_sort = "used"
         self._library_rows = []  # as last listed
         self._library_problem = ""
+        self._settings = Settings(settings_file, self)
+        self._settings.error.connect(self._show)
         self._parts = PartModel(self)
         self._parts.changed.connect(self._check_modified)
         self._model = TrackModel(self)
         self._model.gainsChanged.connect(self._check_modified)
         self._model.gainsChanged.connect(
             lambda: client.set_gains(self._model.gains()))
-        self._transport = Transport(client, self)
+        self._transport = Transport(client, self._parts, self._settings, self)
         self._transport.error.connect(self._show)
         self._transport.speedChanged.connect(self._check_modified)
         self._rhythm = Rhythm(client, self._transport, detect_beats, self)
@@ -139,6 +143,10 @@ class Session(QObject):
     @Property(QObject, constant=True)
     def transport(self):
         return self._transport
+
+    @Property(QObject, constant=True)
+    def settings(self):
+        return self._settings
 
     @Property(QObject, constant=True)
     def rhythm(self):

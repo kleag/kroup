@@ -35,4 +35,5 @@
 | ++ctrl+shift+o++ | Open a folder |
 | ++ctrl+s++ ++ctrl+shift+s++ | Save the project, save it as |
 | ++ctrl+l++ | Library |
+| ++ctrl+comma++ | Settings |
 | ++ctrl+q++ | Quit |
