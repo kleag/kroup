@@ -31,6 +31,23 @@ theme:
     - content.action.edit
     - search.highlight
 
+plugins:
+  - search
+  - i18n:  # page.md is translated in page.fr.md, if it exists
+      languages:
+        - locale: en
+          name: English
+          default: true
+        - locale: fr
+          name: Français
+          site_description: Jouez avec les pistes séparées d'un morceau
+          nav_translations:
+            Home: Accueil
+            Usage: Utilisation
+            Keyboard shortcuts: Raccourcis clavier
+            Development: Développement (en anglais)
+            Changelog: Nouveautés
+
 nav:
   - Home: index.md
   - Installation: installation.md

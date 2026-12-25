@@ -1,5 +1,7 @@
 # Usage
 
+Kroup is shown in the language of your system, if it knows it, otherwise in English.
+
 ## Open a song
 
 Kroup reads WAV, FLAC, OGG, MP3 and AIFF. Files with different sample rates are

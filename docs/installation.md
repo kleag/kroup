@@ -131,6 +131,8 @@ Start it with `kroup`. You can also give it audio files, a project or a folder:
 kroup song_*.wav
 ```
 
+It is in the language of your system, if it knows it. `LANGUAGE=en kroup` starts it in English.
+
 If you are used to Python, this also works on Windows and macOS, without installing any library
 first, and without the warnings about the application.
 

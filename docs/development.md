@@ -83,6 +83,32 @@ They are not signed: this needs a paid Apple account, and a certificate for Wind
   visible part of the song: everything along the time axis is placed by it.
   `Snap.qml` attracts what is dragged to the beats or the time marks.
 
+- `i18n.py` chooses the language and loads the translations, for the texts of QML and Python. The
+  audio package sends its messages in English, with what is needed to translate them (`messages.py`).
+
+## Translate
+
+Kroup is in English in the code, and translated with the tools of Qt. Other languages are very
+welcome. To start one, for example German:
+
+```bash
+.venv/bin/python tools/translate.py de
+.venv/bin/pyside6-linguist src/kroup/translations/kroup_de.ts  # or a text editor
+.venv/bin/python tools/translate.py
+LANGUAGE=de .venv/bin/kroup  # on Linux
+```
+
+Commit both files, `kroup_de.ts` and `kroup_de.qm`. Keep `%1`, `{}` and the like, and the letters of the
+shortcuts. Many buttons are narrow: look at all the panels.
+
+Run `tools/translate.py` again whenever a text changes in the code: GitHub checks that the
+translations are complete. In QML, texts are in `qsTr()`. In Python, they are in `self.tr()` or
+`translate()`, without an f-string: `self.tr("{}: already exists").format(path)`.
+
+To translate a page of the documentation, such as `usage.md`, write `usage.de.md` next to it, and add
+the language to `mkdocs.yml`. A page that is not translated is shown in English. Give the titles
+the anchors of the English page, as in `## Réglages { #settings }`.
+
 ## Documentation
 
 It is in `docs/`, made with [MkDocs](https://www.mkdocs.org/), and published when it
@@ -93,7 +119,8 @@ uv pip install --group docs
 .venv/bin/mkdocs serve
 ```
 
-`tools/screenshot.py` makes the picture of the window again.
+`tools/screenshot.py` makes the picture of the window again, and
+`tools/screenshot.py fr` the one for the French pages.
 
 ## Release a version
 
