@@ -44,7 +44,7 @@ analysis = Analysis([kroup.__main__.__file__],
                     excludes=["tkinter"])
 exe = EXE(PYZ(analysis.pure), analysis.scripts, exclude_binaries=True, name="Kroup", console=False)
 folder = COLLECT(exe, analysis.binaries, analysis.datas, name="Kroup")
-if sys.platform == "darwin":
+if sys.platform == "darwin":  # Qt needs macOS 14.4
     BUNDLE(folder, name="Kroup.app", bundle_identifier="io.github.kleag.kroup", version=VERSION,
-           info_plist={"LSMinimumSystemVersion": "14.0", "NSHighResolutionCapable": True,
+           info_plist={"LSMinimumSystemVersion": "14.4", "NSHighResolutionCapable": True,
                        "LSApplicationCategoryType": "public.app-category.music"})

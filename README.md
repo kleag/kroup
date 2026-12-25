@@ -26,7 +26,7 @@ A kroup is a *group*, as in a rock band, with the K of Kleag instead of the G.
 
 ## Install
 
-On **Windows** (64-bit) and **macOS** 14 or later (Apple Silicon), download the application from the
+On **Windows** (64-bit) and **macOS** 14.4 or later (Apple Silicon), download the application from the
 [latest release](https://github.com/kleag/kroup/releases/latest). The system warns about it the
 first time: see [how to open it](https://kleag.github.io/kroup/installation/#windows).
 

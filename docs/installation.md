@@ -6,7 +6,7 @@
 | --- | --- |
 | PC (x86-64) | Linux with glibc 2.34 or later: Ubuntu 22.04, Debian 12, Fedora 35… |
 | PC (x86-64) | Windows 10 (1809) or later, 64-bit |
-| Mac with Apple Silicon (M1 or later) | macOS 14 (Sonoma) or later |
+| Mac with Apple Silicon (M1 or later) | macOS 14.4 (Sonoma) or later; tested on macOS 15 |
 | Raspberry Pi 4 or 5, other 64-bit ARM | Linux with glibc 2.39 or later: **64-bit** Raspberry Pi OS 13 (Trixie), Ubuntu 24.04… |
 
 Macs with an Intel processor are not supported, because a library that Kroup needs to find
