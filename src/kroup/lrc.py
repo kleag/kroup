@@ -57,13 +57,17 @@ def words_of(text):
 
 
 def query(title):
-    """The words to look for, from the title of a song that may also have its artist."""
+    """The words to look for, from the title of a song that may also have its artist.
+
+    They are as written: without its marks, a word is another one in Japanese or Russian.
+    """
+    title = unicodedata.normalize("NFC", title)  # macOS may decompose the accents
     bare = _BRACKETS.sub(" ", _NUMBER.sub("", title, count=1))
     for text in bare, title:
-        words = [word for word in words_of(text) if word not in _NOISE]
+        words = [word for word in re.split(r"[\s_]+", text) if not _NOISE.issuperset(words_of(word))]
         if words:
             return words
-    return words_of(title)
+    return [word for word in title.split() if words_of(word)]
 
 
 def choose(found, title, durations):
@@ -74,7 +78,7 @@ def choose(found, title, durations):
     one would not be sung at the same times. When `title` has no artist and several
     ones match, nothing tells which is right.
     """
-    wanted, known = set(query(title)), set(words_of(title)) | _NOISE
+    wanted, known = set(words_of(" ".join(query(title)))), set(words_of(title)) | _NOISE
     matching = []
     for index, lyrics in enumerate(found):
         names = set(words_of(lyrics.title)), set(words_of(lyrics.artist))

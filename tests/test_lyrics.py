@@ -41,13 +41,14 @@ def found(title, artist, duration, text=LRC):
 
 
 @pytest.mark.parametrize("title, words", [
-    ("Tin_River", "tin river"),
-    ("03 - Tin River (Live 2007) [Official Video]", "tin river"),
-    ("99 Rivers", "99 rivers"),
-    ("Été N' Co - I'm Tin", "ete co im tin"),
-    ("The And", "the and"),
-    ("(Untitled)", "untitled"),
-    ("川", "川"),
+    ("Tin_River", "Tin River"),
+    ("03 - Tin River (Live 2007) [Official Video]", "Tin River"),
+    ("99 Rivers", "99 Rivers"),
+    ("Été N' Co - I'm Tin", "Été Co I'm Tin"),
+    ("The And", "The And"),
+    ("(Untitled)", "(Untitled)"),
+    ("がらくた_-_Й", "がらくた Й"),
+    ("E\u0301te\u0301", "Été"),
 ])
 def test_what_to_look_for(title, words):
     assert query(title) == words.split()
@@ -66,6 +67,7 @@ def test_the_right_recording():
     assert choose(songs, "Tin", [200]) is None
     uploaded = [found("The Boats - Tin River", "someone42", 200), found("Tin River", "The Boats", 201)]
     assert choose(uploaded, "The Boats - Tin River", [200]) == 0, "the artist is known"
+    assert choose([found("Tin River", "Été N' Co", 200)], "ete & co - Tin River", [200]) == 0
     assert choose([], "Tin River", [200]) is None
 
 
@@ -204,7 +206,7 @@ WHOLE = [(2, 5.5, "Paper boats"), (5.5, 8, "On a tin river"), (12, 20, "Going ho
 
 def test_found_when_opening(song, source):
     client, session, window = song
-    assert source.asked == ["boats tin river"]
+    assert source.asked == ["Boats Tin River"]
     assert shown(session) == WHOLE
     assert not session.modified, "they can be found again"
     texts = [window.findChild(QObject, name) for name in ("sungLine", "nextLine")]
@@ -261,7 +263,7 @@ def test_another_song_forgets_them(song, source, make_file):
     session.lyrics.search("other")
     load(session.openFiles, [make_file("Glass Hill_vocals.wav")], session)
     assert not session.lyrics.known and not session.lyrics.results
-    assert source.asked[-1] == "glass hill"
+    assert source.asked[-1] == "Glass Hill"
 
 
 def test_added_tracks_keep_them(song, source, make_file):
@@ -332,7 +334,7 @@ def test_choosing_them(song, source):
     assert field.property("text") == "Boats - Tin River"
     field.setProperty("text", "Glass Hill")
     QTest.keyClick(window, Qt.Key.Key_Return)
-    assert source.asked[-1] == "glass hill"
+    assert source.asked[-1] == "Glass Hill"
     source.answer(found("Glass Hill", "A", 30), found("Glass Hill", "B", 20, "[00:03.00]Shards"))
     QTest.qWait(50)
     assert not session.lyrics.known, "the user chooses"
