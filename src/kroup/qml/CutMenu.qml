@@ -27,7 +27,7 @@ Menu {
         objectName: "startItem"
         theme: menu.theme
         text: qsTr("Start the song at the playhead")
-        side: "Ctrl+Home"
+        side: menu.theme.keys("Ctrl+Home")
         enabled: menu.session.transport.position > 0
         onTriggered: menu.startRequested()
     }
@@ -35,7 +35,7 @@ Menu {
         objectName: "cutItem"
         theme: menu.theme
         text: qsTr("Cut the selection")
-        side: qsTr("Delete")
+        side: menu.theme.mac ? menu.theme.keys("Delete") : qsTr("Delete")
         enabled: menu.session.transport.hasSelection
         onTriggered: menu.cutRequested()
     }

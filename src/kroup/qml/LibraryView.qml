@@ -112,7 +112,7 @@ ModalPopup {
             Layout.fillHeight: true
             visible: popup.songs.length === 0
             text: popup.session.libraryProblem ? ""
-                : qsTr("No song yet. A song is added here when its project is saved (Ctrl+S).")
+                : qsTr("No song yet. A song is added here when its project is saved (%1).").arg(popup.theme.keys("Ctrl+S"))
             horizontalAlignment: Text.AlignHCenter
             verticalAlignment: Text.AlignVCenter
             wrapMode: Text.Wrap

@@ -57,7 +57,7 @@ Rectangle {
             theme: bar.theme
             enabled: bar.transport.hasSelection
             symbol: "once"
-            tip: qsTr("Play the selection once (Shift+Space)")
+            tip: qsTr("Play the selection once (%1)").arg(bar.theme.keys("Shift+Space"))
             onClicked: bar.onceRequested()
         }
         FlatButton {

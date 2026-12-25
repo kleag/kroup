@@ -1,4 +1,5 @@
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -20,6 +21,11 @@ def clock(monkeypatch):
     monkeypatch.setattr(library_module.time, "time", lambda: next(seconds))
 
 
+def known(path):
+    """As the library knows it: on Windows, with a drive."""
+    return os.path.abspath(path)
+
+
 def shown(library, order):
     return [song.name for song in library.sorted(order)]
 
@@ -27,41 +33,41 @@ def shown(library, order):
 def test_sorting(clock):
     library = Library()
     for name in ("Zoé", "été", "Eté 2", "abc", "Fin"):
-        library.touch(f"/{name}.kroup")
-    library.touch("/abc.kroup")
+        library.touch(known(f"/{name}.kroup"))
+    library.touch(known("/abc.kroup"))
     assert shown(library, "name") == ["abc", "été", "Eté 2", "Fin", "Zoé"]
     assert shown(library, "used") == ["abc", "Fin", "Eté 2", "été", "Zoé"]
-    library.set_label("/Zoé.kroup", "  Rock  lent ")
-    library.set_label("/abc.kroup", "rock LENT")
-    library.set_label("/Fin.kroup", "à jouer")
+    library.set_label(known("/Zoé.kroup"), "  Rock  lent ")
+    library.set_label(known("/abc.kroup"), "rock LENT")
+    library.set_label(known("/Fin.kroup"), "à jouer")
     assert library.labels() == ["à jouer", "Rock lent"], "the same label, as first spelled"
     assert shown(library, "label") == ["Fin", "abc", "Zoé", "été", "Eté 2"]
-    library.set_label("/Fin.kroup", "À jouer")
+    library.set_label(known("/Fin.kroup"), "À jouer")
     assert "À jouer" in library.labels(), "its only song may change the spelling"
 
 
 def test_two_windows(tmp_path):
     file = tmp_path / "data" / "library.json"
     first, second = Library(file), Library(file)
-    first.touch("/a.kroup")
-    second.touch("/b.kroup")
-    first.set_label("/b.kroup", "x")
-    second.remove("/a.kroup")
+    first.touch(known("/a.kroup"))
+    second.touch(known("/b.kroup"))
+    first.set_label(known("/b.kroup"), "x")
+    second.remove(known("/a.kroup"))
     first.load()
-    assert [(song.path, song.label) for song in first.sorted("name")] == [("/b.kroup", "x")]
+    assert [(song.path, song.label) for song in first.sorted("name")] == [(known("/b.kroup"), "x")]
     assert [path.name for path in file.parent.iterdir()] == ["library.json"]
 
 
 def test_relocate():
     library = Library()
-    for path in ("/old.kroup", "/new.kroup"):
+    for path in known("/old.kroup"), known("/new.kroup"):
         library.touch(path)
         library.set_label(path, path)
-    library.relocate("/old.kroup", "/new.kroup")
+    library.relocate(known("/old.kroup"), known("/new.kroup"))
     [song] = library.sorted("name")
-    assert (song.path, song.label) == ("/new.kroup", "/old.kroup")
-    library.relocate("/gone.kroup", "/other.kroup")
-    assert "/other.kroup" not in library
+    assert (song.path, song.label) == (known("/new.kroup"), known("/old.kroup"))
+    library.relocate(known("/gone.kroup"), known("/other.kroup"))
+    assert known("/other.kroup") not in library
 
 
 @pytest.mark.parametrize("content", [
@@ -76,31 +82,31 @@ def test_damaged_library_is_kept(tmp_path, content):
         library.load()
     assert file.read_text() == content
     with pytest.raises(LibraryError, match="kept as library.json.damaged1"):
-        library.touch("/a.kroup")
+        library.touch(known("/a.kroup"))
     assert (tmp_path / "library.json.damaged1").read_text() == content
     library.load()
-    assert "/a.kroup" in library
+    assert known("/a.kroup") in library
 
 
 def test_library_of_a_newer_version(tmp_path):
     file = tmp_path / "library.json"
     file.write_text('{"version": 2}')
     with pytest.raises(LibraryError, match="newer"):
-        Library(file).touch("/a.kroup")
+        Library(file).touch(known("/a.kroup"))
     assert file.read_text() == '{"version": 2}'
 
 
 def test_failed_write_keeps_the_library(tmp_path, monkeypatch):
     file = tmp_path / "library.json"
     library = Library(file)
-    library.touch("/a.kroup")
+    library.touch(known("/a.kroup"))
     before = file.read_text()
 
     def fail(*_):
         raise OSError(28, "No space left")
     monkeypatch.setattr("os.replace", fail)
     with pytest.raises(LibraryError, match="No space left"):
-        library.touch("/b.kroup")
+        library.touch(known("/b.kroup"))
     assert file.read_text() == before and list(tmp_path.iterdir()) == [file]
 
 

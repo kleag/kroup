@@ -197,7 +197,7 @@ Item {
             objectName: "dismissAllItem"
             theme: strip.theme
             text: qsTr("Dismiss all the suggestions")
-            side: "Shift+P"
+            side: strip.theme.keys("Shift+P")
             onTriggered: strip.suggestions.setShown(false)
         }
     }

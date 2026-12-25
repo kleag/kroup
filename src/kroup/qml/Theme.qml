@@ -1,6 +1,9 @@
 import QtQuick
 
 QtObject {
+    objectName: "theme"
+    property bool mac: ["osx", "macos"].includes(Qt.platform.os)
+
     readonly property color window: "#1b1d1f"
     readonly property color panel: "#272a2d"
     readonly property color selected: "#33383d"
@@ -16,6 +19,18 @@ QtObject {
 
     readonly property int headerWidth: 260
     readonly property int laneHeight: 72
+
+    // How a shortcut such as "Ctrl+Shift+S" is written on this system. Qt already
+    // takes Ctrl for the Command key of a Mac.
+    function keys(shortcut) {
+        if (!mac)
+            return shortcut
+        const names = shortcut.split("+")
+        const key = names.pop()
+        const symbols = { "Home": "↖", "Delete": "⌫", "Left": "←", "Right": "→" }
+        return (names.includes("Alt") ? "⌥" : "") + (names.includes("Shift") ? "⇧" : "")
+            + (names.includes("Ctrl") ? "⌘" : "") + (symbols[key] ?? key)
+    }
 
     function decibels(gain) {
         if (gain <= 0)
