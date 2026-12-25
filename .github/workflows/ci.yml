@@ -47,15 +47,7 @@ jobs:
         include:
           - os: ubuntu-24.04-arm
             python: "3.12"
-          - os: windows-2025
-            python: "3.12"
-          - os: windows-2025
-            python: "3.14"
-          - os: macos-15
-            python: "3.12"
-          - os: macos-15
-            python: "3.14"
-    steps:
+    steps: &test-steps
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
       - uses: actions/download-artifact@v8
@@ -83,9 +75,27 @@ jobs:
           status=0; kroup --self-test report.txt || status=$?
           cat report.txt; exit $status
 
+  # Not for pull requests: the runners, those of macOS above all, can be long to get.
+  test-desktop:
+    name: test (${{ matrix.os }}, Python ${{ matrix.python }})
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, macos-15]
+        python: ["3.12", "3.14"]
+    steps: *test-steps
+
   # Applications that need no Python, for the GitHub release. Not in "dist", which goes to PyPI.
   bundle:
     name: bundle (${{ matrix.name }})
+    if: github.event_name != 'pull_request'
     needs: build
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30

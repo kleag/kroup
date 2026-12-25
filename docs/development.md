@@ -22,7 +22,8 @@ are in `.venv\Scripts` instead of `.venv/bin`.
 ```
 
 GitHub runs them on each pull request, on the built package: on PC with each version of
-Python, on Windows and macOS, and on ARM, also in a Debian 13 like Raspberry Pi OS. `tools/test_on_debian.sh`
+Python, and on ARM, also in a Debian 13 like Raspberry Pi OS. Windows and macOS are only tested
+once it is merged into `main`, and before a release. `tools/test_on_debian.sh`
 does the latter, and checks that the libraries run on the processor of a Raspberry Pi 4.
 
 ## The Windows and macOS applications
@@ -35,7 +36,8 @@ uv pip install . pyinstaller
 .venv/bin/pyinstaller --distpath bundle tools/bundle/kroup.spec
 ```
 
-GitHub makes them for each pull request too: they are at the bottom of the page of its CI run.
+GitHub makes them when `main` changes, and for a release, but not for pull requests. They are at the
+bottom of the page of the CI run.
 To check that nothing is missing, it runs `Kroup --self-test report.txt` on what is in the archive.
 This hidden option of `kroup` opens the window, plays a sound if there is an output, finds its
 beats, and writes what it did in the file (`self_test.py`).
