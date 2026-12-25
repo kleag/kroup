@@ -19,7 +19,7 @@ claviers qui n'ont pas cette touche.
 | ++b++ | Sélectionner la mesure, ou étendre la sélection à des mesures entières |
 | ++ctrl+"Maj"+"Gauche"++ ++ctrl+"Maj"+"Droite"++ | Raccourcir ou allonger la sélection d'un temps |
 | ++alt+"Maj"+"Gauche"++ ++alt+"Maj"+"Droite"++ | Raccourcir ou allonger la sélection d'une mesure |
-| ++g++ | Aimanter aux temps, aux graduations de la règle ou à rien |
+| ++g++ | Caler sur les temps, sur les graduations de la règle ou sur rien |
 | ++p++ | Nommer la partie sélectionnée |
 | ++"Maj"+p++ | Afficher ou masquer les parties suggérées |
 | ++"Échap"++ | Effacer la sélection |

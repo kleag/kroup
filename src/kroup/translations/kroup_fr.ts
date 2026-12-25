@@ -457,15 +457,15 @@
     </message>
     <message>
         <source>Snap: beats</source>
-        <translation>Aimant&#xa0;: temps</translation>
+        <translation>Caler&#xa0;: temps</translation>
     </message>
     <message>
         <source>Snap: time</source>
-        <translation>Aimant&#xa0;: règle</translation>
+        <translation>Caler&#xa0;: règle</translation>
     </message>
     <message>
         <source>Snap: off</source>
-        <translation>Aimant&#xa0;: non</translation>
+        <translation>Caler&#xa0;: non</translation>
     </message>
     <message>
         <source>What the edges of the selection and the parts stick to: the beats, the time marks or nothing (G). Hold Shift to place them freely.</source>

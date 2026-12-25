@@ -69,7 +69,7 @@ dans ce qui est coupé sont supprimés, et ne reviennent pas quand il est rétab
 - ++l++ active et désactive la boucle : seule la sélection est jouée, ou tout le morceau quand rien
   n'est sélectionné. ++"Maj"+"Espace"++ lit la sélection une fois, et ++"Échap"++ l'efface.
 - Les bords de la sélection, et des parties, sont attirés par les temps, ou par les mesures quand les
-  temps sont trop proches les uns des autres pour être dessinés. ++g++, ou le bouton **Aimant**, passe
+  temps sont trop proches les uns des autres pour être dessinés. ++g++, ou le bouton **Caler**, passe
   aux graduations de la règle, puis à rien. Maintenez ++"Maj"++ en faisant glisser pour placer un bord
   librement.
 

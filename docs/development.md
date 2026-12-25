@@ -135,12 +135,13 @@ written. Add `--dry` to see what it would do:
 | `uvx bumpver update --minor --tag beta` | 0.1.0 | 0.2.0b0 |
 | `uvx bumpver update --set-version 0.2.0` | any | 0.2.0 |
 
-1. Describe the changes in `docs/changelog.md`, then make a pull request with the new
+1. Describe the changes in `docs/changelog.md` and `docs/changelog.fr.md`, where the number of the
+   version replaces "Next version" and "Prochaine version", then make a pull request with the new
    version, because the `main` branch takes nothing else:
 
     ```bash
     git switch -c release origin/main
-    # edit and commit docs/changelog.md
+    # edit and commit docs/changelog.md and docs/changelog.fr.md
     uvx bumpver update --tag-num
     git push -u origin release && gh pr create --fill
     ```
