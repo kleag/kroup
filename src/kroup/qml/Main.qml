@@ -56,6 +56,8 @@ ApplicationWindow {
             partEditor.create(transport.selectionStart, transport.selectionEnd)
     }
 
+    function toggleSuggestions() { session.suggestions.setShown(!session.suggestions.shown) }
+
     property bool leaving: false
     onClosing: close => {
         if (session.modified && !leaving) {
@@ -222,6 +224,7 @@ ApplicationWindow {
     Shortcut { sequence: "F"; autoRepeat: false; onActivated: timeView.following = !timeView.following }
     Shortcut { sequence: "G"; enabled: window.hasSong; autoRepeat: false; onActivated: snapping.nextMode() }
     Shortcut { sequence: "P"; autoRepeat: false; onActivated: window.createPart() }
+    Shortcut { sequence: "Shift+P"; enabled: window.hasSong; autoRepeat: false; onActivated: window.toggleSuggestions() }
     Shortcut { sequence: "Ctrl+S"; enabled: window.hasSong; autoRepeat: false; onActivated: window.save() }
     Shortcut { sequence: "Ctrl+Shift+S"; autoRepeat: false; onActivated: window.saveAs() }
     Shortcut { sequences: [StandardKey.Open]; onActivated: window.chooseFiles(false) }
@@ -300,6 +303,7 @@ ApplicationWindow {
                         session: window.session
                         onSaveRequested: window.save()
                         onSaveAsRequested: window.saveAs()
+                        onSuggestionsRequested: window.toggleSuggestions()
                         onLibraryRequested: window.openLibrary()
                         onSettingsRequested: settingsView.open()
                     }
@@ -460,8 +464,10 @@ ApplicationWindow {
                 theme: appTheme
                 transport: window.transport
                 parts: window.session.parts
+                suggestions: window.session.suggestions
                 view: timeView
                 snap: snapping
+                onNameRequested: (start, end) => partEditor.create(start, end)
                 onEditRequested: (row, name, color, notes) => partEditor.edit(row, name, color, notes)
             }
 

@@ -42,11 +42,16 @@ does the latter, and checks that the libraries run on the processor of a Raspber
   made by `tools/export_beat_model.py`). `beats.py` turns its output into a list
   of positions, in frames of the song, and corrects them. `rhythm.py`,
   `practice.py` and `beat_grid.py` connect it to the interface.
+- `sections.py` guesses where the parts start, with numpy only: it compares how the bars
+  sound in the mix, looks for those that differ from what comes before, and prefers parts
+  of 8 or 16 bars. `suggestions.py` runs it again when the beats change, and
+  remembers what the user moved or dismissed. A suggestion only becomes a part, in
+  `part_model.py`, when the user names it.
 - `songs.py` recognizes the stems of a song from their names.
 - `project.py` reads and writes project files; `library.py` remembers them, with
   their labels, in the user's application data folder.
 - `settings.py` keeps the preferences in the user's configuration folder.
-- `session.py`, `transport.py`, `track_model.py` and `part_model.py` connect it to the QML
+- `session.py`, `transport.py`, `track_model.py`, `part_model.py` and `suggestions.py` connect it to the QML
   interface in `qml/`. `waveform.py` draws the tracks. `TimeView.qml` holds the
   visible part of the song: everything along the time axis is placed by it.
   `Snap.qml` attracts what is dragged to the beats or the time marks.

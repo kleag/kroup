@@ -18,6 +18,7 @@
 | ++alt+shift+left++ ++alt+shift+right++ | Selection shorter or longer by a bar |
 | ++g++ | Snap to the beats, the time marks or nothing |
 | ++p++ | Name the selected part |
+| ++shift+p++ | Show or hide the suggested parts |
 | ++escape++ | Clear the selection |
 | **Cutting** | |
 | ++ctrl+home++ | Start the song at the playhead |

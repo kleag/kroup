@@ -101,6 +101,22 @@ notes. Click a part to select it, ready to loop. Drag it, or its ends, to change
 this does not happen when moving the selection on the ruler. Double-click it to edit or
 delete it.
 
+### Suggested parts
+
+Kroup suggests where the parts of the song may start, on its bars, once they are known.
+The suggestions are shown hollow, with the name *Part?*, above the tracks. They are only
+guesses from the sound: many are right, some are not, and some parts are missed.
+
+- Click one to select it and listen to it.
+- **✓**, or a double-click, names it: it then becomes a part like the others.
+- Drag it to move its start to another bar.
+- **✕** dismisses it. A right-click offers the same, and to dismiss them all.
+
+++shift+p++, or the **Project** menu, hides them all or shows them again, even those that
+were dismissed. They follow the bars when you correct the beats, and never change the
+parts you made. They are not saved in the project. When you open a project that already
+has parts, press ++shift+p++ to see them.
+
 ## Save a project
 
 ++ctrl+s++ saves the project: the tracks with their mute, solo and volume, the speed, the

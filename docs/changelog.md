@@ -4,6 +4,7 @@
 
 - a song can start later than its files, and any part of it can be cut, without changing them;
 - one bar is counted before playing, by default, or 2 seconds of silence without beats;
+- the starts of the parts are suggested, to name, move or dismiss;
 - a Settings page, where pausing can be made to go back to the start of the part.
 
 ## 0.1.0b1

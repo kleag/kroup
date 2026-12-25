@@ -18,6 +18,7 @@ from kroup.project import SUFFIX, CorrectedBeats, Project, ProjectError, is_proj
 from kroup.rhythm import Rhythm
 from kroup.settings import Settings
 from kroup.songs import common_title, find_others, find_songs, join_halves, other_half, track_name
+from kroup.suggestions import Suggestions
 from kroup.track_model import TrackModel
 from kroup.transport import Transport
 
@@ -128,6 +129,8 @@ class Session(QObject):
         self._rhythm = Rhythm(client, self._transport, detect_beats, self)
         self._rhythm.error.connect(self._show_more)
         self._rhythm.changed.connect(self._check_modified)
+        self._suggestions = Suggestions(self._parts, self._transport, self._rhythm, self)
+        self._suggestions.error.connect(self._show_more)
         self._practice = Practice(client, self._transport, self._rhythm, self)
         self._use_library(self._library.load)
         self._show(self._library_problem)
@@ -139,6 +142,10 @@ class Session(QObject):
     @Property(QObject, constant=True)
     def parts(self):
         return self._parts
+
+    @Property(QObject, constant=True)
+    def suggestions(self):
+        return self._suggestions
 
     @Property(QObject, constant=True)
     def transport(self):
@@ -438,6 +445,7 @@ class Session(QObject):
             for track in self._thread.tracks:
                 track.release()
             self._thread.tracks = []
+        self._suggestions.close()
         self._rhythm.close()
         self._client.close()
 
@@ -521,6 +529,12 @@ class Session(QObject):
         self._client.seek(position)
         self._parts.set_parts(parts)
         self._rhythm.set_song(self._tracks, rate, saved=beats)
+
+        def keep(seconds):
+            frame = round(seconds * rate)
+            return None if is_cut(to_recording(frame, before), cuts) else move(frame) / rate
+
+        self._suggestions.set_song(self._tracks, keep)
         self.cutsChanged.emit()
         self._check_modified()
         return position / rate
@@ -658,6 +672,11 @@ class Session(QObject):
                 keep_selection=self._adding)
             self._rhythm.set_song(self._tracks, thread.rate, keep=self._adding,
                                   saved=opening.project.beats if opening else None)
+            if self._adding:
+                self._suggestions.set_song(self._tracks, lambda seconds: seconds)
+            else:  # parts that were already named need no suggestion, unless asked for
+                self._suggestions.set_song(self._tracks)
+                self._suggestions.setShown(not (opening and opening.project.parts))
             if self._adding:  # what was missing may be back
                 paths = {entry.path for entry in self._model.entries()}
                 self._unloaded = [item for item in self._unloaded if item[1].path not in paths]
