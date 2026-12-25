@@ -21,7 +21,7 @@ made by [Yaas](https://kleag.github.io/yaas/).
 [Install Kroup](installation.md){ .md-button .md-button--primary }
 [Learn to use it](usage.md){ .md-button }
 
-!!! note "Beta version, on Linux"
+!!! note "On Linux"
     Kroup is young: please [report what goes wrong](https://github.com/kleag/kroup/issues).
     It is made for Linux, on a PC or a Raspberry Pi 4 or 5. Windows and macOS
     are untested.

@@ -13,7 +13,7 @@ authors = [{ name = "Gaël de Chalendar" }]
 requires-python = ">=3.12,<3.15"
 keywords = ["audio", "music", "practice", "stems", "player", "loop", "metronome", "qt"]
 classifiers = [
-    "Development Status :: 4 - Beta",
+    "Development Status :: 5 - Production/Stable",
     "Environment :: X11 Applications :: Qt",
     "Intended Audience :: End Users/Desktop",
     "Operating System :: POSIX :: Linux",

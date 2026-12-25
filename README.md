@@ -26,7 +26,7 @@ A kroup is a *group*, as in a rock band, with the K of Kleag instead of the G.
 
 ## Install
 
-Kroup is a beta version for Linux, on a PC or a Raspberry Pi 4 or 5 with the 64-bit
+Kroup is made for Linux, on a PC or a Raspberry Pi 4 or 5 with the 64-bit
 Raspberry Pi OS 13. Windows and macOS are untested. On Debian, Ubuntu and Raspberry Pi
 OS, with [uv](https://docs.astral.sh/uv/):
 
