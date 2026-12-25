@@ -597,10 +597,10 @@ ApplicationWindow {
             }
         }
 
-        LyricBar {
+        PlayingBar {
             Layout.fillWidth: true
             theme: appTheme
-            lyrics: window.session.lyrics
+            session: window.session
         }
 
         OthersBar {

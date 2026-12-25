@@ -104,6 +104,10 @@ follow. The project keeps the corrected beats.
 With ++shift++ too, they make the selection shorter or longer. ++b++ selects the bar at the
 playhead, or moves the edges of the selection to the nearest bars.
 
+Below the tracks, large enough to be read while playing, the number of the bar is followed
+by its beats, with the one being heard highlighted. They count during the count-in too,
+without a bar number.
+
 ### Metronome and count-in
 
 The metronome button opens what helps to play in rhythm, mostly once the beats are known:

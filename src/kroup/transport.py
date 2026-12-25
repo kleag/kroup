@@ -38,7 +38,7 @@ class Transport(QObject):
         self._loop = None  # what the client was told
         self._limited_count = 0
         self._limited_at = None
-        self._state = (0.0, False, False, 0, False, False)
+        self._state = (0.0, False, False, 0, False, False, 0)
         self._timer = QTimer(self, interval=REFRESH_MS)
         self._timer.timeout.connect(self.refresh)
         self._timer.start()
@@ -76,7 +76,8 @@ class Transport(QObject):
                    and now - self._limited_at < LIMITED_SECONDS)
         position = min(self._client.position, self._frames) / self._rate
         state = (position, self._client.playing, limited, self._client.underruns,
-                 self._client.counting, self._client.stopping)
+                 self._client.counting, self._client.stopping,
+                 self._client.heard)  # which moves during a count-in, unlike the position
         if state != self._state:
             self._state = state
             self.changed.emit()
