@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 
-// Saves the project, opens the library and the settings, and lists the songs used last.
+// Saves the project, suggests parts, opens the library and the settings, and lists the songs used last.
 Menu {
     id: menu
 
@@ -10,6 +10,7 @@ Menu {
     readonly property bool hasSong: session.transport.duration > 0
     signal saveRequested()
     signal saveAsRequested()
+    signal suggestionsRequested()
     signal libraryRequested()
     signal settingsRequested()
 
@@ -38,6 +39,13 @@ Menu {
         side: "Ctrl+Shift+S"
         enabled: menu.hasSong
         onTriggered: menu.saveAsRequested()
+    }
+    Entry {
+        objectName: "suggestionsItem"
+        text: menu.session.suggestions.shown ? qsTr("Hide the suggested parts") : qsTr("Suggest parts")
+        side: "Shift+P"
+        enabled: menu.hasSong
+        onTriggered: menu.suggestionsRequested()
     }
     Entry {
         objectName: "libraryItem"
@@ -77,6 +85,6 @@ Menu {
             ToolTip.visible: hovered
             ToolTip.delay: 600
         }
-        onObjectAdded: (index, object) => menu.insertItem(6 + index, object)
+        onObjectAdded: (index, object) => menu.insertItem(7 + index, object)
     }
 }
