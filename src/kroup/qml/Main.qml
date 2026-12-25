@@ -322,7 +322,7 @@ ApplicationWindow {
                 objectName: "newPartButton"
                 x: 16
                 y: ruler.height + 4
-                implicitWidth: 76
+                implicitWidth: 70
                 implicitHeight: 20
                 theme: appTheme
                 enabled: window.transport.hasSelection && !window.session.loading
@@ -335,9 +335,9 @@ ApplicationWindow {
             }
             LetterButton {
                 objectName: "snapButton"
-                x: 98
+                x: 90
                 y: ruler.height + 4
-                implicitWidth: 92
+                implicitWidth: 104
                 implicitHeight: 20
                 theme: appTheme
                 enabled: window.hasSong
@@ -352,9 +352,9 @@ ApplicationWindow {
             LetterButton {
                 id: cutButton
                 objectName: "cutButton"
-                x: 196
+                x: 198
                 y: ruler.height + 4
-                implicitWidth: 52
+                implicitWidth: 56
                 implicitHeight: 20
                 theme: appTheme
                 enabled: window.hasSong && !window.session.loading

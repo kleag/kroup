@@ -34,7 +34,7 @@ class SectionThread(QThread):
                 self.spectrum = listen(mix)
             self.found = [float(self._bars[bar]) for bar in self._find(self.spectrum, self._bars)]
         except Exception as error:  # the song can still be played
-            self.error = f"No part can be suggested ({error})"
+            self.error = self.tr("No part can be suggested ({})").format(error)
 
 
 class Suggestions(QAbstractListModel):

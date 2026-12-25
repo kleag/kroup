@@ -9,7 +9,7 @@ Popup {
 
     required property Theme theme
     required property var trainer
-    readonly property string unit: trainer.inTempo ? qsTr("%1 BPM") : "%1%"
+    readonly property string unit: trainer.inTempo ? qsTr("%1 BPM") : qsTr("%1%")
 
     objectName: "trainerPanel"
     padding: 16
@@ -30,7 +30,7 @@ Popup {
         theme: panel.theme
         implicitHeight: 30
         Layout.fillWidth: true
-        Layout.preferredWidth: 84
+        Layout.preferredWidth: Math.max(84, implicitWidth - 16) // some languages need more
     }
     // What is chosen before starting.
     component Choice: Action {
@@ -119,14 +119,14 @@ Popup {
         Choice {
             objectName: "keepLooping"
             text: qsTr("Keep looping")
-            Layout.preferredWidth: 104
+            Layout.preferredWidth: Math.max(104, implicitWidth - 16)
             on: !panel.trainer.stopAtEnd
             onClicked: panel.trainer.setStopAtEnd(false)
         }
         Choice {
             objectName: "stopAtEnd"
             text: qsTr("Stop")
-            Layout.preferredWidth: 104
+            Layout.preferredWidth: Math.max(104, implicitWidth - 16)
             tip: qsTr("After as many turns as for the other speeds")
             on: panel.trainer.stopAtEnd
             onClicked: panel.trainer.setStopAtEnd(true)

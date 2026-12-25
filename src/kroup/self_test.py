@@ -12,10 +12,10 @@ from pathlib import Path
 
 import numpy as np
 import soundfile as sf
-from PySide6.QtCore import QCoreApplication, QUrl, qInstallMessageHandler, qVersion
+from PySide6.QtCore import QCoreApplication, QTranslator, QUrl, qInstallMessageHandler, qVersion
 from PySide6.QtNetwork import QSslSocket
 
-from kroup import __version__
+from kroup import __version__, i18n
 from kroup.audio.client import EngineClient
 from kroup.session import Session
 
@@ -57,6 +57,12 @@ def self_test(report_file, app, create_window, folders):
 
 def _check(say, create_window):
     assert QSslSocket.supportsSsl(), "no TLS: the lyrics cannot be downloaded"
+    # Not installed: the rest of the report is in English.
+    known = [language for language in i18n.languages() if language != i18n.SOURCE]
+    assert known, "no translation"
+    for language in known:
+        assert QTranslator().load(f"kroup_{language}", str(i18n.FOLDER)), language
+    say(f"translations: {', '.join(known)}")
     client, messages = EngineClient(), []
     session = Session(client)
     session.messageChanged.connect(lambda: messages.append(session.message))

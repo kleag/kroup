@@ -64,11 +64,11 @@ class LrcLib(QObject):
             return
         self._reply = None
         if reply.error() != QNetworkReply.NetworkError.NoError:
-            done([], f"LRCLIB cannot be reached ({reply.errorString()})")
+            done([], self.tr("LRCLIB cannot be reached ({})").format(reply.errorString()))
             return
         try:
             found = read_answer(reply.readAll().data())
         except (ValueError, RecursionError):
-            done([], "LRCLIB gave an unexpected answer")
+            done([], self.tr("LRCLIB gave an unexpected answer"))
         else:
             done(found, "")

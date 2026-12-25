@@ -10,6 +10,7 @@ from multiprocessing.shared_memory import SharedMemory
 
 from .cuts import cut_audio
 from .loader import CHANNELS, as_array
+from .messages import QT_TRANSLATE_NOOP, Message
 from .mixer import Mixer
 
 # Slots of the status array, written here and read by the interface.
@@ -80,7 +81,8 @@ class Engine:
         except OSError as error:
             for memory in memories:
                 memory.close()
-            self.connection.send(("error", f"Cannot read the tracks: {error}"))
+            self.connection.send(("error", Message(
+                QT_TRANSLATE_NOOP("audio", "Cannot read the tracks: {error}"), error=error)))
             return
         if rate != self.rate:
             self.close_stream()
@@ -106,7 +108,8 @@ class Engine:
             self.status[LATENCY] = int(self.stream.latency * self.rate)
         except Exception as error:  # PortAudio missing, no device, bad rate...
             self.close_stream()
-            self.connection.send(("error", f"Cannot open the audio output: {error}"))
+            self.connection.send(("error", Message(
+                QT_TRANSLATE_NOOP("audio", "Cannot open the audio output: {error}"), error=error)))
             return False
         return True
 
@@ -137,7 +140,8 @@ class Engine:
         if self.stream is not None and not self.stream.active:
             self.close_stream()
             self.mixer.post("pause")
-            self.connection.send(("error", "The audio output stopped."))
+            self.connection.send(("error", Message(
+                QT_TRANSLATE_NOOP("audio", "The audio output stopped."))))
         if self.stream is None:  # no callback to do it
             self.mixer.apply_commands()
             self.publish()

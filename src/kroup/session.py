@@ -11,6 +11,7 @@ from kroup.audio.beat_detector import detect
 from kroup.audio.cuts import (cut_more, is_cut, kept_ranges, length, merge, to_recording,
                               to_song)
 from kroup.audio.loader import TrackError, load_track
+from kroup.i18n import translated
 from kroup.library import SORTS, Library, LibraryError, status
 from kroup.lyrics import Lyrics
 from kroup.part_model import PartModel
@@ -70,9 +71,9 @@ class LoadThread(QThread):
             try:
                 track = load_track(path, self.rate, other_half(path))
             except TrackError as error:
-                self.errors.append(f"{path}: {error}")
+                self.errors.append(self.tr("{}: {}").format(path, translated(error.args[0])))
             except Exception as error:  # e.g. MemoryError: keep the others
-                self.errors.append(f"{path}: cannot be loaded ({error})")
+                self.errors.append(self.tr("{}: cannot be loaded ({})").format(path, error))
             else:
                 self.rate = track.rate
                 self.tracks.append(track)
@@ -296,7 +297,7 @@ class Session(QObject):
         new_path = url.toLocalFile()  # empty if it is not local
         try:
             if not new_path:
-                raise ProjectError(f"{url.toString()}: not a local file")
+                raise ProjectError(self.tr("{}: not a local file").format(url.toString()))
             project_file.read(new_path)
         except ProjectError as error:
             self._library_problem = str(error)
@@ -312,12 +313,12 @@ class Session(QObject):
     @Slot(QUrl, result=bool)
     def saveAs(self, url):
         if not url.isLocalFile():
-            return self._save_failed(f"{url.toString()}: not a local file")
+            return self._save_failed(self.tr("{}: not a local file").format(url.toString()))
         path = Path(url.toLocalFile())
         if not is_project(path):
             path = path.with_name(path.name + SUFFIX)
             if path.exists() and path != self._project_path:  # the user was not asked
-                return self._save_failed(f"{path}: already exists")
+                return self._save_failed(self.tr("{}: already exists").format(path))
         return self._save(path)
 
     @Slot()
@@ -386,7 +387,7 @@ class Session(QObject):
             if len(paths) == 1:
                 self._confirm(lambda: self._open_project(paths[0]))
             else:
-                self._show("Open a project on its own, without other files.")
+                self._show(self.tr("Open a project on its own, without other files."))
         elif paths:
             self._confirm(lambda: self._load(paths, adding=False))
 
@@ -397,7 +398,7 @@ class Session(QObject):
             return
         paths = self._local_paths(urls)
         if any(map(is_project, paths)):
-            self._show("A project cannot be added to a song.")
+            self._show(self.tr("A project cannot be added to a song."))
         else:
             self._load(paths, adding=True)
 
@@ -408,7 +409,7 @@ class Session(QObject):
             return
         tracks = [*self._tracks[:row], *self._tracks[row + 1:]]
         if self._cuts and not _enough_left(tracks, self._cuts):
-            self._show("Not enough of the song would be left. Restore what was cut first.")
+            self._show(self.tr("Not enough of the song would be left. Restore what was cut first."))
             return
         self._tracks = tracks
         self._forget_position(row)
@@ -493,7 +494,7 @@ class Session(QObject):
             if url.isLocalFile():
                 paths.append(Path(url.toLocalFile()))
             else:
-                errors.append(f"{url.toString()}: not a local file")
+                errors.append(self.tr("{}: not a local file").format(url.toString()))
         self._show("\n".join(errors))
         return paths
 
@@ -503,13 +504,14 @@ class Session(QObject):
             try:
                 found = find_songs(folder)
             except OSError as error:
-                errors.append(f"{folder}: cannot be read ({error.strerror})")
+                errors.append(self.tr("{}: cannot be read ({})").format(folder, error.strerror))
                 continue
             if not found:
-                errors.append(f"{folder}: no song found. Its files can still be opened together.")
+                errors.append(self.tr("{}: no song found. Its files can still be opened together.")
+                              .format(folder))
             songs += found
         if ignored:
-            errors.append("The files dropped along with a folder were ignored.")
+            errors.append(self.tr("The files dropped along with a folder were ignored."))
         if errors:
             self._show_more(*errors)
         self._set_songs(songs)
@@ -551,7 +553,7 @@ class Session(QObject):
             return -1.0
         cuts = cut_more(self._cuts, start, end)
         if not _enough_left(self._tracks, cuts):
-            self._show("Not enough of the song would be left.")
+            self._show(self.tr("Not enough of the song would be left."))
             return -1.0
         return self._set_cuts(cuts)
 
@@ -659,10 +661,10 @@ class Session(QObject):
         try:
             project = project_file.read(path)
         except ProjectError as error:
-            hint = ""
+            message = str(error)
             if path in self._library and not os.path.isfile(path):
-                hint = ". The library can locate it again, or forget it."
-            self._show(str(error) + hint)
+                message = self.tr("{}. The library can locate it again, or forget it.").format(message)
+            self._show(message)
             return
         self._set_songs([])
         self._opening = Opening(path, project)
@@ -692,9 +694,10 @@ class Session(QObject):
         self._loading_project = (opening, entries)
         self._thread = LoadThread(paths, rate, self)
         self._thread.progress.connect(
-            lambda done: self._set_loading(f"Loading track {done + 1} of {len(paths)}"))
+            lambda done: self._set_loading(
+                self.tr("Loading track {} of {}").format(done + 1, len(paths))))
         self._thread.finished.connect(self._loaded)
-        self._set_loading("Loading")
+        self._set_loading(self.tr("Loading"))
         self._thread.start()
 
     def _loaded(self):
@@ -707,7 +710,8 @@ class Session(QObject):
             cuts = merge((round(start * thread.rate), round(end * thread.rate))
                          for start, end in opening.project.cuts)
             if cuts and not _enough_left(thread.tracks, cuts):
-                thread.errors.append(f"{opening.path}: nothing is left of these files once cut")
+                thread.errors.append(self.tr("{}: nothing is left of these files once cut")
+                                     .format(opening.path))
                 for track in thread.tracks:
                     track.release()
                 thread.tracks = []

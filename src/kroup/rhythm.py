@@ -35,7 +35,7 @@ class DetectThread(QThread):
         except Cancelled:
             pass
         except Exception as error:  # the song can still be played
-            self.error = f"The beats cannot be found ({error})"
+            self.error = self.tr("The beats cannot be found ({})").format(error)
 
 
 class Rhythm(QObject):

@@ -34,7 +34,7 @@ Popup {
         enabled: panel.ready
         implicitHeight: 30
         Layout.fillWidth: true
-        Layout.preferredWidth: 84
+        Layout.preferredWidth: Math.max(84, implicitWidth - 16) // some languages need more
     }
 
     component Resize: RowLayout {
@@ -111,7 +111,7 @@ Popup {
                 readonly property string shown: panel.rhythm.tempo ? Math.round(panel.rhythm.tempo) : "–"
 
                 Layout.fillWidth: true
-                Layout.preferredWidth: 84
+                Layout.preferredWidth: Math.max(84, implicitWidth - 16) // some languages need more
                 implicitHeight: 30
                 padding: 0
                 enabled: panel.ready

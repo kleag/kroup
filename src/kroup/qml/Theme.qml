@@ -23,21 +23,28 @@ QtObject {
     // How a shortcut such as "Ctrl+Shift+S" is written on this system. Qt already
     // takes Ctrl for the Command key of a Mac.
     function keys(shortcut) {
-        if (!mac)
-            return shortcut
         const names = shortcut.split("+")
+        if (!mac) {
+            const translated = {
+                "Ctrl": qsTr("Ctrl"), "Shift": qsTr("Shift"), "Alt": qsTr("Alt"), "Space": qsTr("Space"),
+                "Home": qsTr("Home"), "Delete": qsTr("Delete"), "Left": qsTr("Left"), "Right": qsTr("Right")
+            }
+            return names.map(name => translated[name] ?? name).join("+")
+        }
         const key = names.pop()
         const symbols = { "Home": "↖", "Delete": "⌫", "Left": "←", "Right": "→" }
         return (names.includes("Alt") ? "⌥" : "") + (names.includes("Shift") ? "⇧" : "")
             + (names.includes("Ctrl") ? "⌘" : "") + (symbols[key] ?? key)
     }
 
+    readonly property string decimalPoint: qsTr(".", "decimal point")
+
     function decibels(gain) {
         if (gain <= 0)
             return "−∞"
         const level = 20 * Math.log10(gain)
         const text = Math.abs(level).toFixed(1)
-        return (text === "0.0" ? "" : level < 0 ? "−" : "+") + text
+        return (text === "0.0" ? "" : level < 0 ? "−" : "+") + text.replace(".", decimalPoint)
     }
 
     function time(seconds, decimals) {
@@ -45,6 +52,6 @@ QtObject {
         const ticks = Math.floor(seconds * unit + 1e-6)
         const minutes = Math.floor(ticks / (60 * unit))
         const rest = (ticks - minutes * 60 * unit) / unit
-        return minutes + ":" + rest.toFixed(decimals).padStart(decimals ? 3 + decimals : 2, "0")
+        return minutes + ":" + rest.toFixed(decimals).padStart(decimals ? 3 + decimals : 2, "0").replace(".", decimalPoint)
     }
 }

@@ -1,6 +1,8 @@
 """Make docs/images/kroup.png: the window, with a song made up for it.
 
-    .venv/bin/python tools/screenshot.py
+    .venv/bin/python tools/screenshot.py [LANGUAGE]
+
+With a language, such as "fr", make kroup.fr.png, for the documentation in this language.
 """
 
 import os
@@ -19,16 +21,18 @@ from PySide6.QtQuickControls2 import QQuickStyle  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 
 from gui_tools import FakeClient, wait_for  # noqa: E402
+from kroup import i18n  # noqa: E402
 from kroup.app import create_window  # noqa: E402
 from kroup.lrc import FoundLyrics, parse_lrc  # noqa: E402
 from kroup.session import Session  # noqa: E402
 
-IMAGE = Path(__file__).parents[1] / "docs/images/kroup.png"
+IMAGES = Path(__file__).parents[1] / "docs/images"
 RATE = 22050
 BEAT = 0.5  # seconds
 BARS = 16
 PARTS = (("Intro", "#4f8a8b", 0, 4), ("Verse", "#a86f5b", 4, 8),  # bars
          ("Chorus", "#7d86b2", 8, 12), ("Verse 2", "#a86f5b", 12, 16))
+NAMES = {"fr": {"Verse": "Couplet", "Chorus": "Refrain", "Verse 2": "Couplet 2"}}  # of the parts
 
 LYRICS = """[00:08.00]Paper boats on a tin river
 [00:10.00]Carry the morning away
@@ -86,7 +90,10 @@ def song():
 
 
 def main():
+    language = sys.argv[1] if len(sys.argv) > 1 else i18n.SOURCE
+    image = IMAGES / ("kroup.png" if language == i18n.SOURCE else f"kroup.{language}.png")
     app = QGuiApplication([])
+    i18n.install(app, language)
     QQuickStyle.setStyle("Basic")
     client = FakeClient()
     session = Session(client, lyrics_source=MadeUpLyrics())
@@ -100,12 +107,13 @@ def main():
         session.openFiles([QUrl.fromLocalFile(str(file)) for file in files])
         wait_for(lambda: not session.loading and session.rhythm.found)
         for name, color, first, last in PARTS:
+            name = NAMES.get(language, {}).get(name, name)
             session.parts.add(name, color, "", first * 4 * BEAT, last * 4 * BEAT)
         session.transport.select(8 * 4 * BEAT, 12 * 4 * BEAT)
         client.position = int(9.5 * 4 * BEAT * RATE)
         QTest.qWait(1000)
-        IMAGE.parent.mkdir(parents=True, exist_ok=True)
-        assert window.grabWindow().save(str(IMAGE))
+        IMAGES.mkdir(parents=True, exist_ok=True)
+        assert window.grabWindow().save(str(image))
     del engine
     session.close()
     app.processEvents()

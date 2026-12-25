@@ -12,6 +12,8 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from kroup.i18n import translate
+
 SUFFIX = ".kroup"
 VERSION = 2  # 1 has no cuts, and is still written without them
 
@@ -112,9 +114,12 @@ def write(path, project):
             temporary.unlink(missing_ok=True)
             raise
     except OSError as error:
-        raise ProjectError(f"{path}: cannot be saved ({error.strerror})") from error
+        raise ProjectError(
+            translate("Project", "{}: cannot be saved ({})").format(path, error.strerror)) from error
     except UnicodeError as error:
-        raise ProjectError(f"{path}: cannot be saved (a file name is not valid text)") from error
+        raise ProjectError(
+            translate("Project", "{}: cannot be saved (a file name is not valid text)")
+            .format(path)) from error
 
 
 def read(path):
@@ -122,15 +127,19 @@ def read(path):
     try:
         content = json.loads(Path(path).read_bytes())
     except FileNotFoundError as error:
-        raise ProjectError(f"{path}: file not found") from error
+        raise ProjectError(
+            translate("Project", "{}: file not found").format(path)) from error
     except OSError as error:
-        raise ProjectError(f"{path}: cannot be read ({error.strerror})") from error
+        raise ProjectError(
+            translate("Project", "{}: cannot be read ({})").format(path, error.strerror)) from error
     except (ValueError, RecursionError) as error:
-        raise ProjectError(f"{path}: not a Kroup project") from error
+        raise ProjectError(
+            translate("Project", "{}: not a Kroup project").format(path)) from error
     try:
         version = _get(content, "version", int)
         if version > VERSION:
-            raise ProjectError(f"{path}: made by a newer version of Kroup")
+            raise ProjectError(
+                translate("Project", "{}: made by a newer version of Kroup").format(path))
         folder = os.path.dirname(os.path.abspath(path))
         tracks = tuple(_track(item, folder) for item in _get(content, "tracks", list))
         if not tracks:
@@ -141,7 +150,8 @@ def read(path):
                        _cuts(_get(content, "cuts", list, [])),
                        _lyrics(content["lyrics"]) if "lyrics" in content else None)
     except ValueError as error:
-        raise ProjectError(f"{path}: damaged project ({error})") from error
+        raise ProjectError(
+            translate("Project", "{}: damaged project ({})").format(path, error)) from error
 
 
 def _relative(path, folder):
