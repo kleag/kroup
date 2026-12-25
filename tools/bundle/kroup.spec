@@ -24,7 +24,9 @@ def licenses():
     folder.mkdir(parents=True)
     for file in Path(SPECPATH).glob("*.txt"):
         shutil.copy(file, folder)
-    shutil.copy(Path(sysconfig.get_path("stdlib")) / "LICENSE.txt", folder / "Python-LICENSE.txt")
+    places = Path(sysconfig.get_path("stdlib")), Path(sys.base_prefix)  # the latter on Windows
+    python = next(place / "LICENSE.txt" for place in places if (place / "LICENSE.txt").exists())
+    shutil.copy(python, folder / "Python-LICENSE.txt")
     for name in BUNDLED:
         for file in distribution(name).files:
             if re.search("licen[sc]e|copying|notice", file.name, re.IGNORECASE):

@@ -26,9 +26,12 @@ A kroup is a *group*, as in a rock band, with the K of Kleag instead of the G.
 
 ## Install
 
-Kroup is made for Linux, on a PC or a Raspberry Pi 4 or 5 with the 64-bit
-Raspberry Pi OS 13. Windows and macOS are untested. On Debian, Ubuntu and Raspberry Pi
-OS, with [uv](https://docs.astral.sh/uv/):
+On **Windows** (64-bit) and **macOS** 14 or later (Apple Silicon), download the application from the
+[latest release](https://github.com/kleag/kroup/releases/latest). The system warns about it the
+first time: see [how to open it](https://kleag.github.io/kroup/installation/#windows).
+
+On **Linux**, Kroup runs on a PC or a Raspberry Pi 4 or 5 with the 64-bit Raspberry Pi OS 13.
+On Debian, Ubuntu and Raspberry Pi OS, with [uv](https://docs.astral.sh/uv/):
 
 ```bash
 sudo apt install libportaudio2 libxcb-cursor0 libxcb-icccm4 libxcb-keysyms1 \

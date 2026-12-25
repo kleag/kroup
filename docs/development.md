@@ -9,7 +9,8 @@ uv pip install -e . --group dev
 .venv/bin/kroup
 ```
 
-The [system libraries](installation.md#install) are needed too.
+On Linux, the [system libraries](installation.md#linux) are needed too. On Windows, the commands
+are in `.venv\Scripts` instead of `.venv/bin`.
 
 `python -m kroup.audio.play FILE...` plays files without the interface.
 
@@ -21,8 +22,25 @@ The [system libraries](installation.md#install) are needed too.
 ```
 
 GitHub runs them on each pull request, on the built package: on PC with each version of
-Python, and on ARM, also in a Debian 13 like Raspberry Pi OS. `tools/test_on_debian.sh`
+Python, on Windows and macOS, and on ARM, also in a Debian 13 like Raspberry Pi OS. `tools/test_on_debian.sh`
 does the latter, and checks that the libraries run on the processor of a Raspberry Pi 4.
+
+## The Windows and macOS applications
+
+[PyInstaller](https://pyinstaller.org/) makes them from the installed package, with Python and
+all the libraries inside. It only works for the system it runs on:
+
+```bash
+uv pip install . pyinstaller
+.venv/bin/pyinstaller --distpath bundle tools/bundle/kroup.spec
+```
+
+GitHub makes them for each pull request too: they are at the bottom of the page of its CI run.
+To check that nothing is missing, it runs `Kroup --self-test report.txt` on what is in the archive.
+This hidden option of `kroup` opens the window, plays a sound if there is an output, finds its
+beats, and writes what it did in the file (`self_test.py`).
+
+They are not signed: this needs a paid Apple account, and a certificate for Windows.
 
 ## How it is made
 
@@ -106,7 +124,7 @@ written. Add `--dry` to see what it would do:
     ```
 
 GitHub then tests the package, publishes it on [PyPI](https://pypi.org/project/kroup/) and
-makes a GitHub release. A version published on PyPI can never be replaced: if it is wrong,
+makes a GitHub release, with the Windows and macOS applications. A version published on PyPI can never be replaced: if it is wrong,
 publish the next one.
 
 ### Set up once

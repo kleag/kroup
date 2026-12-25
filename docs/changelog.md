@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- applications for Windows and for the Macs with Apple Silicon;
+- the shortcuts are shown with the keys of a Mac on macOS, where Backspace also cuts the selection.
+
 ## 0.2.0
 
 - a song can start later than its files, and any part of it can be cut, without changing them;

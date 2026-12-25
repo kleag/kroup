@@ -14,8 +14,12 @@ requires-python = ">=3.12,<3.15"
 keywords = ["audio", "music", "practice", "stems", "player", "loop", "metronome", "qt"]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
+    "Environment :: MacOS X",
+    "Environment :: Win32 (MS Windows)",
     "Environment :: X11 Applications :: Qt",
     "Intended Audience :: End Users/Desktop",
+    "Operating System :: MacOS :: MacOS X",
+    "Operating System :: Microsoft :: Windows",
     "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.12",

@@ -1,5 +1,8 @@
 # Keyboard shortcuts
 
+On a Mac, ++ctrl++ is ++cmd++, ++alt++ is ++option++, and ++home++ is ++fn+left++ on the
+keyboards without this key.
+
 | Keys | Action |
 | --- | --- |
 | **Playing** | |

@@ -21,10 +21,10 @@ made by [Yaas](https://kleag.github.io/yaas/).
 [Install Kroup](installation.md){ .md-button .md-button--primary }
 [Learn to use it](usage.md){ .md-button }
 
-!!! note "On Linux"
+!!! note "On Linux, Windows and macOS"
     Kroup is young: please [report what goes wrong](https://github.com/kleag/kroup/issues).
-    It is made for Linux, on a PC or a Raspberry Pi 4 or 5. Windows and macOS
-    are untested.
+    It is made on Linux, for a PC or a Raspberry Pi 4 or 5. The Windows and macOS versions
+    are new, and only tested automatically.
 
 ## Why this name?
 
