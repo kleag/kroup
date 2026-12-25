@@ -6,7 +6,7 @@
 | --- | --- |
 | PC (x86-64) | Linux with glibc 2.34 or later: Ubuntu 22.04, Debian 12, Fedora 35… |
 | PC (x86-64) | Windows 10 (1809) or later, 64-bit |
-| Mac with Apple Silicon (M1 or later) | macOS 14.4 (Sonoma) or later; tested on macOS 15 |
+| Mac with Apple Silicon (M1 or later) | macOS 15 (Sequoia) or later |
 | Raspberry Pi 4 or 5, other 64-bit ARM | Linux with glibc 2.39 or later: **64-bit** Raspberry Pi OS 13 (Trixie), Ubuntu 24.04… |
 
 Macs with an Intel processor are not supported, because a library that Kroup needs to find
@@ -38,7 +38,7 @@ To update it, replace the folder. To remove it, delete the folder.
 
 The application is not signed by a developer known to Apple, so macOS refuses to open it the first
 time. Open **System Settings > Privacy & Security**, and click **Open Anyway** next to the message
-about Kroup. On macOS 14, you can also hold ++ctrl++, click on Kroup and choose **Open**.
+about Kroup.
 
 To update it, replace the application. To remove it, move it to the Trash.
 

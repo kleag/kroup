@@ -37,14 +37,20 @@ def licenses():
     return str(folder)
 
 
+def allowed(files):
+    """Without the parts of Qt that are under the GPL only. Kroup does not use them."""
+    return [file for file in files if not re.search("virtualkeyboard|qtvkb|timeline", file[0], re.IGNORECASE)]
+
+
 import kroup.__main__  # noqa: E402
 
 analysis = Analysis([kroup.__main__.__file__],
                     datas=collect_data_files("kroup") + [(licenses(), "licenses")],
                     excludes=["tkinter"])
 exe = EXE(PYZ(analysis.pure), analysis.scripts, exclude_binaries=True, name="Kroup", console=False)
-folder = COLLECT(exe, analysis.binaries, analysis.datas, name="Kroup")
-if sys.platform == "darwin":  # Qt needs macOS 14.4
+folder = COLLECT(exe, allowed(analysis.binaries), allowed(analysis.datas), name="Kroup")
+if sys.platform == "darwin":
     BUNDLE(folder, name="Kroup.app", bundle_identifier="io.github.kleag.kroup", version=VERSION,
-           info_plist={"LSMinimumSystemVersion": "14.4", "NSHighResolutionCapable": True,
+           # The oldest one it was tested on: Qt asks for 14.4, but some of PySide is built for 26.
+           info_plist={"LSMinimumSystemVersion": "15.0", "NSHighResolutionCapable": True,
                        "LSApplicationCategoryType": "public.app-category.music"})
