@@ -1,6 +1,6 @@
 # Changelog
 
-## Next version
+## 0.4.0
 
 - the interface and the documentation in French. The interface follows the language of the system.
 

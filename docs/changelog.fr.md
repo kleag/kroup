@@ -1,6 +1,6 @@
 # Nouveautés
 
-## Prochaine version { #next-version }
+## 0.4.0
 
 - l'interface et la documentation en français. L'interface suit la langue du système.
 
