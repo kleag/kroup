@@ -42,6 +42,10 @@ does the latter, and checks that the libraries run on the processor of a Raspber
   made by `tools/export_beat_model.py`). `beats.py` turns its output into a list
   of positions, in frames of the song, and corrects them. `rhythm.py`,
   `practice.py` and `beat_grid.py` connect it to the interface.
+- `lrc.py` reads lyrics with the time of each line, and tells which ones are those of a song.
+  `lrclib.py` downloads them. Only `app.py` uses it: a `Session` made without it, as in the
+  tests, stays offline. `lyrics.py` connects them to the interface. Their times are those of
+  the files, not of the song once cut, so that nothing is lost when a part is cut.
 - `songs.py` recognizes the stems of a song from their names.
 - `project.py` reads and writes project files; `library.py` remembers them, with
   their labels, in the user's application data folder.

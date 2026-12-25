@@ -11,6 +11,24 @@ ModalPopup {
     objectName: "settingsView"
     width: Math.min(560, parent.width - 48)
 
+    component Title: Text {
+        Layout.fillWidth: true
+        color: popup.theme.text
+        font.pixelSize: 15
+    }
+    component Choice: FlatButton {
+        Layout.fillWidth: true
+        Layout.preferredWidth: 1 // all the same
+        implicitHeight: 32
+        theme: popup.theme
+    }
+    component Note: Text {
+        Layout.fillWidth: true
+        wrapMode: Text.Wrap
+        color: popup.theme.muted
+        font.pixelSize: 13
+    }
+
     contentItem: ColumnLayout {
         spacing: 12
 
@@ -19,39 +37,47 @@ ModalPopup {
             color: popup.theme.muted
             font.pixelSize: 14
         }
-        Text {
-            Layout.fillWidth: true
-            text: qsTr("When pausing (Space)")
-            color: popup.theme.text
-            font.pixelSize: 15
-        }
+        Title { text: qsTr("When pausing (Space)") }
         RowLayout {
-            Layout.fillWidth: true
             spacing: 8
 
-            Repeater {
-                model: [{ back: false, name: "stayOnPause", text: qsTr("Stay there") },
-                        { back: true, name: "returnOnPause", text: qsTr("Go back to the start of the part") }]
-
-                FlatButton {
-                    required property var modelData
-                    objectName: modelData.name
-                    Layout.fillWidth: true
-                    implicitHeight: 32
-                    theme: popup.theme
-                    text: modelData.text
-                    on: popup.settings.returnOnPause === modelData.back
-                    onClicked: popup.settings.setReturnOnPause(modelData.back)
-                }
+            Choice {
+                objectName: "stayOnPause"
+                text: qsTr("Stay there")
+                on: !popup.settings.returnOnPause
+                onClicked: popup.settings.setReturnOnPause(false)
+            }
+            Choice {
+                objectName: "returnOnPause"
+                text: qsTr("Go back to the start of the part")
+                on: popup.settings.returnOnPause
+                onClicked: popup.settings.setReturnOnPause(true)
             }
         }
-        Text {
-            Layout.fillWidth: true
-            text: qsTr("Outside of any named part, this goes back to the start of the song.")
-            wrapMode: Text.Wrap
-            color: popup.theme.muted
-            font.pixelSize: 13
+        Note { text: qsTr("Outside of any named part, this goes back to the start of the song.") }
+
+        Title {
+            Layout.topMargin: 8
+            text: qsTr("Lyrics, when opening a song")
         }
+        RowLayout {
+            spacing: 8
+
+            Choice {
+                objectName: "downloadLyrics"
+                text: qsTr("Download them")
+                on: popup.settings.downloadLyrics
+                onClicked: popup.settings.setDownloadLyrics(true)
+            }
+            Choice {
+                objectName: "noDownload"
+                text: qsTr("Do nothing")
+                on: !popup.settings.downloadLyrics
+                onClicked: popup.settings.setDownloadLyrics(false)
+            }
+        }
+        Note { text: qsTr("The title of the song is sent to lrclib.net, a free database of lyrics.") }
+
         FlatButton {
             objectName: "closeSettings"
             Layout.alignment: Qt.AlignRight

@@ -12,6 +12,7 @@ from kroup.audio.cuts import (cut_more, is_cut, kept_ranges, length, merge, to_r
                               to_song)
 from kroup.audio.loader import TrackError, load_track
 from kroup.library import SORTS, Library, LibraryError, status
+from kroup.lyrics import Lyrics
 from kroup.part_model import PartModel
 from kroup.practice import Practice
 from kroup.project import SUFFIX, CorrectedBeats, Project, ProjectError, is_project
@@ -92,7 +93,7 @@ class Session(QObject):
     cutsChanged = Signal()
 
     def __init__(self, client, parent=None, library_file=None, detect_beats=detect,
-                 settings_file=None):
+                 settings_file=None, lyrics_source=None):
         super().__init__(parent)
         self._client = client
         self._tracks = []
@@ -129,6 +130,8 @@ class Session(QObject):
         self._rhythm.error.connect(self._show_more)
         self._rhythm.changed.connect(self._check_modified)
         self._practice = Practice(client, self._transport, self._rhythm, self)
+        self._lyrics = Lyrics(self._transport, lyrics_source, self)
+        self._lyrics.changed.connect(self._check_modified)
         self._use_library(self._library.load)
         self._show(self._library_problem)
 
@@ -155,6 +158,10 @@ class Session(QObject):
     @Property(QObject, constant=True)
     def practice(self):
         return self._practice
+
+    @Property(QObject, constant=True)
+    def lyrics(self):
+        return self._lyrics
 
     @Property(str, notify=loadingChanged)
     def loading(self):
@@ -202,7 +209,7 @@ class Session(QObject):
 
     @Property(bool, notify=modifiedChanged)
     def modified(self):
-        """Whether something would be lost. Without a project, only parts, beats and cuts count."""
+        """Whether something would be lost. Without a project, only what the user did counts."""
         return self._modified
 
     @Property(bool, notify=confirmingChanged)
@@ -394,8 +401,7 @@ class Session(QObject):
         """How many seconds are cut from the song."""
         if not self._tracks:
             return 0.0
-        recorded = max(track.recorded for track in self._tracks)
-        return (recorded - self._transport.frames) / self._transport.rate
+        return (self._recorded() - self._transport.frames) / self._transport.rate
 
     @Slot(result=float)
     def startHere(self):
@@ -438,6 +444,7 @@ class Session(QObject):
             for track in self._thread.tracks:
                 track.release()
             self._thread.tracks = []
+        self._lyrics.close()
         self._rhythm.close()
         self._client.close()
 
@@ -469,6 +476,10 @@ class Session(QObject):
             self._show_more(*errors)
         self._set_songs(songs)
 
+    def _recorded(self):
+        """How many frames the files last."""
+        return max(track.recorded for track in self._tracks)
+
     def _state(self):
         """The project as it is now."""
         entries = self._model.entries()
@@ -477,7 +488,8 @@ class Session(QObject):
         return Project(tuple(entries), self._parts.parts(), self._transport.speed,
                        self._rhythm.corrections(),
                        tuple((start / self._transport.rate, end / self._transport.rate)
-                             for start, end in self._cuts))
+                             for start, end in self._cuts),
+                       self._lyrics.sheet)
 
     def _cut(self, start, end):
         if self._thread is not None or end <= start:
@@ -521,15 +533,20 @@ class Session(QObject):
         self._client.seek(position)
         self._parts.set_parts(parts)
         self._rhythm.set_song(self._tracks, rate, saved=beats)
+        self._lyrics.set_recording(self._recorded(), cuts)
         self.cutsChanged.emit()
         self._check_modified()
         return position / rate
 
     def _check_modified(self):
         if self._project_path:
-            modified = self._state() != self._saved
+            state = self._state()
+            if self._saved and not self._lyrics.chosen:  # they can be found again
+                state = replace(state, lyrics=self._saved.lyrics)
+            modified = state != self._saved
         else:
-            modified = self._parts.rowCount() > 0 or self._rhythm.corrected or bool(self._cuts)
+            modified = (self._parts.rowCount() > 0 or self._rhythm.corrected or bool(self._cuts)
+                        or self._lyrics.chosen)
         if modified != self._modified:
             self._modified = modified
             self.modifiedChanged.emit()
@@ -659,10 +676,13 @@ class Session(QObject):
             self._rhythm.set_song(self._tracks, thread.rate, keep=self._adding,
                                   saved=opening.project.beats if opening else None)
             if self._adding:  # what was missing may be back
+                self._lyrics.set_recording(self._recorded(), cuts)
                 paths = {entry.path for entry in self._model.entries()}
                 self._unloaded = [item for item in self._unloaded if item[1].path not in paths]
             else:
                 self._opened(opening, entries)
+                if self._settings.downloadLyrics:
+                    self._lyrics.look_up()
             self._check_modified()
             self.projectChanged.emit()
             self.cutsChanged.emit()
@@ -674,6 +694,11 @@ class Session(QObject):
     def _opened(self, opening, loaded):
         """Finish opening a song, from a project or not."""
         self._unloaded = []
+        title = self._title or (opening.path.stem if opening else "")
+        if not title and len(self._tracks) == 1:
+            title = self._tracks[0].name
+        self._lyrics.set_song(title, self._recorded(), self._cuts,
+                              opening.project.lyrics if opening else None)
         if not opening:
             self._project_path = None
             self._parts.set_parts([])
