@@ -81,8 +81,9 @@ Switch it **On**: the selection, or the whole song, is looped from the first spe
 included, and what comes next is shown in the bar: *Faster in 2 turns*.
 
 Pausing does not lose the turns already played, but ++home++ starts again from the first
-speed. Switching the trainer off, or the loop, goes back to the speed there was before, which
-is also the one saved in the project. Moving the speed slider ends the training too.
+speed. When the trainer stops by itself, or when you switch it off, or the loop, the speed
+goes back to what it was before, which is also the one saved in the project. Moving the speed
+slider ends the training too. Switch the trainer off to change its speeds or turns.
 
 ## Play in rhythm
 
@@ -104,7 +105,8 @@ playhead, or moves the edges of the selection to the nearest bars.
 
 The metronome button opens what helps to play in rhythm, mostly once the beats are known:
 
-- a **metronome** (++k++) that follows the speed, with its own volume;
+- a **metronome** (++k++) that follows the speed, with its own volume, which is also that of
+  the count-in;
 - a **count-in** before playing, to have time to put the hands on the guitar: one bar
   by default, two, or none; and before each turn of a loop if wanted. While the beats
   are not known, it is a silence of 2 seconds for each bar;
@@ -140,7 +142,8 @@ when a part is cut, and come back when it is restored.
 
 ++ctrl+s++ saves the project: the tracks with their mute, solo and volume, the speed, the
 parts, the cuts, the lyrics and the corrected beats. **Open song…** also opens projects, and the **Project**
-menu lists the last ones.
+menu lists the last ones. The loop, the metronome, the count-in and the speed trainer are
+not saved.
 
 A project is a JSON file, `Song title.kroup`. It does not contain the audio, only
 the paths of the tracks, relative to it: move them together. When a file is
@@ -166,4 +169,4 @@ of the song outside of any named part. When looping, it does not go back before 
 
 **Lyrics** are looked for when a song is opened, or only when you ask. To find them, the title
 of the song, taken from the names of its files or of its project, is sent to lrclib.net, with the
-version of Kroup. The network is used for nothing else.
+version of Kroup. So is what you type to look for others. The network is used for nothing else.
