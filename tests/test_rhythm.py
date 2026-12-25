@@ -96,8 +96,8 @@ def test_corrections(song):
     client, session, window = song
     rhythm = session.rhythm
     click(window, "tempoButton")
-    QTest.qWait(300)
-    assert label(window, "barLabel") == "4 beats per bar"
+    QTest.qWait(300)  # it opens slowly
+    wait_for(lambda: label(window, "barLabel") == "4 beats per bar")
     click(window, "doubleButton")
     assert label(window) == "240 BPM" and rhythm.corrected
     click(window, "halveButton")

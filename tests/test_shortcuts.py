@@ -21,6 +21,8 @@ def test_the_delete_key_of_a_mac_cuts(gui, make_file):
         window.findChild(QObject, "theme").setProperty("mac", mac)
         session.transport.select(2, 4)
         QTest.keyClick(window, Qt.Key.Key_Backspace)
+        if mac:
+            wait_for(lambda: session.transport.duration == left)
         QTest.qWait(50)
         assert session.transport.duration == left
 

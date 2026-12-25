@@ -260,8 +260,7 @@ def test_moved_songs(songs, tmp_path):
     assert dialog.property("visible") and dialog.property("path") == str(tmp_path / "b.kroup")
     dialog.reject()
     session.relocateSong(str(tmp_path / "b.kroup"), url(tmp_path / "new" / "b.wav"))
-    QTest.qWait(20)
-    assert "not a Kroup project" in popup(window, "libraryProblem").property("text")
+    wait_for(lambda: "not a Kroup project" in popup(window, "libraryProblem").property("text"))
     assert session.library[1]["status"] == "missing"
     session.relocateSong(str(tmp_path / "b.kroup"), url(tmp_path / "new" / "b.kroup"))
     song = session.library[1]

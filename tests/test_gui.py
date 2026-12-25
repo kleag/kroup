@@ -283,9 +283,7 @@ def test_loud_warning_fits_in_the_smallest_window(gui, make_file):
     window.setWidth(window.minimumWidth())
     client.limited = 1
     status = window.findChild(QObject, "status")
-    wait_for(lambda: status.property("text"))
-    QTest.qWait(50)
-    assert not status.property("truncated")
+    wait_for(lambda: status.property("text") and not status.property("truncated"))
 
 
 def test_file_dialog_selects_several_files(gui, make_file):
@@ -488,16 +486,15 @@ def test_scroll_bar(gui, make_file):
     assert not bar.property("visible")
     for _ in range(4):
         QTest.keyClick(window, Qt.Key.Key_Plus, CTRL)
-    QTest.qWait(20)
-    assert bar.property("visible") and shown() == (0, pytest.approx(100 / 1.5 ** 4))
+    wait_for(lambda: bar.property("visible"))
+    assert shown() == (0, pytest.approx(100 / 1.5 ** 4))
     left, no_key = Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier
     grab = bar.mapToScene(QPointF(20, 6)).toPoint()
     QTest.mousePress(window, left, no_key, grab)
     for x in range(0, 211, 10):
         QTest.mouseMove(window, grab + QPoint(x, 0))
     QTest.mouseRelease(window, left, no_key, grab + QPoint(210, 0))
-    QTest.qWait(20)
-    assert shown()[0] == pytest.approx(210 / bar.width() * 100, abs=2)
+    wait_for(lambda: shown()[0] == pytest.approx(210 / bar.width() * 100, abs=2))
     view.scrollTo(50)
     assert bar.property("position") == pytest.approx(0.5), "still follows the view"
 

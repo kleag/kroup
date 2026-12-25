@@ -148,9 +148,11 @@ def test_tempo_needs_the_beats(gui, make_file):
 def test_the_panel_fits_in_the_smallest_window(panel):
     client, session, window = panel
     window.setHeight(window.minimumHeight())
-    QTest.qWait(50)
-    last = find_place(window, "stopAtEnd")
-    assert last.mapToScene(QPointF(0, last.height())).y() < window.minimumHeight()
+
+    def bottom():
+        last = find_place(window, "stopAtEnd")
+        return last.mapToScene(QPointF(0, last.height())).y()
+    wait_for(lambda: window.height() == window.minimumHeight() and bottom() < window.height())
     session.trainer.toggle()
-    QTest.qWait(50)
-    assert not window.findChild(QObject, "status").property("truncated")
+    status = window.findChild(QObject, "status")
+    wait_for(lambda: status.property("text") and not status.property("truncated"))
