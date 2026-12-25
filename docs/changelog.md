@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
 - applications for Windows and for the Macs with Apple Silicon;
 - the shortcuts are shown with the keys of a Mac on macOS, where Backspace also cuts the selection;
