@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 
-// Saves the project, suggests parts, opens the library and the settings, and lists the songs used last.
+// Saves the project, suggests parts, opens the library, the settings and the discussions, and lists the songs used last.
 Menu {
     id: menu
 
@@ -60,6 +60,11 @@ Menu {
         side: menu.theme.keys("Ctrl+,")
         onTriggered: menu.settingsRequested()
     }
+    Entry {
+        objectName: "feedbackItem"
+        text: qsTr("Give feedback…")
+        onTriggered: Qt.openUrlExternally("https://github.com/kleag/kroup/discussions")
+    }
     MenuSeparator {
         contentItem: Rectangle {
             implicitHeight: 1
@@ -85,6 +90,6 @@ Menu {
             ToolTip.visible: hovered
             ToolTip.delay: 600
         }
-        onObjectAdded: (index, object) => menu.insertItem(7 + index, object)
+        onObjectAdded: (index, object) => menu.insertItem(8 + index, object)
     }
 }

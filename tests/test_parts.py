@@ -1,7 +1,8 @@
 """Parts and projects, through the interface."""
 
 import pytest
-from PySide6.QtCore import QObject, QPoint, QPointF, Qt, QUrl
+from PySide6.QtCore import QObject, QPoint, QPointF, Qt, QUrl, Slot
+from PySide6.QtGui import QDesktopServices
 from PySide6.QtTest import QTest
 
 from gui_tools import click, find_place, load, names, values, wait_for
@@ -290,6 +291,33 @@ def test_saving_the_first_time_asks_where_then_closes(song, tmp_path):
     window.close()
     session.saveAs(url(tmp_path / "p.kroup"))
     assert not window.isVisible()
+
+
+class Browser(QObject):
+    """Receives the pages to open, instead of the browser."""
+
+    def __init__(self):
+        super().__init__()
+        self.pages = []
+
+    @Slot(QUrl)
+    def show(self, page):
+        self.pages.append(page.toString())
+
+
+def test_give_feedback(gui):
+    _, _, window = gui
+    browser = Browser()
+    QDesktopServices.setUrlHandler("https", browser, "show")
+    try:
+        click(window, "projectButton")
+        menu = window.findChild(QObject, "projectMenu")
+        wait_for(lambda: menu.property("opened"))
+        click(window, "feedbackItem")
+        wait_for(lambda: browser.pages)
+    finally:
+        QDesktopServices.unsetUrlHandler("https")
+    assert browser.pages == ["https://github.com/kleag/kroup/discussions"]
 
 
 def test_project_menu(song, tmp_path):

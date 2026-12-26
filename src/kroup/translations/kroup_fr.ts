@@ -789,6 +789,10 @@
         <translation>Réglages…</translation>
     </message>
     <message>
+        <source>Give feedback…</source>
+        <translation>Donner votre avis…</translation>
+    </message>
+    <message>
         <source>Recent projects</source>
         <translation>Projets récents</translation>
     </message>
