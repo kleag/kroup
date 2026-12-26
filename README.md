@@ -47,6 +47,11 @@ kroup
 The [documentation](https://kleag.github.io/kroup/installation/) tells about the other
 systems, and what to do if it does not start.
 
+## Made with the aid of AI
+
+Kroup is developed with the aid of AI: much of its code and documentation is written
+with [Claude Code](https://claude.com/claude-code), under the direction of its author.
+
 ## License
 
 MIT. The dependencies keep their own licenses; PySide6 and soxr are LGPL.

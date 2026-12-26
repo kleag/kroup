@@ -1,5 +1,9 @@
 # Development
 
+Kroup is developed with the aid of AI: much of its code and documentation is written
+with [Claude Code](https://claude.com/claude-code), under the direction of its author.
+The commits made with it name it as co-author.
+
 ## Run from the sources
 
 ```bash
