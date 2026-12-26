@@ -3,7 +3,12 @@
 Jouez avec les pistes séparées (*stems*) d'un morceau, par exemple celles que fait
 [Yaas](https://kleag.github.io/yaas/).
 
-![La fenêtre de Kroup : quatre pistes avec leurs formes d'onde, les temps, des parties nommées et une boucle](images/kroup.png)
+<video controls preload="none" poster="images/kroup.png" width="100%"
+  aria-label="Kroup en 80 secondes : les pistes, les paroles, muet et solo, les boucles et l'entraîneur de vitesse">
+  <source src="../videos/kroup-fr.mp4" type="video/mp4">
+</video>
+
+<small>Musique : « [The Merrier](https://www.joshwoodward.com/song/TheMerrier) », de Josh Woodward, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Extraits séparés en pistes, en partie ralentis.</small>
 
 - **Toutes les pistes synchronisées**, chacune avec muet, solo et volume : faites taire votre
   instrument et prenez sa place.
