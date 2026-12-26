@@ -8,6 +8,7 @@ copyright: Copyright &copy; 2026 Gaël de Chalendar, MIT license
 
 theme:
   name: material
+  custom_dir: overrides  # adds the visit counter
   icon:
     logo: material/guitar-electric
   palette:
