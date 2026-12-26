@@ -5,7 +5,7 @@ made by [Yaas](https://github.com/kleag/yaas).
 
 ![The Kroup window](https://raw.githubusercontent.com/kleag/kroup/main/docs/images/kroup.png)
 
-**[Watch the video](https://kleag.github.io/kroup/)** (80 seconds), also [in French](https://kleag.github.io/kroup/fr/).
+**[Watch the video](https://youtu.be/S7sNS8xCpx8)** (80 seconds), also [in French](https://youtu.be/sdhQ2BP_w80).
 
 Kroup opens several audio files and plays them together, in sync.
 Each track can be muted, soloed and turned up or down, and the song can be
