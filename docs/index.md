@@ -26,6 +26,12 @@ made by [Yaas](https://kleag.github.io/yaas/).
     It is made on Linux, for a PC or a Raspberry Pi 4 or 5. The Windows and macOS versions
     are new, and only tested automatically.
 
+## Questions and feedback
+
+Tell how you use Kroup, ask a question or suggest an idea in the
+[Discussions](https://github.com/kleag/kroup/discussions), in English or in French.
+To report a bug, open an [issue](https://github.com/kleag/kroup/issues).
+
 ## Why this name?
 
 A kroup is a *group*, as in a rock band, with the K of Kleag, its author, instead of

@@ -47,6 +47,12 @@ kroup
 The [documentation](https://kleag.github.io/kroup/installation/) tells about the other
 systems, and what to do if it does not start.
 
+## Questions and feedback
+
+Tell how you use Kroup, ask a question or suggest an idea in the
+[Discussions](https://github.com/kleag/kroup/discussions), in English or in French.
+To report a bug, open an [issue](https://github.com/kleag/kroup/issues).
+
 ## Made with the aid of AI
 
 Kroup is developed with the aid of AI: much of its code and documentation is written

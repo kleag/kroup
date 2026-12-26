@@ -26,6 +26,12 @@ Jouez avec les pistes séparées (*stems*) d'un morceau, par exemple celles que 
     Il est fait sur Linux, pour un PC ou un Raspberry Pi 4 ou 5. Les versions Windows et macOS
     sont nouvelles, et seulement testées automatiquement.
 
+## Questions et avis { #questions-and-feedback }
+
+Racontez comment vous utilisez Kroup, posez une question ou proposez une idée dans les
+[Discussions](https://github.com/kleag/kroup/discussions), en français ou en anglais.
+Pour signaler un bug, ouvrez une [issue](https://github.com/kleag/kroup/issues).
+
 ## Pourquoi ce nom ? { #why-this-name }
 
 Un kroup est un *groupe*, comme un groupe de rock, avec le K de Kleag, son auteur, à la place du G.
