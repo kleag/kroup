@@ -30,3 +30,8 @@ made by [Yaas](https://kleag.github.io/yaas/).
 
 A kroup is a *group*, as in a rock band, with the K of Kleag, its author, instead of
 the G.
+
+## Made with the aid of AI
+
+Kroup is developed with the aid of AI: much of its code and documentation is written
+with [Claude Code](https://claude.com/claude-code), under the direction of its author.
