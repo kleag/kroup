@@ -59,11 +59,11 @@ def test_a_track_stays_selected(song):
     lanes = window.findChild(QObject, "lanes")
     lanes.setProperty("currentIndex", 2)
     click(window, "remove2")
-    assert lanes.property("currentIndex") == 1
+    wait_for(lambda: lanes.property("currentIndex") == 1)  # the view follows at its next update
     QTest.keyClick(window, Qt.Key.Key_M)
     assert client.gains == [1, 0]
     click(window, "remove0")
-    assert lanes.property("currentIndex") == 0
+    wait_for(lambda: lanes.property("currentIndex") == 0)
     QTest.keyClick(window, Qt.Key.Key_M)
     assert client.gains == [1]
 
