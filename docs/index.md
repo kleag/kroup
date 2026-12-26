@@ -3,7 +3,12 @@
 Play along with the separate tracks (stems) of a song, for example the ones
 made by [Yaas](https://kleag.github.io/yaas/).
 
-![The Kroup window: four tracks with their waveforms, the beats, named parts and a loop](images/kroup.png)
+<video controls preload="none" poster="images/kroup.png" width="100%"
+  aria-label="Kroup in 80 seconds: the tracks, the lyrics, mute and solo, loops and the speed trainer">
+  <source src="videos/kroup-en.mp4" type="video/mp4">
+</video>
+
+<small>Music: "[The Merrier](https://www.joshwoodward.com/song/TheMerrier)" by Josh Woodward, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Excerpts, separated into tracks, partly slowed down.</small>
 
 - **All the tracks in sync**, each with mute, solo and volume: silence your
   instrument and take its place.
