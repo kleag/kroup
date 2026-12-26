@@ -1,5 +1,9 @@
 # Changelog
 
+## Next version
+
+- **Give feedback…**, in the **Project** menu, opens the discussions about Kroup.
+
 ## 0.4.0
 
 - the interface and the documentation in French. The interface follows the language of the system.

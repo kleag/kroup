@@ -1,5 +1,9 @@
 # Nouveautés
 
+## Prochaine version
+
+- **Donner votre avis…**, dans le menu **Projet**, ouvre les discussions sur Kroup.
+
 ## 0.4.0
 
 - l'interface et la documentation en français. L'interface suit la langue du système.
