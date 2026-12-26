@@ -309,7 +309,8 @@ def test_project_menu(song, tmp_path):
     session.save()
     click(window, "projectButton")
     wait_for(lambda: menu.property("opened"))
+    loadings = []  # it may be over before the click returns
+    session.loadingChanged.connect(lambda: loadings.append(session.loading))
     click(window, "recentItem0")
-    wait_for(lambda: session.loading)
-    wait_for(lambda: not session.loading)
+    wait_for(lambda: loadings and not session.loading)
     assert client.gains == [0, 0]
