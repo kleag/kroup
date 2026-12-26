@@ -1,6 +1,6 @@
 # Changelog
 
-## Next version
+## 0.5.0
 
 - **Give feedback…**, in the **Project** menu, opens the discussions about Kroup.
 

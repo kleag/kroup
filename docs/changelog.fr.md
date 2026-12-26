@@ -1,6 +1,6 @@
 # Nouveautés
 
-## Prochaine version
+## 0.5.0
 
 - **Donner votre avis…**, dans le menu **Projet**, ouvre les discussions sur Kroup.
 
