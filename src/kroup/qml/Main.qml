@@ -37,13 +37,17 @@ ApplicationWindow {
             library.open()
     }
 
-    function chooseRecording() {
+    // Split the song that is open, or a file to choose.
+    function split(open) {
         if (session.splitter.state === "running")
             return
-        if (session.splitter.available())
-            recordingDialog.open()
-        else
+        yaasFinder.forOpenSong = open
+        if (!session.splitter.available())
             yaasFinder.open()
+        else if (open)
+            session.splitSong()
+        else
+            recordingDialog.open()
     }
 
     function save() {
@@ -175,7 +179,7 @@ ApplicationWindow {
             yaasFinder.wrong = settingsView.wrongYaas = !found
             if (found && yaasFinder.visible) {
                 yaasFinder.close()
-                window.chooseRecording()
+                window.split(yaasFinder.forOpenSong)
             }
         }
     }
@@ -354,7 +358,8 @@ ApplicationWindow {
                         onSaveRequested: window.save()
                         onSaveAsRequested: window.saveAs()
                         onSuggestionsRequested: window.toggleSuggestions()
-                        onSplitRequested: window.chooseRecording()
+                        onSplitSongRequested: window.split(true)
+                        onSplitRequested: window.split(false)
                         onLibraryRequested: window.openLibrary()
                         onSettingsRequested: settingsView.open()
                     }
@@ -599,7 +604,7 @@ ApplicationWindow {
                         enabled: window.session.splitter.state !== "running"
                         text: qsTr("Split a song…")
                         tip: qsTr("Make the tracks of a song from its recording, with Yaas")
-                        onClicked: window.chooseRecording()
+                        onClicked: window.split(false)
                     }
                     FlatButton {
                         objectName: "libraryButton"

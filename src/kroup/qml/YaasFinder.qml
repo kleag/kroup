@@ -7,6 +7,7 @@ ModalPopup {
     id: popup
 
     required property var splitter
+    property bool forOpenSong: false // what to split once Yaas is found: the open song, or a file to choose
     property bool wrong: false // the chosen file is not a program
     signal locateRequested()
 

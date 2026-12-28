@@ -11,6 +11,7 @@ Menu {
     signal saveRequested()
     signal saveAsRequested()
     signal suggestionsRequested()
+    signal splitSongRequested()
     signal splitRequested()
     signal libraryRequested()
     signal settingsRequested()
@@ -49,8 +50,16 @@ Menu {
         onTriggered: menu.suggestionsRequested()
     }
     Entry {
+        objectName: "splitSongItem"
+        text: qsTr("Split this song into tracks")
+        visible: menu.session.canSplit
+        height: visible ? implicitHeight : 0
+        enabled: visible && !menu.session.loading && menu.session.splitter.state !== "running"
+        onTriggered: menu.splitSongRequested()
+    }
+    Entry {
         objectName: "splitItem"
-        text: qsTr("Split a song into tracks…")
+        text: menu.session.canSplit ? qsTr("Split another song into tracks…") : qsTr("Split a song into tracks…")
         enabled: menu.session.splitter.state !== "running"
         onTriggered: menu.splitRequested()
     }
@@ -97,6 +106,6 @@ Menu {
             ToolTip.visible: hovered
             ToolTip.delay: 600
         }
-        onObjectAdded: (index, object) => menu.insertItem(9 + index, object)
+        onObjectAdded: (index, object) => menu.insertItem(10 + index, object)
     }
 }

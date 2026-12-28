@@ -31,11 +31,16 @@ With only the recording of a song, Kroup can make its tracks with
 without it, everything else works the same. To use it from here,
 [install](https://kleag.github.io/yaas/installation/) Yaas 1.2 or later.
 
-**Split a song…**, or **Split a song into tracks…** in the **Project** menu, asks for a sound or
-video file. It can take several minutes, more without a graphics card, and the first time Yaas also
+When the recording is already open, choose **Split this song into tracks** in the **Project** menu.
+Otherwise, **Split a song…**, or **Split a song into tracks…** in the same menu, asks for a sound or
+video file.
+
+It can take several minutes, more without a graphics card, and the first time Yaas also
 downloads its model. Meanwhile, the bottom of the window shows the tracks replacing the recording, and
-you can go on playing another song: then only the progress is shown, unless the window is high enough. The tracks are then opened, or, when a song is already open,
-once you click **Open the tracks**. **Cancel**, or closing Kroup, stops it.
+you can go on playing the recording or another song: then only the progress is shown, unless the
+window is high enough. The tracks are then opened, or, when a song is already open, once you click
+**Open the tracks**. They open as a new song, without the parts named on the recording. **Cancel**,
+or closing Kroup, stops it.
 
 The output folder, `yaas_tracks` in your home folder by default, and the model are those of the
 settings of Yaas. If Kroup does not find Yaas, tell where it is in the [settings](#settings).

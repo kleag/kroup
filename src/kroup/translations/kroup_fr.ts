@@ -801,8 +801,16 @@
         <translation>Suggérer des parties</translation>
     </message>
     <message>
+        <source>Split this song into tracks</source>
+        <translation>Séparer les pistes de ce morceau</translation>
+    </message>
+    <message>
         <source>Split a song into tracks…</source>
         <translation>Séparer les pistes d’un morceau…</translation>
+    </message>
+    <message>
+        <source>Split another song into tracks…</source>
+        <translation>Séparer les pistes d’un autre morceau…</translation>
     </message>
     <message>
         <source>Library…</source>

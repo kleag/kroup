@@ -31,13 +31,16 @@ Avec seulement l'enregistrement d'un morceau, Kroup peut en faire les pistes ave
 le reste fonctionne de la même façon. Pour l'utiliser d'ici,
 [installez](https://kleag.github.io/yaas/installation/) Yaas 1.2 ou plus récent.
 
-**Séparer un morceau…**, ou **Séparer les pistes d'un morceau…** dans le menu **Projet**, demande un fichier audio
-ou vidéo. Cela peut prendre plusieurs minutes, plus sans carte graphique, et la première fois Yaas
+Quand l'enregistrement est déjà ouvert, choisissez **Séparer les pistes de ce morceau** dans le menu
+**Projet**. Sinon, **Séparer un morceau…**, ou **Séparer les pistes d'un morceau…** dans le même menu,
+demande un fichier audio ou vidéo.
+
+Cela peut prendre plusieurs minutes, plus sans carte graphique, et la première fois Yaas
 télécharge aussi son modèle. Pendant ce temps, le bas de la fenêtre montre les pistes qui remplacent
-l'enregistrement, et vous pouvez continuer à jouer un autre morceau : seule la progression est alors
+l'enregistrement, et vous pouvez continuer à jouer l'enregistrement ou un autre morceau : seule la progression est alors
 affichée, sauf si la fenêtre est assez haute. Les pistes sont ensuite ouvertes,
-ou, quand un morceau est déjà ouvert, une fois que vous cliquez sur **Ouvrir les pistes**. **Annuler**,
-ou fermer Kroup, arrête la séparation.
+ou, quand un morceau est déjà ouvert, une fois que vous cliquez sur **Ouvrir les pistes**.
+Elles forment un nouveau morceau, sans les parties nommées sur l'enregistrement. **Annuler**, ou fermer Kroup, arrête la séparation.
 
 Le dossier de sortie, `yaas_tracks` dans votre dossier personnel par défaut, et le modèle sont ceux des
 réglages de Yaas. Si Kroup ne trouve pas Yaas, indiquez où il est dans les [réglages](#settings).
