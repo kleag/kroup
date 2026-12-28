@@ -125,6 +125,21 @@ def test_failures(gui, split, name, status, detail):
     wait_for(lambda: session.tracks.rowCount() == 2)
 
 
+@pytest.mark.parametrize("name, state, status", [
+    ("song.wav", "done", "ready"),
+    ("fail.wav", "failed", "could not split"),
+    ("crash.wav", "failed", "stopped unexpectedly")])
+def test_the_end_is_known_before_the_connection(gui, split, make_file, name, state, status):
+    """As happens on macOS when Yaas is quick."""
+    client, session, window = gui
+    load(session.openFiles, [make_file("mine.wav")], session)
+    split(name)
+    [process] = session.splitter.findChildren(QProcess)
+    assert process.waitForFinished(10000)  # without the events of the socket
+    wait_for(lambda: session.splitter.state != "running")
+    assert session.splitter.state == state and status in session.splitter.status
+
+
 def test_a_yaas_that_is_too_old(gui, split, tmp_path):
     client, session, window = gui
     session.splitter._slow.setInterval(100)
