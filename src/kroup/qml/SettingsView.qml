@@ -7,9 +7,13 @@ ModalPopup {
     id: popup
 
     required property var settings
+    required property var splitter
+    property bool wrongYaas: false // the chosen file is not a program
+    signal locateYaasRequested()
 
     objectName: "settingsView"
     width: Math.min(560, parent.width - 48)
+    onAboutToShow: wrongYaas = false
 
     component Title: Text {
         Layout.fillWidth: true
@@ -77,6 +81,34 @@ ModalPopup {
             }
         }
         Note { text: qsTr("The title of the song is sent to lrclib.net, a free database of lyrics.") }
+
+        Title {
+            Layout.topMargin: 8
+            text: qsTr("Yaas, to split songs into tracks")
+        }
+        RowLayout {
+            spacing: 8
+
+            Note {
+                objectName: "yaasLocation"
+                // Looked for again each time the page opens, and when another one is chosen
+                text: (popup.visible, popup.settings.yaas, popup.splitter.location()) || qsTr("Not found")
+                textFormat: Text.PlainText
+                wrapMode: Text.WrapAnywhere
+            }
+            FlatButton {
+                objectName: "changeYaas"
+                implicitHeight: 32
+                theme: popup.theme
+                text: qsTr("Locate…")
+                onClicked: popup.locateYaasRequested()
+            }
+        }
+        Note {
+            visible: popup.wrongYaas
+            text: qsTr("This file is not a program.")
+            color: popup.theme.warning
+        }
 
         FlatButton {
             objectName: "closeSettings"

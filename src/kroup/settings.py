@@ -4,6 +4,7 @@ from PySide6.QtCore import Property, QObject, QSettings, Signal, Slot
 
 RETURN_ON_PAUSE = "playback/return_on_pause"
 DOWNLOAD_LYRICS = "lyrics/download"
+YAAS = "split/yaas"
 
 
 class Settings(QObject):
@@ -17,6 +18,7 @@ class Settings(QObject):
         self._file = QSettings(str(file), QSettings.Format.IniFormat, self) if file else None
         self._return_on_pause = self._read(RETURN_ON_PAUSE, False)
         self._download_lyrics = self._read(DOWNLOAD_LYRICS, True)
+        self._yaas = self._read(YAAS, "")
 
     @Property(bool, notify=changed)
     def returnOnPause(self):
@@ -41,6 +43,18 @@ class Settings(QObject):
             self._download_lyrics = on
             self.changed.emit()
             self._write(DOWNLOAD_LYRICS, on)
+
+    @Property(str, notify=changed)
+    def yaas(self):
+        """Where the user told that Yaas is, empty to look for it."""
+        return self._yaas
+
+    @Slot(str)
+    def setYaas(self, path):
+        if path != self._yaas:
+            self._yaas = path
+            self.changed.emit()
+            self._write(YAAS, path)
 
     def _read(self, key, default):
         return self._file.value(key, default, type=type(default)) if self._file else default

@@ -78,6 +78,10 @@ They are not signed: this needs a paid Apple account, and a certificate for Wind
   `lrclib.py` downloads them. Only `app.py` uses it: a `Session` made without it, as in the
   tests, stays offline. `lyrics.py` connects them to the interface. Their times are those of
   the files, not of the song once cut, so that nothing is lost when a part is cut.
+- `splitter.py` runs Yaas, without its window, to split a song. Yaas is optional, so it is a separate
+  program that `yaas.py` looks for, never a dependency nor an import. It connects to a local socket to
+  tell its progress, and stops when it is disconnected: see `remote.py` in Yaas. `split_waves.py`
+  draws the tracks being made. The tests replace Yaas with `tests/fake_yaas.py`.
 - `songs.py` recognizes the stems of a song from their names.
 - `project.py` reads and writes project files; `library.py` remembers them, with
   their labels, in the user's application data folder.

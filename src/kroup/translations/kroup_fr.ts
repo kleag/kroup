@@ -416,6 +416,18 @@
         <translation>Ouvrir un dossier de morceaux</translation>
     </message>
     <message>
+        <source>Split a song into tracks</source>
+        <translation>Séparer les pistes d’un morceau</translation>
+    </message>
+    <message>
+        <source>Audio and video files</source>
+        <translation>Fichiers audio et vidéo</translation>
+    </message>
+    <message>
+        <source>Locate Yaas</source>
+        <translation>Localiser Yaas</translation>
+    </message>
+    <message>
         <source>Save the project</source>
         <translation>Enregistrer le projet</translation>
     </message>
@@ -490,6 +502,14 @@
     <message>
         <source>Open folder…</source>
         <translation>Ouvrir un dossier…</translation>
+    </message>
+    <message>
+        <source>Split a song…</source>
+        <translation>Séparer un morceau…</translation>
+    </message>
+    <message>
+        <source>Make the tracks of a song from its recording, with Yaas</source>
+        <translation>Faire les pistes d’un morceau à partir de son enregistrement, avec Yaas</translation>
     </message>
     <message>
         <source>Library…</source>
@@ -781,6 +801,10 @@
         <translation>Suggérer des parties</translation>
     </message>
     <message>
+        <source>Split a song into tracks…</source>
+        <translation>Séparer les pistes d’un morceau…</translation>
+    </message>
+    <message>
         <source>Library…</source>
         <translation>Bibliothèque…</translation>
     </message>
@@ -909,6 +933,22 @@
         <translation>Le titre du morceau est envoyé à lrclib.net, une base de paroles gratuite.</translation>
     </message>
     <message>
+        <source>Yaas, to split songs into tracks</source>
+        <translation>Yaas, pour séparer les pistes d’un morceau</translation>
+    </message>
+    <message>
+        <source>Not found</source>
+        <translation>Introuvable</translation>
+    </message>
+    <message>
+        <source>Locate…</source>
+        <translation>Localiser…</translation>
+    </message>
+    <message>
+        <source>This file is not a program.</source>
+        <translation>Ce fichier n’est pas un programme.</translation>
+    </message>
+    <message>
         <source>Close</source>
         <translation>Fermer</translation>
     </message>
@@ -918,6 +958,84 @@
     <message>
         <source>Choose a song</source>
         <translation>Choisissez un morceau</translation>
+    </message>
+</context>
+<context>
+    <name>SplitBar</name>
+    <message>
+        <source>%1%</source>
+        <translation>%1&#xa0;%</translation>
+    </message>
+    <message>
+        <source>Open the tracks</source>
+        <translation>Ouvrir les pistes</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <source>Dismiss</source>
+        <translation>Ignorer</translation>
+    </message>
+</context>
+<context>
+    <name>Splitter</name>
+    <message>
+        <source>{}: not a local file</source>
+        <translation>{}&#xa0;: ce n’est pas un fichier local</translation>
+    </message>
+    <message>
+        <source>Yaas was not found</source>
+        <translation>Yaas est introuvable</translation>
+    </message>
+    <message>
+        <source>Kroup cannot communicate with Yaas ({})</source>
+        <translation>Kroup ne peut pas communiquer avec Yaas ({})</translation>
+    </message>
+    <message>
+        <source>Starting Yaas</source>
+        <translation>Démarrage de Yaas</translation>
+    </message>
+    <message>
+        <source>Kroup needs Yaas {} or later</source>
+        <translation>Kroup a besoin de Yaas {} ou plus récent</translation>
+    </message>
+    <message>
+        <source>This can take a minute. If the window of Yaas opens, it is too old: {}.</source>
+        <translation>Cela peut prendre une minute. Si la fenêtre de Yaas s’ouvre, il est trop ancien&#xa0;: {}.</translation>
+    </message>
+    <message>
+        <source>Reading the file</source>
+        <translation>Lecture du fichier</translation>
+    </message>
+    <message>
+        <source>Yaas gave an unexpected answer</source>
+        <translation>Yaas a donné une réponse inattendue</translation>
+    </message>
+    <message>
+        <source>Separating the instruments</source>
+        <translation>Séparation des instruments</translation>
+    </message>
+    <message>
+        <source>Yaas could not split this file</source>
+        <translation>Yaas n’a pas pu séparer ce fichier</translation>
+    </message>
+    <message>
+        <source>The tracks are ready</source>
+        <translation>Les pistes sont prêtes</translation>
+    </message>
+    <message>
+        <source>Yaas stopped unexpectedly</source>
+        <translation>Yaas s’est arrêté de façon inattendue</translation>
+    </message>
+    <message>
+        <source>Yaas cannot be started ({})</source>
+        <translation>Yaas ne peut pas être démarré ({})</translation>
+    </message>
+    <message>
+        <source>Yaas stopped before answering</source>
+        <translation>Yaas s’est arrêté avant de répondre</translation>
     </message>
 </context>
 <context>
@@ -1224,6 +1342,33 @@
     <message>
         <source>Volume</source>
         <translation>Volume</translation>
+    </message>
+</context>
+<context>
+    <name>YaasFinder</name>
+    <message>
+        <source>Yaas was not found</source>
+        <translation>Yaas est introuvable</translation>
+    </message>
+    <message>
+        <source>Kroup uses Yaas, another free application, to separate the instruments of a song. Install it, or tell where it is. Everything else works without it.</source>
+        <translation>Kroup utilise Yaas, une autre application gratuite, pour séparer les instruments d’un morceau. Installez-la, ou indiquez où elle se trouve. Tout le reste fonctionne sans elle.</translation>
+    </message>
+    <message>
+        <source>This file is not a program.</source>
+        <translation>Ce fichier n’est pas un programme.</translation>
+    </message>
+    <message>
+        <source>Install Yaas…</source>
+        <translation>Installer Yaas…</translation>
+    </message>
+    <message>
+        <source>Locate…</source>
+        <translation>Localiser…</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
     </message>
 </context>
 <context>

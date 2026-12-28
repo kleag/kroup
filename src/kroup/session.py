@@ -20,6 +20,7 @@ from kroup.project import SUFFIX, CorrectedBeats, Project, ProjectError, is_proj
 from kroup.rhythm import Rhythm
 from kroup.settings import Settings
 from kroup.songs import common_title, find_others, find_songs, join_halves, other_half, track_name
+from kroup.splitter import Splitter
 from kroup.suggestions import Suggestions
 from kroup.track_model import TrackModel
 from kroup.trainer import Trainer
@@ -96,7 +97,7 @@ class Session(QObject):
     cutsChanged = Signal()
 
     def __init__(self, client, parent=None, library_file=None, detect_beats=detect,
-                 settings_file=None, lyrics_source=None):
+                 settings_file=None, lyrics_source=None, find_yaas=lambda: None):
         super().__init__(parent)
         self._client = client
         self._tracks = []
@@ -138,6 +139,8 @@ class Session(QObject):
         self._trainer = Trainer(self._transport, self._rhythm, self)
         self._lyrics = Lyrics(self._transport, lyrics_source, self)
         self._lyrics.changed.connect(self._check_modified)
+        self._splitter = Splitter(self._settings, find_yaas, self)
+        self._splitter.done.connect(self._split)
         self._use_library(self._library.load)
         self._show(self._library_problem)
 
@@ -176,6 +179,10 @@ class Session(QObject):
     @Property(QObject, constant=True)
     def lyrics(self):
         return self._lyrics
+
+    @Property(QObject, constant=True)
+    def splitter(self):
+        return self._splitter
 
     @Property(str, notify=loadingChanged)
     def loading(self):
@@ -434,6 +441,14 @@ class Session(QObject):
             self._show("")
             self._confirm(lambda: self._load(paths, adding=False))
 
+    @Slot()
+    def openSplit(self):
+        """Open the tracks that Yaas made."""
+        paths = self._splitter.paths
+        if self._thread is None and paths:
+            self._show("")
+            self._confirm(lambda: self._open_split(paths))
+
     @Property(float, notify=cutsChanged)
     def cutDuration(self):
         """How many seconds are cut from the song."""
@@ -482,10 +497,20 @@ class Session(QObject):
             for track in self._thread.tracks:
                 track.release()
             self._thread.tracks = []
+        self._splitter.close()
         self._suggestions.close()
         self._lyrics.close()
         self._rhythm.close()
         self._client.close()
+
+    def _split(self):
+        """Yaas is done. Open the tracks, unless the user is doing something else."""
+        if not self._tracks and self._thread is None and not self._opening:
+            self._open_split(self._splitter.paths)
+
+    def _open_split(self, paths):
+        self._splitter.dismiss()
+        self._load(paths, adding=False)
 
     def _local_paths(self, urls):
         """The paths of these URLs. Shows which ones have none."""
