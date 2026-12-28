@@ -309,5 +309,8 @@ class Splitter(QObject):
         if process in self._old:
             self._old.remove(process)
             process.deleteLater()
-        elif process is self._process and self._socket is None and not self._server.hasPendingConnections():
-            self._fail(self.tr("Yaas stopped before answering"), self._too_old())
+        elif process is self._process and self._socket is None:
+            # It may have connected, which is not always known before its end. This calls _connected().
+            self._server.waitForNewConnection(0)
+            if process is self._process and self._socket is None:
+                self._fail(self.tr("Yaas stopped before answering"), self._too_old())
