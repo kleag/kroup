@@ -441,6 +441,17 @@ class Session(QObject):
             self._show("")
             self._confirm(lambda: self._load(paths, adding=False))
 
+    @Property(bool, notify=projectChanged)
+    def canSplit(self):
+        """Whether the song is a single file, which could be split into tracks."""
+        return len(self._tracks) == 1
+
+    @Slot()
+    def splitSong(self):
+        """Split the only file of the song. It stays open meanwhile."""
+        if self.canSplit and self._thread is None:
+            self._splitter.start(QUrl.fromLocalFile(str(self._tracks[0].path)))
+
     @Slot()
     def openSplit(self):
         """Open the tracks that Yaas made."""

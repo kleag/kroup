@@ -66,6 +66,40 @@ def test_the_open_song_is_left_until_asked(gui, split, make_file):
     assert session.splitter.state == ""
 
 
+def test_the_open_song_is_split(gui, program, make_file):
+    client, session, window = gui
+    session.settings.setYaas(str(program))
+    item = window.findChild(QObject, "splitSongItem")
+    assert not session.canSplit
+    load(session.openFiles, [make_file("song.wav")], session)
+    click(window, "projectButton")
+    wait_for(lambda: item.property("visible"))
+    QTest.qWait(300)
+    click(window, "splitSongItem")
+    wait_for(lambda: session.splitter.state == "done")
+    assert session.splitter.title == "song" and names(session) == ["song"]
+    load(lambda _: session.openSplit(), None, session)
+    assert names(session) == ["bass", "vocals"]
+    assert not session.canSplit, "it already has tracks"
+    session.splitSong()
+    assert session.splitter.state == ""
+
+
+def test_the_open_song_is_split_once_yaas_is_found(gui, program, make_file):
+    client, session, window = gui
+    load(session.openFiles, [make_file("song.wav")], session)
+    click(window, "projectButton")
+    QTest.qWait(300)
+    click(window, "splitSongItem")
+    finder = window.findChild(QObject, "yaasFinder")
+    wait_for(lambda: finder.property("opened"))
+    dialog = window.findChild(QObject, "yaasDialog")
+    dialog.setProperty("selectedFile", QUrl.fromLocalFile(str(program)))
+    dialog.accepted.emit()
+    wait_for(lambda: session.splitter.state == "done")
+    assert session.splitter.title == "song"
+
+
 def test_the_waves_come_progressively(gui, split):
     client, session, window = gui
     split("wait.wav")

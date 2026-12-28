@@ -1,5 +1,9 @@
 # Nouveautés
 
+## 0.6.1
+
+- **Séparer les pistes de ce morceau**, dans le menu **Projet**, sépare l'enregistrement qui est ouvert.
+
 ## 0.6.0
 
 - **Séparer un morceau…** fait les pistes d'un morceau à partir de son enregistrement avec Yaas 1.2 ou plus récent,

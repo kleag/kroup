@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.1
+
+- **Split this song into tracks**, in the **Project** menu, splits the recording that is open.
+
 ## 0.6.0
 
 - **Split a song…** makes the tracks of a song from its recording with Yaas 1.2 or later, if it is
