@@ -24,6 +24,22 @@ as separate songs. Other files can still be opened together.
 The two mono files Ardour makes of a stereo one (`…%L.wav` and `…%R.wav`) are
 played as a single stereo track.
 
+## Split a song into tracks
+
+With only the recording of a song, Kroup can make its tracks with
+[Yaas](https://github.com/kleag/yaas), which separates the instruments. Yaas is optional:
+without it, everything else works the same. To use it from here,
+[install](https://kleag.github.io/yaas/installation/) Yaas 1.2 or later.
+
+**Split a song…**, or **Split a song into tracks…** in the **Project** menu, asks for a sound or
+video file. It can take several minutes, more without a graphics card, and the first time Yaas also
+downloads its model. Meanwhile, the bottom of the window shows the tracks replacing the recording, and
+you can go on playing another song: then only the progress is shown, unless the window is high enough. The tracks are then opened, or, when a song is already open,
+once you click **Open the tracks**. **Cancel**, or closing Kroup, stops it.
+
+The output folder, `yaas_tracks` in your home folder by default, and the model are those of the
+settings of Yaas. If Kroup does not find Yaas, tell where it is in the [settings](#settings).
+
 ## Mix the tracks
 
 ++m++ and ++s++ mute and solo the selected track, ++ctrl+up++ and ++ctrl+down++ change
@@ -194,4 +210,7 @@ of the song outside of any named part. When looping, it does not go back before 
 
 **Lyrics** are looked for when a song is opened, or only when you ask. To find them, the title
 of the song, taken from the names of its files or of its project, is sent to lrclib.net, with the
-version of Kroup. So is what you type to look for others. The network is used for nothing else.
+version of Kroup. So is what you type to look for others. Kroup uses the network for nothing else.
+
+**Yaas**, which is optional, [splits songs into tracks](#split-a-song-into-tracks). Kroup looks for it
+where it is usually installed; **Locate…** chooses another one.

@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 
-// Saves the project, suggests parts, opens the library, the settings and the discussions, and lists the songs used last.
+// Saves the project, suggests parts, splits a song, opens the library, the settings and the discussions, and lists the songs used last.
 Menu {
     id: menu
 
@@ -11,6 +11,7 @@ Menu {
     signal saveRequested()
     signal saveAsRequested()
     signal suggestionsRequested()
+    signal splitRequested()
     signal libraryRequested()
     signal settingsRequested()
 
@@ -46,6 +47,12 @@ Menu {
         side: menu.theme.keys("Shift+P")
         enabled: menu.hasSong
         onTriggered: menu.suggestionsRequested()
+    }
+    Entry {
+        objectName: "splitItem"
+        text: qsTr("Split a song into tracks…")
+        enabled: menu.session.splitter.state !== "running"
+        onTriggered: menu.splitRequested()
     }
     Entry {
         objectName: "libraryItem"
@@ -90,6 +97,6 @@ Menu {
             ToolTip.visible: hovered
             ToolTip.delay: 600
         }
-        onObjectAdded: (index, object) => menu.insertItem(8 + index, object)
+        onObjectAdded: (index, object) => menu.insertItem(9 + index, object)
     }
 }

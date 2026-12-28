@@ -37,6 +37,15 @@ ApplicationWindow {
             library.open()
     }
 
+    function chooseRecording() {
+        if (session.splitter.state === "running")
+            return
+        if (session.splitter.available())
+            recordingDialog.open()
+        else
+            yaasFinder.open()
+    }
+
     function save() {
         if (session.hasProject)
             session.save()
@@ -147,6 +156,31 @@ ApplicationWindow {
     }
 
     FileDialog {
+        id: recordingDialog
+        objectName: "recordingDialog"
+        title: qsTr("Split a song into tracks")
+        nameFilters: [qsTr("Audio and video files") + " (" + ["aac", "aif", "aiff", "flac", "m4a", "mp3", "oga",
+                          "ogg", "opus", "wav", "wma", "avi", "mkv", "mov", "mp4", "webm"]
+                          .map(suffix => "*." + suffix + " *." + suffix.toUpperCase()).join(" ") + ")",
+                      qsTr("All files") + " (*)"]
+        onAccepted: window.session.splitter.start(selectedFile)
+    }
+
+    FileDialog {
+        id: yaasDialog
+        objectName: "yaasDialog"
+        title: qsTr("Locate Yaas")
+        onAccepted: {
+            const found = window.session.splitter.locate(selectedFile)
+            yaasFinder.wrong = settingsView.wrongYaas = !found
+            if (found && yaasFinder.visible) {
+                yaasFinder.close()
+                window.chooseRecording()
+            }
+        }
+    }
+
+    FileDialog {
         id: saveDialog
         objectName: "saveDialog"
         title: qsTr("Save the project")
@@ -171,6 +205,14 @@ ApplicationWindow {
         id: settingsView
         theme: appTheme
         settings: window.session.settings
+        splitter: window.session.splitter
+        onLocateYaasRequested: yaasDialog.open()
+    }
+    YaasFinder {
+        id: yaasFinder
+        theme: appTheme
+        splitter: window.session.splitter
+        onLocateRequested: yaasDialog.open()
     }
     LyricSearch {
         id: lyricSearch
@@ -312,6 +354,7 @@ ApplicationWindow {
                         onSaveRequested: window.save()
                         onSaveAsRequested: window.saveAs()
                         onSuggestionsRequested: window.toggleSuggestions()
+                        onSplitRequested: window.chooseRecording()
                         onLibraryRequested: window.openLibrary()
                         onSettingsRequested: settingsView.open()
                     }
@@ -551,6 +594,14 @@ ApplicationWindow {
                         onClicked: window.chooseFolder()
                     }
                     FlatButton {
+                        objectName: "splitButton"
+                        theme: appTheme
+                        enabled: window.session.splitter.state !== "running"
+                        text: qsTr("Split a song…")
+                        tip: qsTr("Make the tracks of a song from its recording, with Yaas")
+                        onClicked: window.chooseRecording()
+                    }
+                    FlatButton {
                         objectName: "libraryButton"
                         visible: window.session.recents.length > 0
                         theme: appTheme
@@ -599,6 +650,12 @@ ApplicationWindow {
         }
 
         PlayingBar {
+            Layout.fillWidth: true
+            theme: appTheme
+            session: window.session
+        }
+
+        SplitBar {
             Layout.fillWidth: true
             theme: appTheme
             session: window.session
@@ -654,7 +711,7 @@ ApplicationWindow {
         anchors.fill: parent
         enabled: !window.session.loading && !partEditor.visible && !missingFiles.visible
                  && !unsavedPrompt.visible && !songList.visible && !library.visible
-                 && !settingsView.visible && !lyricSearch.visible
+                 && !settingsView.visible && !lyricSearch.visible && !yaasFinder.visible
                  && !window.session.confirming
         onEntered: drag => drag.accepted = drag.hasUrls
         onDropped: drop => {

@@ -24,6 +24,24 @@ morceaux séparés. Les autres fichiers peuvent quand même être ouverts ensemb
 Les deux fichiers mono qu'Ardour fait d'un fichier stéréo (`…%L.wav` et `…%R.wav`) sont lus comme
 une seule piste stéréo.
 
+## Séparer les pistes d'un morceau { #split-a-song-into-tracks }
+
+Avec seulement l'enregistrement d'un morceau, Kroup peut en faire les pistes avec
+[Yaas](https://github.com/kleag/yaas), qui sépare les instruments. Yaas est facultatif : sans lui, tout
+le reste fonctionne de la même façon. Pour l'utiliser d'ici,
+[installez](https://kleag.github.io/yaas/installation/) Yaas 1.2 ou plus récent.
+
+**Séparer un morceau…**, ou **Séparer les pistes d'un morceau…** dans le menu **Projet**, demande un fichier audio
+ou vidéo. Cela peut prendre plusieurs minutes, plus sans carte graphique, et la première fois Yaas
+télécharge aussi son modèle. Pendant ce temps, le bas de la fenêtre montre les pistes qui remplacent
+l'enregistrement, et vous pouvez continuer à jouer un autre morceau : seule la progression est alors
+affichée, sauf si la fenêtre est assez haute. Les pistes sont ensuite ouvertes,
+ou, quand un morceau est déjà ouvert, une fois que vous cliquez sur **Ouvrir les pistes**. **Annuler**,
+ou fermer Kroup, arrête la séparation.
+
+Le dossier de sortie, `yaas_tracks` dans votre dossier personnel par défaut, et le modèle sont ceux des
+réglages de Yaas. Si Kroup ne trouve pas Yaas, indiquez où il est dans les [réglages](#settings).
+
 ## Mixer les pistes { #mix-the-tracks }
 
 ++m++ et ++s++ rendent muette ou mettent en solo la piste sélectionnée, ++ctrl+"Haut"++ et
@@ -197,5 +215,8 @@ morceau en dehors de toute partie nommée. Dans une boucle, elle ne revient pas 
 
 **Les paroles** sont cherchées à l'ouverture d'un morceau, ou seulement quand vous le demandez. Pour
 les trouver, le titre du morceau, tiré des noms de ses fichiers ou de son projet, est envoyé à
-lrclib.net, avec la version de Kroup. Ce que vous tapez pour en chercher d'autres l'est aussi. Le
-réseau ne sert à rien d'autre.
+lrclib.net, avec la version de Kroup. Ce que vous tapez pour en chercher d'autres l'est aussi. Kroup
+n'utilise le réseau pour rien d'autre.
+
+**Yaas**, qui est facultatif, [sépare les pistes d'un morceau](#split-a-song-into-tracks). Kroup le
+cherche là où il est habituellement installé ; **Localiser…** en choisit un autre.

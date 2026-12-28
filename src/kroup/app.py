@@ -11,10 +11,11 @@ from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtQuickControls2 import QQuickStyle
 
-from kroup import __version__, beat_grid, i18n, waveform
+from kroup import __version__, beat_grid, i18n, split_waves, waveform
 from kroup.audio.client import EngineClient
 from kroup.lrclib import LrcLib
 from kroup.session import Session
+from kroup.yaas import find_yaas
 
 QML = Path(__file__).parent / "qml" / "Main.qml"
 
@@ -33,6 +34,7 @@ def create_window(session):
     """Load the QML window. The returned engine owns it."""
     waveform.register()
     beat_grid.register()
+    split_waves.register()
     engine = QQmlApplicationEngine()
     engine.setInitialProperties({"session": session})
     engine.load(QUrl.fromLocalFile(str(QML)))
@@ -59,7 +61,7 @@ def run(argv):
     i18n.install(app)
     session = Session(EngineClient(), library_file=os.path.join(data, "library.json"),
                       settings_file=os.path.join(config, "settings.ini"),
-                      lyrics_source=LrcLib(parent=app))
+                      lyrics_source=LrcLib(parent=app), find_yaas=find_yaas)
     try:
         engine = create_window(session)
         if not engine.rootObjects():

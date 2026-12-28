@@ -1,5 +1,10 @@
 # Nouveautés
 
+## Prochaine version
+
+- **Séparer un morceau…** fait les pistes d'un morceau à partir de son enregistrement avec Yaas 1.2 ou plus récent,
+  s'il est installé, et les montre pendant qu'elles sont séparées.
+
 ## 0.5.0
 
 - **Donner votre avis…**, dans le menu **Projet**, ouvre les discussions sur Kroup.

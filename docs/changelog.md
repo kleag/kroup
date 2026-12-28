@@ -1,5 +1,10 @@
 # Changelog
 
+## Next version
+
+- **Split a song…** makes the tracks of a song from its recording with Yaas 1.2 or later, if it is
+  installed, and shows them while they are separated.
+
 ## 0.5.0
 
 - **Give feedback…**, in the **Project** menu, opens the discussions about Kroup.
