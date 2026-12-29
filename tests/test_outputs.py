@@ -129,10 +129,16 @@ def test_choosing_one(gui):
     assert button.property("text").startswith("Automatic")
     client.outputs = SINKS
     wait_for(lambda: len(session.soundOutput.outputs) == 2)
+
+    def places():
+        return [window.findChild(QObject, name).y()
+                for name in ("automaticOutput", "outputItem0", "outputItem1")]
+
     for item, key, name in [("outputItem1", "alsa_output.hdmi", "HDMI"),
                             ("automaticOutput", "", "Automatic")]:
         click(window, "chooseOutput")
         wait_for(lambda: menu.property("opened"))
+        wait_for(lambda: places() == sorted(set(places())))  # the entries have just been shown
         click(window, item)
         wait_for(lambda: not menu.property("visible"))
         assert client.output == session.soundOutput.chosen == key

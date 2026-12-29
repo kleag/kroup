@@ -4,7 +4,8 @@
 
 - la **sortie audio** se choisit dans les réglages ;
 - sur Linux, Kroup dit quand le paquet `pipewire-alsa` manque, au lieu de jouer peut-être là où
-  personne ne l'entend.
+  personne ne l'entend ;
+- Kroup ne se fige plus quand Yaas se termine très vite.
 
 ## 0.6.1
 
