@@ -148,6 +148,8 @@ uv tool uninstall kroup     # or: pipx uninstall kroup
 - The system must be the 64-bit Raspberry Pi OS 13 (Trixie) or later. Qt does not
   provide its Python packages for the 32-bit system, nor for version 12 (Bookworm).
   `uname -m` must print `aarch64`, and `grep VERSION= /etc/os-release` version 13.
+- Also run `sudo apt install pipewire-alsa`. It sends the sound to the output chosen in the
+  volume menu. Without it, the sound may go to HDMI, even with a USB audio interface.
 - The window is too wide for the small touch screens:
   use a monitor.
 - The Raspberry Pi 5 has no headphone output: use HDMI, Bluetooth or a USB
@@ -156,11 +158,10 @@ uv tool uninstall kroup     # or: pipx uninstall kroup
   one. A song of 5 minutes with 6 tracks takes about 600 MB, so 4 GB of memory are
   comfortable.
 
-!!! warning "Not tried on a real one yet"
-    The package is tested automatically on Debian 13 for ARM, and its libraries on an
-    imitation of the processor of the Raspberry Pi 4. The smoothness of the sound and of
-    the display is still to be confirmed: [tell us](https://github.com/kleag/kroup/issues) how it
-    works on yours.
+!!! note "Tried on a Raspberry Pi 400"
+    Kroup plays songs on a Raspberry Pi 400, which has the processor of the Raspberry Pi 4 and 4 GB of
+    memory, with Raspberry Pi OS 13 and a USB audio interface. Nobody has told us about the Raspberry
+    Pi 5 yet: [tell us](https://github.com/kleag/kroup/issues) how it works on yours.
 
 ## Where your data is
 
@@ -191,6 +192,10 @@ macOS, choose **Go > Go to Folder…** in the Finder, and paste it there.
 
 **`Cannot open the audio output: PortAudio library not found`**
 :   Install `libportaudio2` as shown above.
+
+**Linux: Kroup plays, but there is no sound, although other applications have some**
+:   Kroup may be playing on another output, such as HDMI. If your system uses PipeWire, as Raspberry Pi
+    OS does, run `sudo apt install pipewire-alsa`, then start Kroup again.
 
 **`Could not load the Qt platform plugin "xcb"`**
 :   Install the `libxcb` packages as shown above.
