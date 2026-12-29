@@ -123,6 +123,18 @@ def test_the_waves_leave_room_for_the_open_song(gui, split, make_file):
     wait_for(waves.isVisible)
 
 
+def test_yaas_ends_before_it_is_heard(gui, split):
+    client, session, window = gui
+    split("song.wav")
+    splitter = session.splitter
+    server, process = splitter._server, splitter._process
+    assert process.waitForFinished(20000)  # tells it at once, before the connection
+    assert splitter.state == "running"
+    assert not server.isListening(), "Qt would wait for another connection, and freeze"
+    wait_for(lambda: splitter.state != "running")
+    wait_for(lambda: session.tracks.rowCount() == 2)
+
+
 def test_cancelling_tells_yaas(gui, split, tmp_path):
     client, session, window = gui
     split("wait.wav")

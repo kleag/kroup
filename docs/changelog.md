@@ -4,7 +4,8 @@
 
 - the **audio output** can be chosen in the settings;
 - on Linux, Kroup tells when the package `pipewire-alsa` is missing, instead of maybe playing where
-  nobody hears it.
+  nobody hears it;
+- Kroup no longer freezes when Yaas ends very quickly.
 
 ## 0.6.1
 

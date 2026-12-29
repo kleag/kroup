@@ -311,6 +311,8 @@ class Splitter(QObject):
             process.deleteLater()
         elif process is self._process and self._socket is None:
             # It may have connected, which is not always known before its end. This calls _connected().
-            self._server.waitForNewConnection(0)
+            server = self._server
+            server.waitForNewConnection(0)
+            server.close()  # otherwise Qt may accept this connection again, and wait forever
             if process is self._process and self._socket is None:
                 self._fail(self.tr("Yaas stopped before answering"), self._too_old())
