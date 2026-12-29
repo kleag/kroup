@@ -1,6 +1,6 @@
 # Nouveautés
 
-## Prochaine version
+## 0.6.2
 
 - la **sortie audio** se choisit dans les réglages ;
 - sur Linux, Kroup dit quand le paquet `pipewire-alsa` manque, au lieu de jouer peut-être là où
