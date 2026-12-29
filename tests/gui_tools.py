@@ -26,6 +26,7 @@ class FakeClient:
         self.tracks = []
         self.gains = []
         self.errors = []
+        self.output, self.outputs = "", []
 
     @property
     def heard(self):
@@ -61,6 +62,12 @@ class FakeClient:
 
     def pause_on(self, unit, back=None):
         self.playing, self.stopping, self.back = not self.stopping, unit, back
+
+    def set_output(self, output):
+        self.output = output
+
+    def ask_outputs(self):
+        pass
 
     def play_once(self, start, end):
         self.position, self.playing, self.once = start, True, (start, end)

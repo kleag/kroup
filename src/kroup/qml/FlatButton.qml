@@ -33,6 +33,8 @@ AbstractButton {
         Text {
             id: label
             anchors.centerIn: parent
+            width: Math.min(implicitWidth, button.width - 12)
+            elide: Text.ElideMiddle
             visible: !button.symbol
             text: button.text
             textFormat: Text.PlainText

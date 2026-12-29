@@ -9,9 +9,10 @@ import signal
 from multiprocessing.shared_memory import SharedMemory
 
 from .cuts import cut_audio
-from .loader import CHANNELS, as_array
+from .loader import as_array
 from .messages import QT_TRANSLATE_NOOP, Message
 from .mixer import Mixer
+from .outputs import Outputs
 
 # Slots of the status array, written here and read by the interface.
 # The loop is there once it has started again, so that what is heard may be
@@ -23,21 +24,15 @@ from .mixer import Mixer
 STATUS_SIZE = 12
 NO_COUNT_IN = -2 ** 62  # before any position
 
-LATENCY_SECONDS = 0.1  # we only play back, so safety matters more than speed
 POLL_SECONDS = 0.1
 
 
-def open_output(rate, callback):
-    import sounddevice as sd
-    return sd.OutputStream(samplerate=rate, channels=CHANNELS, dtype="float32",
-                           latency=LATENCY_SECONDS, callback=callback)
-
-
 class Engine:
-    def __init__(self, connection, status, open_stream=open_output):
+    def __init__(self, connection, status, outputs=None):
         self.connection = connection
         self.status = status
-        self.open_stream = open_stream
+        self.outputs = outputs or Outputs()
+        self.problem = None  # already told about the output
         self.mixer = Mixer()
         self.stream = None
         self.rate = 0
@@ -68,6 +63,10 @@ class Engine:
     def handle(self, command, *args):
         if command == "tracks":
             self.set_tracks(*args)
+        elif command == "output":
+            self.set_output(*args)
+        elif command == "outputs":
+            self.list_outputs()
         else:
             if command in ("play", "once") and not self.ensure_stream():
                 return
@@ -98,12 +97,34 @@ class Engine:
         if tracks:
             self.ensure_stream()
 
+    def set_output(self, output):
+        self.outputs.chosen = output
+        self.problem = None
+        if self.stream is not None:
+            self.close_stream()
+            if not self.ensure_stream():
+                self.mixer.post("pause")
+
+    def list_outputs(self):
+        """Send the outputs. What was plugged in while playing may only be seen once paused."""
+        opened = self.stream is not None
+        try:
+            if not self.status[PLAYING]:
+                self.close_stream()
+                self.outputs.refresh()
+            outputs = self.outputs.list()
+        except Exception:  # PortAudio missing: playing tells it
+            outputs = []
+        self.connection.send(("outputs", outputs))
+        if opened:
+            self.ensure_stream()
+
     def ensure_stream(self):
         if self.stream is not None and self.stream.active:
             return True
         self.close_stream()
         try:
-            self.stream = self.open_stream(self.rate, self.callback)
+            self.stream = self.outputs.open(self.rate, self.callback)
             self.stream.start()
             self.status[LATENCY] = int(self.stream.latency * self.rate)
         except Exception as error:  # PortAudio missing, no device, bad rate...
@@ -111,6 +132,10 @@ class Engine:
             self.connection.send(("error", Message(
                 QT_TRANSLATE_NOOP("audio", "Cannot open the audio output: {error}"), error=error)))
             return False
+        if self.outputs.problem != self.problem:  # once is enough
+            self.problem = self.outputs.problem
+            if self.problem:
+                self.connection.send(("error", self.problem))
         return True
 
     def close_stream(self):

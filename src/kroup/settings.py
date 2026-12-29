@@ -5,6 +5,8 @@ from PySide6.QtCore import Property, QObject, QSettings, Signal, Slot
 RETURN_ON_PAUSE = "playback/return_on_pause"
 DOWNLOAD_LYRICS = "lyrics/download"
 YAAS = "split/yaas"
+OUTPUT = "playback/output"
+OUTPUT_NAME = "playback/output_name"
 
 
 class Settings(QObject):
@@ -19,6 +21,8 @@ class Settings(QObject):
         self._return_on_pause = self._read(RETURN_ON_PAUSE, False)
         self._download_lyrics = self._read(DOWNLOAD_LYRICS, True)
         self._yaas = self._read(YAAS, "")
+        self._output = self._read(OUTPUT, "")
+        self._output_name = self._read(OUTPUT_NAME, "")
 
     @Property(bool, notify=changed)
     def returnOnPause(self):
@@ -55,6 +59,22 @@ class Settings(QObject):
             self._yaas = path
             self.changed.emit()
             self._write(YAAS, path)
+
+    @property
+    def output(self):
+        """The identifier of the audio output, empty for that of the system. See sound_output.py."""
+        return self._output
+
+    @property
+    def output_name(self):
+        """What to call it, even when it is not connected."""
+        return self._output_name
+
+    def set_output(self, output, name):
+        self._output, self._output_name = output, name
+        self.changed.emit()
+        self._write(OUTPUT, output)
+        self._write(OUTPUT_NAME, name)
 
     def _read(self, key, default):
         return self._file.value(key, default, type=type(default)) if self._file else default

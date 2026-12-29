@@ -22,6 +22,7 @@ class Transport(QObject):
     trainingChanged = Signal()
     returned = Signal(float)  # paused, and back at the start of a part or of the song
     error = Signal(str)
+    outputsFound = Signal(list)  # (identifier, name) of the audio outputs
 
     def __init__(self, client, parts, settings, parent=None):
         super().__init__(parent)
@@ -40,6 +41,7 @@ class Transport(QObject):
         self._loop = None  # what the client was told
         self._limited_count = 0
         self._limited_at = None
+        self._outputs = []
         self._state = (0.0, False, False, 0, False, False, 0)
         self._timer = QTimer(self, interval=REFRESH_MS)
         self._timer.timeout.connect(self.refresh)
@@ -70,6 +72,9 @@ class Transport(QObject):
     def refresh(self):
         for message in self._client.poll():
             self.error.emit(translated(message))
+        if self._client.outputs != self._outputs:
+            self._outputs = self._client.outputs
+            self.outputsFound.emit(self._outputs)
         count, now = self._client.limited, time.monotonic()
         if count > self._limited_count:
             self._limited_at = now

@@ -213,6 +213,10 @@ bibliothèque ne supprime aucun fichier.
 ++ctrl+comma++, ou **Réglages…** dans le menu **Projet**, ouvre les réglages. Ils s'appliquent à tous
 les morceaux.
 
+**La sortie audio** est l'endroit où le son est joué. **Automatique** suit le choix du système. Si la
+sortie choisie n'est pas connectée, Kroup le dit et joue sur celle du système. Ce que vous branchez est
+trouvé à l'ouverture des réglages, mais sur certains systèmes seulement quand le morceau est en pause.
+
 **En mettant en pause**, la lecture peut rester là, ou revenir au début de la partie en cours, ou du
 morceau en dehors de toute partie nommée. Dans une boucle, elle ne revient pas avant la boucle.
 

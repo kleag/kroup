@@ -210,6 +210,10 @@ not delete any file.
 ++ctrl+comma++, or **Settings…** in the **Project** menu, opens the settings. They apply
 to all songs.
 
+**Audio output** is where the sound is played. **Automatic** follows the choice of the system. If the
+chosen output is not connected, Kroup says it and plays on that of the system. What you connect is
+found when the settings are opened, but on some systems only once the song is paused.
+
 **When pausing**, playback can stay there, or go back to the start of the current part, or
 of the song outside of any named part. When looping, it does not go back before the loop.
 

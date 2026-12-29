@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.2
+
+- the **audio output** can be chosen in the settings;
+- on Linux, Kroup tells when the package `pipewire-alsa` is missing, instead of maybe playing where
+  nobody hears it.
+
 ## 0.6.1
 
 - **Split this song into tracks**, in the **Project** menu, splits the recording that is open.
