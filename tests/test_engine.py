@@ -15,6 +15,20 @@ from kroup.audio.pulse import Pulse
 FLAGS = SimpleNamespace(output_underflow=False)
 
 
+class FakeOutputs:
+    """Opens streams without any sound card."""
+
+    def __init__(self, open_stream):
+        self.open, self.chosen, self.problem = open_stream, "", None
+        self.refreshed, self.found = 0, [("usb", "USB interface")]
+
+    def refresh(self):
+        self.refreshed += 1
+
+    def list(self):
+        return self.found
+
+
 class FakeStream:
     latency = 0.1
 
@@ -56,7 +70,7 @@ def make_engine():
 
     def make(open_stream):
         ours, theirs = Pipe()
-        engines.append(Engine(theirs, [0] * STATUS_SIZE, open_stream))
+        engines.append(Engine(theirs, [0] * STATUS_SIZE, FakeOutputs(open_stream)))
         return ours, engines[-1]
     yield make
     for engine in engines:
@@ -230,6 +244,60 @@ def test_output_lost_while_playing(make_engine, make_track):
     assert not engine.status[PLAYING] and engine.status[POSITION] == 100
     engine.handle("play")
     assert engine.stream.active
+
+
+def test_the_output_changes_while_playing(make_engine, make_track):
+    ours, engine = make_engine(FakeStream)
+    engine.handle("output", "usb")
+    assert engine.stream is None, "nothing to play yet"
+    engine.handle("tracks", 1, describe(make_track()), [1.0], 44100, True)
+    engine.handle("play")
+    engine.stream.pull(100)
+    first = engine.stream
+    engine.handle("output", "")
+    assert engine.outputs.chosen == "" and not first.active and engine.stream.active
+    engine.stream.pull(100)
+    assert engine.status[PLAYING] and engine.status[POSITION] == 200
+
+
+def test_the_new_output_does_not_open(make_engine, make_track):
+    def fail(rate, callback):
+        raise RuntimeError("busy")
+    ours, engine = make_engine(FakeStream)
+    engine.handle("tracks", 1, describe(make_track()), [1.0], 44100, True)
+    engine.handle("play")
+    engine.stream.pull(100)
+    engine.outputs.open = fail
+    engine.handle("output", "usb")
+    engine.check()
+    assert ours.recv()[0] == "tracks"
+    assert "busy" in ours.recv()[1]
+    assert not engine.status[PLAYING] and engine.status[POSITION] == 100
+
+
+def test_listing_the_outputs_does_not_interrupt_the_sound(make_engine, make_track):
+    ours, engine = make_engine(FakeStream)
+    engine.handle("outputs")
+    assert ours.recv() == ("outputs", [("usb", "USB interface")])
+    assert engine.outputs.refreshed == 1 and engine.stream is None
+    engine.handle("tracks", 1, describe(make_track()), [1.0], 44100, True)
+    engine.handle("outputs")
+    assert engine.outputs.refreshed == 2 and engine.stream.active, "ready to play again"
+    engine.handle("play")
+    engine.stream.pull(100)
+    stream = engine.stream
+    engine.handle("outputs")
+    assert engine.outputs.refreshed == 2 and engine.stream is stream and stream.active
+
+
+def test_a_problem_with_the_output_is_told_once(make_engine, make_track):
+    ours, engine = make_engine(FakeStream)
+    engine.outputs.problem = "wrong output"
+    engine.handle("tracks", 1, describe(make_track()), [1.0], 44100, True)
+    engine.close_stream()
+    engine.handle("play")
+    assert [ours.recv() for _ in range(2)] == [("tracks", 1), ("error", "wrong output")]
+    assert not ours.poll()
 
 
 def wait_for(condition):

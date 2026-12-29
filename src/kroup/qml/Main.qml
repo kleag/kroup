@@ -210,6 +210,7 @@ ApplicationWindow {
         theme: appTheme
         settings: window.session.settings
         splitter: window.session.splitter
+        soundOutput: window.session.soundOutput
         onLocateYaasRequested: yaasDialog.open()
     }
     YaasFinder {

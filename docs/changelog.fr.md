@@ -1,5 +1,11 @@
 # Nouveautés
 
+## Prochaine version
+
+- la **sortie audio** se choisit dans les réglages ;
+- sur Linux, Kroup dit quand le paquet `pipewire-alsa` manque, au lieu de jouer peut-être là où
+  personne ne l'entend.
+
 ## 0.6.1
 
 - **Séparer les pistes de ce morceau**, dans le menu **Projet**, sépare l'enregistrement qui est ouvert.

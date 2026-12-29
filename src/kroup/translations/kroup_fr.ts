@@ -575,6 +575,17 @@
     </message>
 </context>
 <context>
+    <name>OutputMenu</name>
+    <message>
+        <source>Automatic</source>
+        <translation>Automatique</translation>
+    </message>
+    <message>
+        <source>not connected</source>
+        <translation>non connectée</translation>
+    </message>
+</context>
+<context>
     <name>PartEditor</name>
     <message>
         <source>Name: intro, verse, solo…</source>
@@ -907,6 +918,14 @@
     <message>
         <source>Settings</source>
         <translation>Réglages</translation>
+    </message>
+    <message>
+        <source>Audio output</source>
+        <translation>Sortie audio</translation>
+    </message>
+    <message>
+        <source>Automatic</source>
+        <translation>Automatique</translation>
     </message>
     <message>
         <source>When pausing (Space)</source>
@@ -1420,6 +1439,14 @@
     <message>
         <source>the file contains no audio</source>
         <translation>le fichier ne contient pas de son</translation>
+    </message>
+    <message>
+        <source>The sound may come out of the wrong output: install the package {package}, then start Kroup again.</source>
+        <translation>Le son peut sortir au mauvais endroit : installez le paquet {package}, puis redémarrez Kroup.</translation>
+    </message>
+    <message>
+        <source>The chosen audio output is not connected: another one is used.</source>
+        <translation>La sortie audio choisie n’est pas connectée : une autre est utilisée.</translation>
     </message>
 </context>
 </TS>

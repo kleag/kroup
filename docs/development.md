@@ -59,6 +59,7 @@ They are not signed: this needs a paid Apple account, and a certificate for Wind
   `pulse.py` tells the mixer where the beats are, and the interface which one is heard. `stretcher.py` changes the speed of the mix, looped or not.
   `engine.py` runs it in a separate process, because a busy interface would
   otherwise make the sound drop out.
+  `outputs.py` lists the audio outputs and opens the chosen one, through PipeWire if it runs.
   `client.py` controls that process; `loader.py` decodes files into shared memory.
   `cuts.py` leaves parts of the tracks out: everything else only knows the song that
   remains, whose frame 0 is its new start.

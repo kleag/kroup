@@ -198,7 +198,8 @@ fichiers. Sur macOS, choisissez **Aller > Aller au dossier…** dans le Finder, 
 
 **Linux : Kroup joue, mais sans aucun son, alors que d'autres applications en ont**
 :   Kroup joue peut-être sur une autre sortie, comme le HDMI. Si votre système utilise PipeWire, comme
-    Raspberry Pi OS, lancez `sudo apt install pipewire-alsa`, puis redémarrez Kroup.
+    Raspberry Pi OS, lancez `sudo apt install pipewire-alsa`, puis redémarrez Kroup. Sinon, choisissez la
+    sortie audio dans les [réglages](usage.md#settings).
 
 **`Could not load the Qt platform plugin "xcb"`**
 :   Installez les paquets `libxcb` comme indiqué plus haut.

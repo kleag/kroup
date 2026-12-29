@@ -19,6 +19,7 @@ from kroup.practice import Practice
 from kroup.project import SUFFIX, CorrectedBeats, Project, ProjectError, is_project
 from kroup.rhythm import Rhythm
 from kroup.settings import Settings
+from kroup.sound_output import SoundOutput
 from kroup.songs import common_title, find_others, find_songs, join_halves, other_half, track_name
 from kroup.splitter import Splitter
 from kroup.suggestions import Suggestions
@@ -129,6 +130,8 @@ class Session(QObject):
             lambda: client.set_gains(self._model.gains()))
         self._transport = Transport(client, self._parts, self._settings, self)
         self._transport.error.connect(self._show)
+        self._sound_output = SoundOutput(client, self._settings, self)
+        self._transport.outputsFound.connect(self._sound_output.set_outputs)
         self._transport.speedChanged.connect(self._check_modified)
         self._rhythm = Rhythm(client, self._transport, detect_beats, self)
         self._rhythm.error.connect(self._show_more)
@@ -163,6 +166,10 @@ class Session(QObject):
     @Property(QObject, constant=True)
     def settings(self):
         return self._settings
+
+    @Property(QObject, constant=True)
+    def soundOutput(self):
+        return self._sound_output
 
     @Property(QObject, constant=True)
     def rhythm(self):

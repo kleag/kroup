@@ -31,6 +31,8 @@ class EngineClient:
         self._pulse = NO_PULSE
         self._metronome = (False, 1.0)
         self._count_in = (0, False)
+        self._output = ""
+        self.outputs = []  # (identifier, name), as last asked
 
     # Status
 
@@ -166,6 +168,18 @@ class EngineClient:
         if self._alive():  # otherwise sent at the next start
             self._send("count_in", self._count_in)
 
+    def set_output(self, output):
+        """Choose where to play: the identifier of an output, or "" to let the system choose."""
+        self._output = output
+        if self._alive():  # otherwise sent at the next start
+            self._send("output", output)
+
+    def ask_outputs(self):
+        """Look for the outputs. poll() puts them in `outputs` once they are known."""
+        if not self._alive():
+            self._start()
+        self._send("outputs")
+
     def play_once(self, start, end):
         """Play a part of the song then stop, even when a loop is set."""
         self._command("once", (start, end))
@@ -191,7 +205,7 @@ class EngineClient:
         self._command("seek", int(frame))
 
     def poll(self):
-        """Return the error messages received since the last call."""
+        """Return the error messages received since the last call, and update the outputs."""
         errors = []
         if self._process is None:
             return errors
@@ -201,6 +215,8 @@ class EngineClient:
                 kind, value = self._connection.recv()
                 if kind == "tracks":
                     self._release(value)
+                elif kind == "outputs":
+                    self.outputs = value
                 else:
                     errors.append(value)
         except (EOFError, OSError):
@@ -235,6 +251,7 @@ class EngineClient:
             name="kroup-audio", daemon=True)
         self._process.start()
         remote.close()
+        self._send("output", self._output)
         self._send("speed", self._speed)
         if self._training:
             self._send("train", self._training)
@@ -242,7 +259,8 @@ class EngineClient:
         self._send("beats", self._pulse)
         self._send("metronome", self._metronome)
         self._send("count_in", self._count_in)
-        self._send_tracks(True)
+        if self._generation:  # otherwise it only looks for the outputs
+            self._send_tracks(True)
 
     def _discard_process(self):
         self._process.kill()
