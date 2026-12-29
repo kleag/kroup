@@ -46,6 +46,9 @@ uv tool install kroup
 kroup
 ```
 
+On Raspberry Pi OS, also run `sudo apt install pipewire-alsa`: without it, the sound may go to HDMI
+instead of the output you chose.
+
 The [documentation](https://kleag.github.io/kroup/installation/) tells about the other
 systems, and what to do if it does not start.
 

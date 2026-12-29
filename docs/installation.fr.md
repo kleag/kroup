@@ -154,15 +154,17 @@ uv tool uninstall kroup     # ou : pipx uninstall kroup
 - Le système doit être Raspberry Pi OS 13 (Trixie) 64 bits ou plus récent. Qt ne fournit pas ses paquets
   Python pour le système 32 bits, ni pour la version 12 (Bookworm). `uname -m` doit afficher `aarch64`,
   et `grep VERSION= /etc/os-release` la version 13.
+- Lancez aussi `sudo apt install pipewire-alsa`. Ce paquet envoie le son vers la sortie choisie dans le
+  menu du volume. Sans lui, le son peut aller vers le HDMI, même avec une interface audio USB.
 - La fenêtre est trop large pour les petits écrans tactiles : utilisez un moniteur.
 - Le Raspberry Pi 5 n'a pas de sortie casque : utilisez le HDMI, le Bluetooth ou une interface audio USB.
 - Toutes les pistes sont gardées en mémoire, sans compression : environ 20 Mo par minute pour chacune. Un
   morceau de 5 minutes avec 6 pistes prend environ 600 Mo, donc 4 Go de mémoire sont confortables.
 
-!!! warning "Pas encore essayé sur un vrai"
-    Le paquet est testé automatiquement sur Debian 13 pour ARM, et ses bibliothèques sur une imitation du
-    processeur du Raspberry Pi 4. La fluidité du son et de l'affichage reste à confirmer :
-    [dites-nous](https://github.com/kleag/kroup/issues) comment il marche chez vous.
+!!! note "Essayé sur un Raspberry Pi 400"
+    Kroup joue des morceaux sur un Raspberry Pi 400, qui a le processeur du Raspberry Pi 4 et 4 Go de
+    mémoire, avec Raspberry Pi OS 13 et une interface audio USB. Personne ne nous a encore parlé du
+    Raspberry Pi 5 : [dites-nous](https://github.com/kleag/kroup/issues) comment il marche chez vous.
 
 ## Où sont vos données { #where-your-data-is }
 
@@ -193,6 +195,10 @@ fichiers. Sur macOS, choisissez **Aller > Aller au dossier…** dans le Finder, 
 
 **`Impossible d’ouvrir la sortie audio : PortAudio library not found`**
 :   Installez `libportaudio2` comme indiqué plus haut.
+
+**Linux : Kroup joue, mais sans aucun son, alors que d'autres applications en ont**
+:   Kroup joue peut-être sur une autre sortie, comme le HDMI. Si votre système utilise PipeWire, comme
+    Raspberry Pi OS, lancez `sudo apt install pipewire-alsa`, puis redémarrez Kroup.
 
 **`Could not load the Qt platform plugin "xcb"`**
 :   Installez les paquets `libxcb` comme indiqué plus haut.
