@@ -3,11 +3,8 @@
 ## 0.7.0
 
 - un morceau peut avoir plusieurs étiquettes, et chacune peut être retirée. Triée par étiquette, la
-  bibliothèque le montre sous chacune d'elles. Kroup 0.6.3 et les versions précédentes ne peuvent plus lire
-  la bibliothèque dès qu'un morceau a plusieurs étiquettes.
-
-## 0.6.3
-
+  bibliothèque le montre sous chacune d'elles. Kroup 0.6.2 et les versions précédentes ne peuvent plus lire
+  la bibliothèque dès qu'un morceau a plusieurs étiquettes ;
 - un message indique ce qui est encore recherché en arrière-plan à l'ouverture d'un morceau : les temps,
   les parties et les paroles ;
 - sur Linux, le nom proposé pour enregistrer un morceau n'est plus celui du morceau enregistré avant.
