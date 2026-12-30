@@ -52,7 +52,7 @@ def test_each_work_is_told(gui, held, make_file):
     assert gone(window)
     load(session.openFiles, [make_file("Tin River_vocals.wav", 20)], session)
     assert works(window) == [BEATS, LYRICS]
-    assert not gone(window)
+    wait_for(lambda: not gone(window))  # it fades in
     assert window.findChild(QObject, "works").property("text") == f"{BEATS}\n{LYRICS}"
     beats.allowed.set()
     wait_for(lambda: works(window) == [PARTS, LYRICS])
