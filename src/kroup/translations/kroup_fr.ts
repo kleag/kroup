@@ -1372,6 +1372,21 @@
     </message>
 </context>
 <context>
+    <name>WorkNotice</name>
+    <message>
+        <source>Finding the beats…</source>
+        <translation>Recherche des temps…</translation>
+    </message>
+    <message>
+        <source>Looking for the parts…</source>
+        <translation>Recherche des parties…</translation>
+    </message>
+    <message>
+        <source>Looking for the lyrics…</source>
+        <translation>Recherche des paroles…</translation>
+    </message>
+</context>
+<context>
     <name>YaasFinder</name>
     <message>
         <source>Yaas was not found</source>

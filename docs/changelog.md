@@ -1,5 +1,10 @@
 # Changelog
 
+## Next version
+
+- a notice tells what is still being looked for in the background when a song is opened: the beats, the
+  parts and the lyrics.
+
 ## 0.6.2
 
 - the **audio output** can be chosen in the settings;
