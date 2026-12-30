@@ -1,5 +1,9 @@
 # Nouveautés
 
+## 0.6.3
+
+- sur Linux, le nom proposé pour enregistrer un morceau n'est plus celui du morceau enregistré avant.
+
 ## 0.6.2
 
 - la **sortie audio** se choisit dans les réglages ;

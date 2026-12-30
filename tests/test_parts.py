@@ -293,6 +293,31 @@ def test_saving_the_first_time_asks_where_then_closes(song, tmp_path):
     assert not window.isVisible()
 
 
+def test_each_song_is_saved_with_a_new_dialog(song, make_file, tmp_path):
+    """The dialog of the Linux desktops, not the one of the tests, proposes its previous answer again."""
+    _, session, window = song
+
+    def ask():
+        QTest.keyClick(window, Qt.Key.Key_S, CTRL | Qt.KeyboardModifier.ShiftModifier)
+        QTest.qWait(50)
+        [dialog] = window.findChildren(QObject, "saveDialog")
+        assert dialog.property("visible")
+        return dialog
+
+    first = ask()
+    assert first.property("selectedFile") == url(tmp_path / "a.kroup")
+    gone = []
+    first.destroyed.connect(lambda: gone.append(True))
+    ask()
+    assert not gone, "it is already open"
+    first.reject()
+    session.saveAs(url(tmp_path / "p.kroup"))
+    load(session.openFiles, [make_file("b.wav")], session)
+    second = ask()
+    assert gone and second.property("selectedFile") == url(tmp_path / "b.kroup")
+    second.reject()
+
+
 class Browser(QObject):
     """Receives the pages to open, instead of the browser."""
 
