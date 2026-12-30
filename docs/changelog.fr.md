@@ -1,6 +1,6 @@
 # Nouveautés
 
-## Prochaine version
+## 0.7.0
 
 - un morceau peut avoir plusieurs étiquettes, et chacune peut être retirée. Triée par étiquette, la
   bibliothèque le montre sous chacune d'elles. Kroup 0.6.3 et les versions précédentes ne peuvent plus lire

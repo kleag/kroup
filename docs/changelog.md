@@ -1,6 +1,6 @@
 # Changelog
 
-## Next version
+## 0.7.0
 
 - a song can have several labels, and each of them can be removed. Sorted by label, the library shows it
   under each one. Kroup 0.6.3 and older cannot read the library once a song has several labels.
