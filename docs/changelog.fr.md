@@ -1,12 +1,9 @@
 # Nouveautés
 
-## Prochaine version
-
-- un message indique ce qui est encore recherché en arrière-plan à l'ouverture d'un morceau : les temps,
-  les parties et les paroles.
-
 ## 0.6.3
 
+- un message indique ce qui est encore recherché en arrière-plan à l'ouverture d'un morceau : les temps,
+  les parties et les paroles ;
 - sur Linux, le nom proposé pour enregistrer un morceau n'est plus celui du morceau enregistré avant.
 
 ## 0.6.2
