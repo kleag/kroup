@@ -39,6 +39,7 @@ class SectionThread(QThread):
 
 class Suggestions(QAbstractListModel):
     shownChanged = Signal()
+    busyChanged = Signal()
     error = Signal(str)
 
     def __init__(self, parts, transport, rhythm, parent=None):
@@ -55,6 +56,7 @@ class Suggestions(QAbstractListModel):
         self._moved = {}  # where they were found: where they are now
         self._rows = []  # (start, end, where it was found)
         self._thread = None
+        self._told_busy = False
         self._outdated = False  # whether what the thread looks for has changed
         self._searching = None  # the beats the thread uses
         self._song = object()  # another one when the tracks change
@@ -91,6 +93,16 @@ class Suggestions(QAbstractListModel):
     def shown(self):
         return self._shown
 
+    @Property(bool, notify=busyChanged)
+    def busy(self):
+        """Whether parts to show are being looked for."""
+        return self._shown and self._thread is not None
+
+    def _tell_busy(self):
+        if self.busy != self._told_busy:
+            self._told_busy = self.busy
+            self.busyChanged.emit()
+
     @Slot(bool)
     def setShown(self, shown):
         """Hide all the suggestions, or show them again, with those that were dismissed."""
@@ -102,6 +114,7 @@ class Suggestions(QAbstractListModel):
         self.shownChanged.emit()
         self._refresh()
         self._search()
+        self._tell_busy()
 
     @Slot(int)
     def dismiss(self, row):
@@ -169,6 +182,7 @@ class Suggestions(QAbstractListModel):
         song, self._searching = self._song, self._rhythm.beats
         thread.finished.connect(lambda: self._searched(thread, song))
         thread.start()
+        self._tell_busy()
 
     def _searched(self, thread, song):
         self._thread = None
@@ -177,9 +191,11 @@ class Suggestions(QAbstractListModel):
             self._spectrum = thread.spectrum
         if self._outdated:
             self._search()
+            self._tell_busy()  # it may have to wait for the beats
             return
         self._found = thread.found
         self._refresh()
+        self._tell_busy()
         if thread.error:
             self.error.emit(thread.error)
 

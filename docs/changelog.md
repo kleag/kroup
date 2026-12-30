@@ -4,6 +4,8 @@
 
 - a song can have several labels, and each of them can be removed. Sorted by label, the library shows it
   under each one. Kroup 0.6.3 and older cannot read the library once a song has several labels.
+- a notice tells what is still being looked for in the background when a song is opened: the beats, the
+  parts and the lyrics.
 
 ## 0.6.3
 

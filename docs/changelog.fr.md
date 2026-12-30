@@ -5,6 +5,8 @@
 - un morceau peut avoir plusieurs étiquettes, et chacune peut être retirée. Triée par étiquette, la
   bibliothèque le montre sous chacune d'elles. Kroup 0.6.3 et les versions précédentes ne peuvent plus lire
   la bibliothèque dès qu'un morceau a plusieurs étiquettes.
+- un message indique ce qui est encore recherché en arrière-plan à l'ouverture d'un morceau : les temps,
+  les parties et les paroles.
 
 ## 0.6.3
 

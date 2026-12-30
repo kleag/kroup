@@ -90,6 +90,7 @@ They are not signed: this needs a paid Apple account, and a certificate for Wind
 - `session.py`, `transport.py`, `track_model.py`, `part_model.py` and `suggestions.py` connect it to the QML
   interface in `qml/`. `waveform.py` draws the tracks. `TimeView.qml` holds the
   visible part of the song: everything along the time axis is placed by it.
+  `WorkNotice.qml` tells what is done in the background.
   `Snap.qml` attracts what is dragged to the beats or the time marks.
 
 - `i18n.py` chooses the language and loads the translations, for the texts of QML and Python. The
