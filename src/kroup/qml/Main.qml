@@ -57,10 +57,13 @@ ApplicationWindow {
             saveAs()
     }
 
+    // A new dialog each time: the one of the Linux desktops proposes its previous answer again.
+    property FileDialog saveDialog: null
     function saveAs() {
-        if (!hasSong)
+        if (!hasSong || saveDialog?.visible)
             return
-        saveDialog.selectedFile = session.suggestedProject
+        saveDialog?.destroy()
+        saveDialog = newSaveDialog.createObject(window, { selectedFile: session.suggestedProject })
         saveDialog.open()
     }
 
@@ -184,15 +187,19 @@ ApplicationWindow {
         }
     }
 
-    FileDialog {
-        id: saveDialog
-        objectName: "saveDialog"
-        title: qsTr("Save the project")
-        fileMode: FileDialog.SaveFile
-        defaultSuffix: "kroup"
-        nameFilters: [qsTr("Kroup projects") + " (*.kroup)"]
-        onAccepted: window.session.saveAs(selectedFile)
-        onRejected: window.session.cancelPending()
+    Component {
+        id: newSaveDialog
+
+        FileDialog {
+            objectName: "saveDialog"
+            parentWindow: window
+            title: qsTr("Save the project")
+            fileMode: FileDialog.SaveFile
+            defaultSuffix: "kroup"
+            nameFilters: [qsTr("Kroup projects") + " (*.kroup)"]
+            onAccepted: window.session.saveAs(selectedFile)
+            onRejected: window.session.cancelPending()
+        }
     }
 
     SongList {
