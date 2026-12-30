@@ -1,5 +1,10 @@
 # Changelog
 
+## Next version
+
+- a notice tells what is still being looked for in the background when a song is opened: the beats, the
+  parts and the lyrics.
+
 ## 0.6.3
 
 - on Linux, the name proposed to save a song is no longer the one of the song saved before.

@@ -24,6 +24,9 @@ as separate songs. Other files can still be opened together.
 The two mono files Ardour makes of a stereo one (`…%L.wav` and `…%R.wav`) are
 played as a single stereo track.
 
+What Kroup still looks for in the background, the beats, the parts and the lyrics, is told at the
+bottom right of the tracks until it is done. The song can be played meanwhile.
+
 ## Split a song into tracks
 
 With only the recording of a song, Kroup can make its tracks with

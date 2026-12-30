@@ -580,6 +580,14 @@ ApplicationWindow {
                 }
             }
 
+            WorkNotice {
+                anchors.right: parent.right
+                anchors.bottom: scrollBar.top
+                anchors.margins: 12
+                theme: appTheme
+                session: window.session
+            }
+
             Column {
                 anchors.centerIn: parent
                 visible: !window.hasSong

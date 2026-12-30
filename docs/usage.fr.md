@@ -24,6 +24,9 @@ morceaux séparés. Les autres fichiers peuvent quand même être ouverts ensemb
 Les deux fichiers mono qu'Ardour fait d'un fichier stéréo (`…%L.wav` et `…%R.wav`) sont lus comme
 une seule piste stéréo.
 
+Ce que Kroup cherche encore en arrière-plan, les temps, les parties et les paroles, est indiqué en bas
+à droite des pistes jusqu'à ce que ce soit fini. Le morceau peut être joué pendant ce temps.
+
 ## Séparer les pistes d'un morceau { #split-a-song-into-tracks }
 
 Avec seulement l'enregistrement d'un morceau, Kroup peut en faire les pistes avec
