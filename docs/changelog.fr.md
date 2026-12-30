@@ -1,5 +1,11 @@
 # Nouveautés
 
+## 0.7.0
+
+- un morceau peut avoir plusieurs étiquettes, et chacune peut être retirée. Triée par étiquette, la
+  bibliothèque le montre sous chacune d'elles. Kroup 0.6.3 et les versions précédentes ne peuvent plus lire
+  la bibliothèque dès qu'un morceau a plusieurs étiquettes.
+
 ## 0.6.3
 
 - un message indique ce qui est encore recherché en arrière-plan à l'ouverture d'un morceau : les temps,

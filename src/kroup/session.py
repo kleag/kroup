@@ -265,7 +265,7 @@ class Session(QObject):
 
     @Property("QVariantList", notify=libraryChanged)
     def library(self):
-        """All the known songs, as they were when last listed."""
+        """All the known songs, as they were when last listed. By label, once for each label."""
         return self._library_rows
 
     @Property("QStringList", notify=libraryChanged)
@@ -294,9 +294,10 @@ class Session(QObject):
             self._library_sort = order
             self._list_library()
 
-    @Slot(str, str)
-    def setLabel(self, path, label):
-        self._use_library(self._library.set_label, path, label)
+    @Slot(str, "QStringList")
+    def setLabels(self, path, labels):
+        """Replace all the labels of a song."""
+        self._use_library(self._library.set_labels, path, labels)
         self._list_library()
 
     @Slot(str)
@@ -838,15 +839,17 @@ class Session(QObject):
 
     def _list_library(self):
         by_label = self._library_sort == "label"
+        songs = (self._library.grouped() if by_label
+                 else [("", song) for song in self._library.sorted(self._library_sort)])
+        statuses = {path: status(path) for path in {song.path for _, song in songs}}
         previous = None
         self._library_rows = []
-        for song in self._library.sorted(self._library_sort):
-            starts = by_label and song.label != previous
-            previous = song.label
+        for group, song in songs:
             self._library_rows.append({
                 "path": song.path, "name": song.name, "folder": os.path.dirname(song.path),
-                "label": song.label, "used": song.used, "status": status(song.path),
-                "startsGroup": starts})
+                "labels": list(song.labels), "used": song.used, "status": statuses[song.path],
+                "group": group, "startsGroup": by_label and group != previous})
+            previous = group
         self.libraryChanged.emit()
 
     def _set_loading(self, text):

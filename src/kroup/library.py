@@ -1,4 +1,4 @@
-"""The songs known to Kroup: where their projects are, their label and last use.
+"""The songs known to Kroup: where their projects are, their labels and last use.
 
 They are kept in a JSON file, read again before each change because another
 window may have changed it. A song is known by the path of its project.
@@ -16,7 +16,7 @@ from kroup import project as project_file
 from kroup.i18n import translate
 from kroup.project import ProjectError
 
-VERSION = 1
+VERSION = 2  # 1 has a single label by song, and is still written when that is enough
 SORTS = ("name", "label", "used")
 
 
@@ -31,7 +31,7 @@ class _Damaged(LibraryError):
 @dataclass(frozen=True)
 class Song:
     path: str
-    label: str = ""
+    labels: tuple[str, ...] = ()  # sorted
     used: float = 0.0  # in seconds since the epoch
 
     @property
@@ -67,20 +67,18 @@ class Library:
                 translate("Library", "{}: damaged library").format(self._file)) from error
 
     def sorted(self, order):
-        """The songs by "name", by "label" (those without one last) or by "used" (latest first)."""
-        def by_name(song):
-            return _plain(song.name), song.path
-
+        """The songs by "name" or by "used" (latest first)."""
         if order == "used":
-            return sorted(self._songs.values(), key=lambda song: (-song.used, by_name(song)))
-        if order == "label":
-            return sorted(self._songs.values(),
-                          key=lambda song: (not song.label, _plain(song.label), song.label, by_name(song)))
-        return sorted(self._songs.values(), key=by_name)
+            return sorted(self._songs.values(), key=lambda song: (-song.used, _by_name(song)))
+        return sorted(self._songs.values(), key=_by_name)
+
+    def grouped(self):
+        """Pairs of a label and a song, for each label of each song. Last, "" and those without any."""
+        pairs = [(label, song) for song in self._songs.values() for label in song.labels or ("",)]
+        return sorted(pairs, key=lambda pair: (not pair[0], _by_label(pair[0]), _by_name(pair[1])))
 
     def labels(self):
-        return sorted({song.label for song in self._songs.values() if song.label},
-                      key=lambda label: (_plain(label), label))
+        return sorted({label for song in self._songs.values() for label in song.labels}, key=_by_label)
 
     def __contains__(self, path):
         return os.path.abspath(path) in self._songs
@@ -99,26 +97,27 @@ class Library:
         """Forget a song. Its files are left alone."""
         self._change(lambda songs: songs.pop(path, None))
 
-    def set_label(self, path, label):
-        """Label a song, as other songs spell it: "rock" joins "Rock"."""
-        label = " ".join(label.split())
-
+    def set_labels(self, path, labels):
+        """Replace the labels of a song, as other songs spell them: "rock" joins "Rock"."""
         def change(songs):
             if path in songs:
-                spellings = {song.label.casefold(): song.label
-                             for song in songs.values() if song.label and song.path != path}
-                songs[path] = replace(songs[path], label=spellings.get(label.casefold(), label))
+                spellings = {label.casefold(): label for song in songs.values()
+                             if song.path != path for label in song.labels}
+                clean = [" ".join(label.split()) for label in labels]
+                songs[path] = replace(songs[path], labels=_distinct(
+                    spellings.get(label.casefold(), label) for label in clean if label))
         self._change(change)
 
     def relocate(self, path, new_path):
-        """The project of a song is now elsewhere. Joins the song already there, if any."""
+        """The project of a song is now elsewhere. A song already there is joined, with the labels of both."""
         new_path = os.path.abspath(new_path)
 
         def change(songs):
             song = songs.pop(path, None)
             if song:
                 there = songs.get(new_path, Song(new_path))
-                songs[new_path] = Song(new_path, song.label or there.label, max(song.used, there.used))
+                songs[new_path] = Song(new_path, _distinct(song.labels + there.labels),
+                                       max(song.used, there.used))
         self._change(change)
 
     def _change(self, change):
@@ -160,9 +159,15 @@ class Library:
     def _write(self):
         if self._file is None:
             return
-        content = {"version": VERSION,
-                   "songs": [{"path": song.path, "label": song.label, "used": song.used}
-                             for song in self._songs.values()]}
+        songs = self._songs.values()
+        if any(len(song.labels) > 1 for song in songs):
+            content = {"version": 2,
+                       "songs": [{"path": song.path, "labels": song.labels, "used": song.used}
+                                 for song in songs]}
+        else:
+            content = {"version": 1,
+                       "songs": [{"path": song.path, "label": "".join(song.labels), "used": song.used}
+                                 for song in songs]}
         temporary = self._file.with_name(f".{self._file.name}.{os.getpid()}.tmp")
         try:
             self._file.parent.mkdir(parents=True, exist_ok=True)
@@ -190,10 +195,28 @@ def status(path):
 
 
 def _song(item):
-    path, label, used = item["path"], item["label"], float(item["used"])
-    if not (isinstance(path, str) and path and isinstance(label, str) and math.isfinite(used)):
+    path, used = item["path"], float(item["used"])
+    labels = item["labels"] if "labels" in item else [item["label"]]
+    if not (isinstance(path, str) and path and math.isfinite(used)
+            and isinstance(labels, list) and all(isinstance(label, str) for label in labels)):
         raise ValueError("wrong song")
-    return Song(path, label, used)
+    return Song(path, _distinct(filter(None, labels)), used)
+
+
+def _distinct(labels):
+    """Sorted, and only the first spelling of each."""
+    spellings = {}
+    for label in labels:
+        spellings.setdefault(label.casefold(), label)
+    return tuple(sorted(spellings.values(), key=_by_label))
+
+
+def _by_name(song):
+    return _plain(song.name), song.path
+
+
+def _by_label(label):
+    return _plain(label), label
 
 
 def _plain(text):
