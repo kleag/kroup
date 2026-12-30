@@ -30,6 +30,10 @@ def shown(library, order):
     return [song.name for song in library.sorted(order)]
 
 
+def grouped(library):
+    return [(label, song.name) for label, song in library.grouped()]
+
+
 def test_sorting(clock):
     library = Library()
     for name in ("Zoé", "été", "Eté 2", "abc", "Fin"):
@@ -37,13 +41,32 @@ def test_sorting(clock):
     library.touch(known("/abc.kroup"))
     assert shown(library, "name") == ["abc", "été", "Eté 2", "Fin", "Zoé"]
     assert shown(library, "used") == ["abc", "Fin", "Eté 2", "été", "Zoé"]
-    library.set_label(known("/Zoé.kroup"), "  Rock  lent ")
-    library.set_label(known("/abc.kroup"), "rock LENT")
-    library.set_label(known("/Fin.kroup"), "à jouer")
+    library.set_labels(known("/Zoé.kroup"), ["  Rock  lent "])
+    library.set_labels(known("/abc.kroup"), ["rock LENT", " ", "à jouer", "À Jouer"])
     assert library.labels() == ["à jouer", "Rock lent"], "the same label, as first spelled"
-    assert shown(library, "label") == ["Fin", "abc", "Zoé", "été", "Eté 2"]
-    library.set_label(known("/Fin.kroup"), "À jouer")
-    assert "À jouer" in library.labels(), "its only song may change the spelling"
+    assert grouped(library) == [("à jouer", "abc"), ("Rock lent", "abc"), ("Rock lent", "Zoé"),
+                                ("", "été"), ("", "Eté 2"), ("", "Fin")]
+    library.set_labels(known("/abc.kroup"), ["À jouer", "ROCK lent"])
+    assert library.labels() == ["À jouer", "Rock lent"], "its only song may change the spelling"
+    library.set_labels(known("/abc.kroup"), ["Rock lent"])
+    assert library.labels() == ["Rock lent"]
+    library.set_labels(known("/abc.kroup"), [])
+    assert grouped(library)[0] == ("Rock lent", "Zoé") and ("", "abc") in grouped(library)
+
+
+def test_labels_are_kept(tmp_path):
+    file = tmp_path / "library.json"
+    file.write_text('{"version": 1, "songs": [{"path": "/a", "label": "x", "used": 1},'
+                    ' {"path": "/b", "label": "", "used": 1}]}')
+    library = Library(file)
+    library.load()
+    assert grouped(library) == [("x", "a"), ("", "b")]
+    for labels, version in (["y", "x"], 2), (["y"], 1), ([], 1):  # 1 as long as the older Kroup can read it
+        library.set_labels("/a", labels)
+        assert json.loads(file.read_text())["version"] == version
+        again = Library(file)
+        again.load()
+        assert [song.labels for song in again.sorted("name")] == [tuple(sorted(labels)), ()]
 
 
 def test_two_windows(tmp_path):
@@ -51,21 +74,21 @@ def test_two_windows(tmp_path):
     first, second = Library(file), Library(file)
     first.touch(known("/a.kroup"))
     second.touch(known("/b.kroup"))
-    first.set_label(known("/b.kroup"), "x")
+    first.set_labels(known("/b.kroup"), ["x"])
     second.remove(known("/a.kroup"))
     first.load()
-    assert [(song.path, song.label) for song in first.sorted("name")] == [(known("/b.kroup"), "x")]
+    assert [(song.path, song.labels) for song in first.sorted("name")] == [(known("/b.kroup"), ("x",))]
     assert [path.name for path in file.parent.iterdir()] == ["library.json"]
 
 
 def test_relocate():
     library = Library()
-    for path in known("/old.kroup"), known("/new.kroup"):
+    for path, labels in (known("/old.kroup"), ["x", "old"]), (known("/new.kroup"), ["new", "x"]):
         library.touch(path)
-        library.set_label(path, path)
+        library.set_labels(path, labels)
     library.relocate(known("/old.kroup"), known("/new.kroup"))
     [song] = library.sorted("name")
-    assert (song.path, song.label) == (known("/new.kroup"), known("/old.kroup"))
+    assert (song.path, song.labels) == (known("/new.kroup"), ("new", "old", "x"))
     library.relocate(known("/gone.kroup"), known("/other.kroup"))
     assert known("/other.kroup") not in library
 
@@ -73,7 +96,9 @@ def test_relocate():
 @pytest.mark.parametrize("content", [
     "{", "[]", '"a"', "{}", '{"version": 1, "songs": [3]}',
     '{"version": 1, "songs": [{"path": "/a", "label": null, "used": 1}]}',
-    '{"version": 1, "songs": [{"path": "/a", "label": "", "used": NaN}]}'])
+    '{"version": 1, "songs": [{"path": "/a", "label": "", "used": NaN}]}',
+    '{"version": 2, "songs": [{"path": "/a", "labels": "rock", "used": 1}]}',
+    '{"version": 2, "songs": [{"path": "/a", "labels": ["rock", 3], "used": 1}]}'])
 def test_damaged_library_is_kept(tmp_path, content):
     file = tmp_path / "library.json"
     file.write_text(content)
@@ -90,10 +115,10 @@ def test_damaged_library_is_kept(tmp_path, content):
 
 def test_library_of_a_newer_version(tmp_path):
     file = tmp_path / "library.json"
-    file.write_text('{"version": 2}')
+    file.write_text('{"version": 3}')
     with pytest.raises(LibraryError, match="newer"):
         Library(file).touch(known("/a.kroup"))
-    assert file.read_text() == '{"version": 2}'
+    assert file.read_text() == '{"version": 3}'
 
 
 def test_failed_write_keeps_the_library(tmp_path, monkeypatch):
@@ -149,6 +174,18 @@ def open_library(window):
     # All of them: the view may make the first one before the others
     wait_for(lambda: len(values(window, "item => /^forget[0-9]+$/.test(item.objectName) && item.width"))
              == rows.property("count"))
+    QTest.qWait(20)
+
+
+def edit_labels(window, row):
+    click(window, f"labels{row}")
+    wait_for(lambda: popup(window, "labelEditor").property("opened"))
+
+
+def enter(window, text):
+    for key in text:
+        QTest.keyClick(window, key)
+    QTest.keyClick(window, Qt.Key.Key_Return)
     QTest.qWait(20)
 
 
@@ -209,13 +246,12 @@ def test_open_from_the_project_menu(songs):
 def test_label_and_group(songs):
     client, session, window = songs
     open_library(window)
-    click(window, "label1")
-    wait_for(lambda: popup(window, "labelEditor").property("opened"))
-    for key in "m s lpf":
-        QTest.keyClick(window, key)
+    edit_labels(window, 1)
+    enter(window, "m s lpf")
+    assert popup(window, "labelEditor").property("opened"), "for another label"
     QTest.keyClick(window, Qt.Key.Key_Return)
     assert not client.playing and client.gains == [1] and client.loop is None
-    assert [song["label"] for song in session.library] == ["", "m s lpf", ""]
+    assert [song["labels"] for song in session.library] == [[], ["m s lpf"], []]
     wait_for(lambda: not popup(window, "labelEditor").property("visible"))
     assert popup(window, "librarySongs").property("currentIndex") == 1
 
@@ -223,15 +259,56 @@ def test_label_and_group(songs):
     assert [song["name"] for song in session.library] == ["b", "a", "c"]
     assert [song["startsGroup"] for song in session.library] == [True, True, False]
     assert "No label" in texts(window)
-    click(window, "label2")
-    wait_for(lambda: popup(window, "labelEditor").property("opened"))
-    click(window, "knownLabel0")
+    edit_labels(window, 2)
+    click(window, "offeredLabel0")
+    click(window, "acceptLabel")
     assert [song["name"] for song in session.library] == ["b", "c", "a"]
     wait_for(lambda: not popup(window, "labelEditor").property("visible"))
     click(window, "sort_name")
     assert [song["name"] for song in session.library] == ["a", "b", "c"]
     QTest.keyClick(window, Qt.Key.Key_Escape)
     wait_for(lambda: not popup(window, "library").property("visible"))
+
+
+def test_several_labels(songs):
+    _, session, window = songs
+    open_library(window)
+    edit_labels(window, 0)
+    enter(window, "rock")
+    enter(window, "slow")
+    enter(window, "Rock")  # spelled better
+    for key in "live":
+        QTest.keyClick(window, key)
+    click(window, "acceptLabel")  # with what is still typed
+    assert session.library[0]["labels"] == ["live", "Rock", "slow"]
+    assert "live, Rock, slow" in texts(window)
+    wait_for(lambda: not popup(window, "labelEditor").property("visible"))
+
+    click(window, "sort_label")
+    assert [(song["group"], song["name"]) for song in session.library] == [
+        ("live", "a"), ("Rock", "a"), ("slow", "a"), ("", "b"), ("", "c")]
+    assert [song["startsGroup"] for song in session.library] == [True, True, True, True, False]
+    assert {"live", "Rock", "slow", "No label"} <= set(texts(window))
+
+    edit_labels(window, 1)
+    click(window, "offeredLabel0")
+    QTest.keyClick(window, Qt.Key.Key_Escape)
+    wait_for(lambda: not popup(window, "labelEditor").property("visible"))
+    assert session.labels == ["live", "Rock", "slow"], "cancelled"
+
+    edit_labels(window, 1)
+    click(window, "offeredLabel0")
+    click(window, "acceptLabel")
+    assert [(song["group"], song["name"]) for song in session.library] == [
+        ("Rock", "a"), ("slow", "a"), ("", "b"), ("", "c")]
+    assert popup(window, "librarySongs").property("currentIndex") == 0, "still in Rock"
+    wait_for(lambda: not popup(window, "labelEditor").property("visible"))
+
+    edit_labels(window, 0)
+    click(window, "offeredLabel0")
+    click(window, "offeredLabel1")
+    click(window, "acceptLabel")
+    assert session.labels == [] and [song["name"] for song in session.library] == ["a", "b", "c"]
 
 
 def test_remove_keeps_the_files(songs, tmp_path):
@@ -247,7 +324,7 @@ def test_remove_keeps_the_files(songs, tmp_path):
 
 def test_moved_songs(songs, tmp_path):
     _, session, window = songs
-    session.setLabel(str(tmp_path / "b.kroup"), "x")
+    session.setLabels(str(tmp_path / "b.kroup"), ["x"])
     (tmp_path / "new").mkdir()
     for name in ("b.kroup", "b.wav", "c.wav"):
         (tmp_path / name).rename(tmp_path / "new" / name)
@@ -264,7 +341,7 @@ def test_moved_songs(songs, tmp_path):
     assert session.library[1]["status"] == "missing"
     session.relocateSong(str(tmp_path / "b.kroup"), url(tmp_path / "new" / "b.kroup"))
     song = session.library[1]
-    assert (Path(song["folder"]), song["label"], song["status"]) == (tmp_path / "new", "x", "")
+    assert (Path(song["folder"]), song["labels"], song["status"]) == (tmp_path / "new", ["x"], "")
     assert session.libraryProblem == ""
 
     click(window, "locate2")

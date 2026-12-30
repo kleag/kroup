@@ -128,12 +128,20 @@
 <context>
     <name>LabelEditor</name>
     <message>
-        <source>Label of “%1”</source>
-        <translation>Étiquette de «&#xa0;%1&#xa0;»</translation>
+        <source>Labels of “%1”</source>
+        <translation>Étiquettes de «&#xa0;%1&#xa0;»</translation>
     </message>
     <message>
-        <source>Rock, to learn… or nothing</source>
-        <translation>Rock, à apprendre… ou rien</translation>
+        <source>New label, then Enter</source>
+        <translation>Nouvelle étiquette, puis Entrée</translation>
+    </message>
+    <message>
+        <source>Remove the label: %1</source>
+        <translation>Retirer l’étiquette&#xa0;: %1</translation>
+    </message>
+    <message>
+        <source>Add the label: %1</source>
+        <translation>Ajouter l’étiquette&#xa0;: %1</translation>
     </message>
     <message>
         <source>Cancel</source>
@@ -238,16 +246,16 @@
         <translation>Ouvrir le morceau, et indiquer où sont ses fichiers maintenant</translation>
     </message>
     <message>
-        <source>Label…</source>
-        <translation>Étiquette…</translation>
+        <source>Labels…</source>
+        <translation>Étiquettes…</translation>
     </message>
     <message>
-        <source>Change the label: %1</source>
-        <translation>Changer l’étiquette&#xa0;: %1</translation>
+        <source>Change the labels: %1</source>
+        <translation>Changer les étiquettes&#xa0;: %1</translation>
     </message>
     <message>
-        <source>Give a label to this song</source>
-        <translation>Donner une étiquette à ce morceau</translation>
+        <source>Give labels to this song</source>
+        <translation>Donner des étiquettes à ce morceau</translation>
     </message>
     <message>
         <source>Remove from the library. The files are kept.</source>

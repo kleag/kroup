@@ -200,10 +200,13 @@ cannot open the project of a song that was cut.
 ## The library
 
 ++ctrl+l++ opens the library: all the songs that were saved as projects, or
-opened from one. Click a song to open it. Give it a label to group it with
-others, and sort by name, label or date last used. A song that was moved is
+opened from one. Click a song to open it. Sort by name, label or date last used. A song that was moved is
 shown as such, and can be located again. Removing a song from the library does
 not delete any file.
+
+A song can have several labels, such as its style and whether you know it. Click **Labels…**, or the labels it
+has: type a new one then ++enter++, and click those shown to add or remove them. **OK**
+keeps the changes. Sorted by label, a song is shown under each of its labels.
 
 ## Settings
 

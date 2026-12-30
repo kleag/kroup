@@ -203,10 +203,14 @@ souvient quand même. Kroup 0.1.0b1 ne peut pas ouvrir le projet d'un morceau qu
 ## La bibliothèque { #the-library }
 
 ++ctrl+l++ ouvre la bibliothèque : tous les morceaux qui ont été enregistrés comme projets, ou ouverts
-à partir d'un projet. Cliquez sur un morceau pour l'ouvrir. Donnez-lui une étiquette pour le regrouper
-avec d'autres, et triez par nom, par étiquette ou par date de dernière utilisation (**Récents**). Un
+à partir d'un projet. Cliquez sur un morceau pour l'ouvrir. Triez par nom, par étiquette ou par date de dernière utilisation (**Récents**). Un
 morceau qui a été déplacé est signalé, et peut être localisé à nouveau. Retirer un morceau de la
 bibliothèque ne supprime aucun fichier.
+
+Un morceau peut avoir plusieurs étiquettes, comme son style et si vous le connaissez. Cliquez sur
+**Étiquettes…**, ou sur celles qu'il a : tapez-en une nouvelle puis ++enter++, et cliquez sur celles qui
+sont affichées pour les ajouter ou les retirer. **OK** garde les changements. Dans le tri par étiquette, un
+morceau est affiché sous chacune des siennes.
 
 ## Réglages { #settings }
 

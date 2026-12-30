@@ -1,5 +1,11 @@
 # Nouveautés
 
+## Prochaine version
+
+- un morceau peut avoir plusieurs étiquettes, et chacune peut être retirée. Triée par étiquette, la
+  bibliothèque le montre sous chacune d'elles. Kroup 0.6.2 et les versions précédentes ne peuvent plus lire
+  la bibliothèque dès qu'un morceau a plusieurs étiquettes.
+
 ## 0.6.2
 
 - la **sortie audio** se choisit dans les réglages ;

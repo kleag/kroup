@@ -1,5 +1,10 @@
 # Changelog
 
+## Next version
+
+- a song can have several labels, and each of them can be removed. Sorted by label, the library shows it
+  under each one. Kroup 0.6.2 and older cannot read the library once a song has several labels.
+
 ## 0.6.2
 
 - the **audio output** can be chosen in the settings;

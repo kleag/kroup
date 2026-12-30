@@ -40,8 +40,9 @@ ModalPopup {
     }
     onOpened: list.forceActiveFocus()
     onSongsChanged: { // the same song stays selected, and in view
-        const path = list.model[list.currentIndex]?.path
-        const row = songs.findIndex(song => song.path === path)
+        const current = list.model[list.currentIndex]
+        const same = songs.filter(song => song.path === current?.path)
+        const row = songs.indexOf(same.find(song => song.group === current.group) ?? same[0])
         const last = Math.min(Math.max(list.currentIndex, 0), songs.length - 1)
         const y = list.contentY
         list.model = songs
@@ -64,7 +65,7 @@ ModalPopup {
         id: labelEditor
         theme: popup.theme
         labels: popup.session.labels
-        onAccepted: (path, label) => popup.session.setLabel(path, label)
+        onAccepted: (path, labels) => popup.session.setLabels(path, labels)
         onClosed: list.forceActiveFocus()
     }
 
@@ -151,10 +152,10 @@ ModalPopup {
                     leftPadding: 12
                     bottomPadding: 6
                     verticalAlignment: Text.AlignBottom
-                    text: song.modelData.label || qsTr("No label")
+                    text: song.modelData.group || qsTr("No label")
                     textFormat: Text.PlainText
                     elide: Text.ElideRight
-                    color: song.modelData.label ? popup.theme.accent : popup.theme.muted
+                    color: song.modelData.group ? popup.theme.accent : popup.theme.muted
                     font.pixelSize: 13
                 }
                 Rectangle {
@@ -229,15 +230,16 @@ ModalPopup {
                             onClicked: popup.openSong(song.modelData)
                         }
                         LetterButton {
-                            objectName: "label" + song.index
-                            implicitWidth: 120
+                            readonly property string labels: song.modelData.labels.join(", ")
+                            objectName: "labels" + song.index
+                            implicitWidth: 160
                             implicitHeight: 28
                             leftPadding: 8
                             rightPadding: 8
                             theme: popup.theme
-                            text: song.modelData.label || qsTr("Label…")
-                            tip: song.modelData.label ? qsTr("Change the label: %1").arg(song.modelData.label)
-                                                      : qsTr("Give a label to this song")
+                            text: labels || qsTr("Labels…")
+                            tip: labels ? qsTr("Change the labels: %1").arg(labels)
+                                        : qsTr("Give labels to this song")
                             on: false
                             onColor: popup.theme.accent
                             onClicked: {
