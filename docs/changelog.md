@@ -1,6 +1,6 @@
 # Changelog
 
-## Next version
+## 0.7.1
 
 - a project keeps the beats that were found, to open without looking for them again. Those saved with
   an older version need to be saved once more.
