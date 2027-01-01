@@ -9,7 +9,7 @@ from kroup.audio.beat_detector import Cancelled
 from kroup.audio.beats import FPS, NO_BEATS, Activation, Beats, find_beats, follow_taps
 from kroup.audio.pulse import NO_PULSE, NOWHERE, Pulse
 from kroup.beat_grid import snap_targets
-from kroup.project import CorrectedBeats
+from kroup.project import SavedBeats
 
 MIN_PERIOD, MAX_PERIOD = 0.1, 4.0  # seconds; no correction goes beyond
 MIN_TAPS = 4
@@ -21,16 +21,17 @@ TAPPED_AFTER = 2.5  # how many beats without a tap end the tapping
 class DetectThread(QThread):
     def __init__(self, tracks, detect, parent=None):
         super().__init__(parent)
-        self._tracks = [track.mono for track in tracks]
+        self.tracks = tracks
+        self._sounds = [track.mono for track in tracks]
         self._detect = detect
         self.activation = None
         self.error = ""
 
     def run(self):
         try:
-            mix = np.zeros(max(map(len, self._tracks)), np.float32)
-            for track in self._tracks:
-                mix[:len(track)] += track
+            mix = np.zeros(max(map(len, self._sounds)), np.float32)
+            for sound in self._sounds:
+                mix[:len(sound)] += sound
             self.activation = self._detect(mix, self.isInterruptionRequested)
         except Cancelled:
             pass
@@ -56,11 +57,15 @@ class Rhythm(QObject):
         self._pulse = NO_PULSE
         self._periods = np.zeros(0)  # in seconds
         self._activation = None
+        self._tracks = []
+        self._detected_in = None  # the tracks whose beats are those detected
+        self._restored = False  # whether those detected come from a project
         self._tempo = 0.0
         self._place = NOWHERE
         self._thread = None  # the one whose result is wanted
         self._threads = []  # all those running
         self._taps = []
+        self._waiting_taps = []  # to follow once the thread has listened to the song
         self._tapped_at = 0.0
         self._tap_timer = QTimer(self, singleShot=True)
         self._tap_timer.timeout.connect(self._end_taps)
@@ -68,41 +73,60 @@ class Rhythm(QObject):
         transport.changed.connect(self._update_place)
         transport.speedChanged.connect(self._update_tempo)
 
-    def set_song(self, tracks, rate, keep=False, saved=None):
+    def set_song(self, tracks, rate, keep=False, saved=None, found=None):
         """Find the beats of these tracks. Corrected ones are kept if `keep`.
 
-        `saved` are the corrected beats of a project. Those of the tracks are
-        still looked for, to undo the corrections or follow taps.
+        `saved` are the corrected beats of a project, and `found` those that were
+        found in these tracks. Without the latter, they are still looked for, to
+        undo the corrections or follow taps.
         """
         self._forget_taps()
+        self._waiting_taps = []
+        self._tracks = tracks
         self._rate = rate
         self._frames = max(track.frames for track in tracks)
         if keep and self.corrected:
             return
         if not keep:
             self._activation = None
-            self._detected = NO_BEATS
-            self._set_beats(self._restored(saved) if saved else NO_BEATS)
+            self._restored = found is not None
+            self._detected_in = tracks if self._restored else None
+            self._detected = self._from_project(found) if self._restored else NO_BEATS
+            self._set_beats(self._from_project(saved) if saved else self._detected)
         self._cancel()
-        thread = self._thread = DetectThread(tracks, self._detect, self)
+        if not keep and self._restored:
+            self.busyChanged.emit()
+        else:
+            self._listen()
+
+    def _listen(self):
+        """Look for the beats in the background."""
+        thread = self._thread = DetectThread(self._tracks, self._detect, self)
         self._threads.append(thread)
         thread.finished.connect(lambda: self._found(thread))
         thread.start()
         self.busyChanged.emit()
 
-    def _restored(self, saved):
+    def _from_project(self, saved):
         return Beats(np.rint(np.array(saved.times, float) * self._rate).astype(np.int64),
                      np.array(saved.firsts, np.int64))
 
     def corrections(self):
         """The beats to save in a project, None if they were not corrected."""
-        if not self.corrected:
-            return None
-        times = np.round(self._beats.positions / self._rate, 6)
-        return CorrectedBeats(tuple(times.tolist()), tuple(self._beats.firsts.tolist()))
+        return self._to_project(self._beats) if self.corrected else None
+
+    def detected(self):
+        """The beats found in the tracks, to save in a project. None if unknown."""
+        known = self._detected_in is self._tracks
+        return self._to_project(self._detected) if known else None
+
+    def _to_project(self, beats):
+        times = np.round(beats.positions / self._rate, 6)
+        return SavedBeats(tuple(times.tolist()), tuple(beats.firsts.tolist()))
 
     def close(self):
         self._forget_taps()
+        self._waiting_taps = []
         self._cancel()
         for thread in self._threads:
             thread.wait()
@@ -118,9 +142,15 @@ class Rhythm(QObject):
         if thread is not self._thread:
             return
         self._thread = None
+        taps, self._waiting_taps = self._waiting_taps, []
         if thread.activation is not None:
-            corrected = self.corrected
             self._activation = thread.activation
+        if taps:  # the beats themselves were already known
+            self._follow(taps)
+        elif thread.activation is not None:
+            corrected = self.corrected
+            self._restored = False
+            self._detected_in = thread.tracks
             self._detected = find_beats(thread.activation, self._rate)
             self._set_beats(self._beats if corrected else self._detected)
         self.busyChanged.emit()
@@ -288,12 +318,20 @@ class Rhythm(QObject):
     def _end_taps(self):
         taps = self._taps
         self._forget_taps()
-        if len(taps) >= MIN_TAPS:
-            activation = self._activation
-            if activation is None:  # detection failed
-                nothing = np.full(int(self._frames / self._rate * FPS) + 1, -50.0)
-                activation = Activation(nothing, nothing)
-            self._correct(follow_taps(taps, activation, self._beats, self._rate))
+        if len(taps) < MIN_TAPS:
+            return
+        if self._activation is None and self._restored:  # not listened to yet
+            self._waiting_taps = taps
+            self._listen()
+        else:
+            self._follow(taps)
+
+    def _follow(self, taps):
+        activation = self._activation
+        if activation is None:  # detection failed
+            nothing = np.full(int(self._frames / self._rate * FPS) + 1, -50.0)
+            activation = Activation(nothing, nothing)
+        self._correct(follow_taps(taps, activation, self._beats, self._rate))
 
     def _forget_taps(self):
         self._tap_timer.stop()

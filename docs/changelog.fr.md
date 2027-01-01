@@ -1,5 +1,10 @@
 # Nouveautés
 
+## Prochaine version
+
+- un projet garde les temps qui ont été trouvés, pour s'ouvrir sans les chercher à nouveau. Ceux
+  enregistrés avec une version précédente doivent l'être une fois de plus.
+
 ## 0.7.0
 
 - un morceau peut avoir plusieurs étiquettes, et chacune peut être retirée. Triée par étiquette, la

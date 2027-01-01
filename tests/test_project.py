@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from kroup.project import CorrectedBeats, Part, Project, ProjectError, TrackEntry, read, write
+from kroup.project import Part, Project, ProjectError, SavedBeats, TrackEntry, read, write
 
 
 def test_round_trip_in_a_moved_folder(tmp_path):
@@ -24,9 +24,18 @@ def test_round_trip_in_a_moved_folder(tmp_path):
 
 def test_corrected_beats(tmp_path):
     project = Project((TrackEntry(tmp_path / "a.wav"),),
-                      beats=CorrectedBeats((0.5, 1.012345, 1.5), (0, 2)))
+                      beats=SavedBeats((0.5, 1.012345, 1.5), (0, 2)))
     write(tmp_path / "a.kroup", project)
     assert read(tmp_path / "a.kroup") == project
+    assert read(tmp_path / "a.kroup").found_beats is None
+
+
+@pytest.mark.parametrize("beats", [SavedBeats((0.5, 1.012345, 1.5), (0, 2)), SavedBeats((), ())])
+def test_found_beats(tmp_path, beats):
+    write(tmp_path / "a.kroup", Project((TrackEntry(tmp_path / "a.wav"),), found_beats=beats))
+    project = read(tmp_path / "a.kroup")
+    assert project.found_beats == beats and project.beats is None
+    assert json.loads((tmp_path / "a.kroup").read_text())["version"] == 1
 
 
 def test_cuts(tmp_path):
@@ -74,6 +83,7 @@ PART = {"name": "a", "color": "#123456", "start": 0, "end": 1}
     ({"beats": {"times": [2, 1], "firsts": []}}, "wrong beats"),
     ({"beats": {"times": [-1, 1], "firsts": []}}, "wrong beats"),
     ({"beats": {"times": [1, 2], "firsts": [0, 2]}}, "wrong beats"),
+    ({"found_beats": {"times": [1, 2], "firsts": [0, 2]}}, "wrong beats"),
 ])
 def test_bad_projects(tmp_path, content, reason):
     if isinstance(content, dict):

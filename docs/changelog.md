@@ -1,5 +1,10 @@
 # Changelog
 
+## Next version
+
+- a project keeps the beats that were found, to open without looking for them again. Those saved with
+  an older version need to be saved once more.
+
 ## 0.7.0
 
 - a song can have several labels, and each of them can be removed. Sorted by label, the library shows it

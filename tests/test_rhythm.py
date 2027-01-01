@@ -1,3 +1,4 @@
+import json
 import threading
 
 import numpy as np
@@ -5,10 +6,10 @@ import pytest
 from PySide6.QtCore import QObject, Qt, QUrl
 from PySide6.QtTest import QTest
 
-from gui_tools import click, drag, load, wait_for
+from gui_tools import click, drag, load, no_beats, wait_for
 from kroup.audio.beat_detector import Cancelled
 from kroup.audio.beats import FPS, Activation
-from kroup.project import read
+from kroup.project import SavedBeats, read
 
 RATE = 8000  # of make_file()
 
@@ -232,3 +233,132 @@ def test_finding_beats_is_not_a_change(song):
     assert session.modified
     session.rhythm.reset()
     assert not session.modified
+
+
+@pytest.fixture
+def saved(song, tmp_path):
+    """A saved project, and the list of the detections made since then."""
+    client, session, window = song
+    path = QUrl.fromLocalFile(str(tmp_path / "a.kroup"))
+    session.saveAs(path)
+    listened = []
+
+    def count(mono, cancelled):
+        listened.append(len(mono))
+        return every_half_second(mono)
+
+    session.rhythm._detect = count
+    return session, path, listened
+
+
+def test_a_project_keeps_the_beats_found(saved, tmp_path):
+    session, path, listened = saved
+    rhythm = session.rhythm
+    expected, firsts = seconds(rhythm), rhythm.beats.firsts.tolist()
+    assert read(tmp_path / "a.kroup").found_beats.times == tuple(expected)
+    load(session.openFiles, [path], session)
+    assert not rhythm.busy and rhythm.tempo == 120
+    assert seconds(rhythm) == expected and rhythm.beats.firsts.tolist() == firsts
+    assert not rhythm.corrected and not session.modified
+    rhythm.double()
+    session.save()
+    load(session.openFiles, [path], session)
+    assert not rhythm.busy and rhythm.tempo == 240 and rhythm.corrected
+    rhythm.reset()
+    assert rhythm.tempo == 120 and not rhythm.corrected and not listened
+
+
+def test_a_project_without_the_beats_found(saved, gui, tmp_path):
+    window = gui[2]
+    session, path, listened = saved
+    file = tmp_path / "a.kroup"
+    content = json.loads(file.read_text())
+    del content["found_beats"]
+    file.write_text(json.dumps(content))
+    load(session.openFiles, [path], session)
+    wait_for(lambda: not session.rhythm.busy)
+    assert len(listened) == 1 and not session.modified
+    QTest.keyClick(window, Qt.Key.Key_S, Qt.KeyboardModifier.ControlModifier)
+    assert read(file).found_beats
+
+
+def test_no_beat_is_not_looked_for_again(saved, tmp_path, make_file):
+    session, path, listened = saved
+    session.rhythm._detect = no_beats
+    load(session.openFiles, [make_file("b.wav", 5)], session)
+    wait_for(lambda: not session.rhythm.busy)
+    session.saveAs(path)
+    assert read(tmp_path / "a.kroup").found_beats == SavedBeats((), ())
+    load(session.openFiles, [path], session)
+    assert not session.rhythm.busy and not session.rhythm.found and not session.modified
+
+
+def test_beats_are_not_saved_before_they_are_found(saved, tmp_path, make_file):
+    session, path, listened = saved
+    go = threading.Event()
+
+    def slow(mono, cancelled):
+        while not go.wait(0.01):
+            if cancelled():
+                raise Cancelled
+        return every_half_second(mono)
+
+    session.rhythm._detect = slow
+    load(session.openFiles, [make_file("b.wav", 5)], session)
+    session.saveAs(QUrl.fromLocalFile(str(tmp_path / "b.kroup")))
+    assert read(tmp_path / "b.kroup").found_beats is None
+    load(session.openFiles, [path], session)
+    assert not session.rhythm.busy and session.rhythm.tempo == 120, "b.wav is given up"
+    session.transport.select(0, 5)
+    session.cutSelection()
+    session.save()
+    assert read(tmp_path / "a.kroup").found_beats is None, "those before the cut"
+    go.set()
+    wait_for(lambda: not session.rhythm.busy)
+    session.save()
+    expected = seconds(session.rhythm)
+    load(session.openFiles, [path], session)
+    assert not session.rhythm.busy and seconds(session.rhythm) == expected
+
+
+def test_other_tracks_have_other_beats(saved, tmp_path, make_file):
+    session, path, listened = saved
+    load(session.openFiles, [path], session)
+    session.rhythm.double()
+    load(session.addFiles, [make_file("b.wav", 30)], session)
+    session.save()
+    project = read(tmp_path / "a.kroup")
+    assert project.beats and project.found_beats is None and not listened
+    session.rhythm.reset()
+    session.save()
+    (tmp_path / "b.wav").unlink()
+    session.openFiles([path])
+    session.skipMissing()
+    wait_for(lambda: not session.loading)
+    wait_for(lambda: not session.rhythm.busy)
+    session.save()
+    assert read(tmp_path / "a.kroup").found_beats is None, "found without the missing track"
+
+
+def test_taps_follow_the_song_of_a_project(saved):
+    client, rhythm = saved[0]._client, saved[0].rhythm
+    session, path, listened = saved
+    taps = [4.06, 4.58, 5.05, 5.53]
+    client.playing = True
+    tap(client, rhythm, taps)
+    rhythm._end_taps()
+    expected = seconds(rhythm)
+    rhythm.reset()
+    load(session.openFiles, [path], session)
+    client.playing = True
+    tap(client, rhythm, taps)
+    assert not listened
+    rhythm._end_taps()
+    assert rhythm.busy
+    wait_for(lambda: not rhythm.busy)
+    assert len(listened) == 1 and rhythm.corrected and seconds(rhythm) == expected
+    rhythm.reset()
+    assert rhythm.tempo == 120
+    tap(client, rhythm, taps)
+    rhythm._end_taps()
+    assert not rhythm.busy and seconds(rhythm) == expected, "it already listened"
