@@ -1,6 +1,6 @@
 # Nouveautés
 
-## Prochaine version
+## 0.7.1
 
 - un projet garde les temps qui ont été trouvés, pour s'ouvrir sans les chercher à nouveau. Ceux
   enregistrés avec une version précédente doivent l'être une fois de plus.
