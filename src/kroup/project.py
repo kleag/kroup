@@ -9,7 +9,7 @@ import json
 import math
 import os
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from kroup.i18n import translate
@@ -44,8 +44,8 @@ class Part:
 
 
 @dataclass(frozen=True)
-class CorrectedBeats:
-    """The beats of the song, when the user corrected those that were found."""
+class SavedBeats:
+    """The beats of the song, either found or corrected by the user."""
 
     times: tuple[float, ...]
     firsts: tuple[int, ...]  # indexes of the first beat of each bar
@@ -74,9 +74,11 @@ class Project:
     tracks: tuple[TrackEntry, ...]
     parts: tuple[Part, ...] = ()
     speed: float = 1.0
-    beats: CorrectedBeats | None = None
+    beats: SavedBeats | None = None  # None if the user did not correct them
     cuts: tuple[tuple[float, float], ...] = ()  # (start, end), in the files
     lyrics: LyricSheet | None = None  # None if unknown
+    # Those found by Kroup, None if unknown. They can be found again: not a change.
+    found_beats: SavedBeats | None = field(default=None, compare=False)
 
 
 def is_project(path):
@@ -97,6 +99,9 @@ def write(path, project):
     }
     if project.beats:
         content["beats"] = {"times": project.beats.times, "firsts": project.beats.firsts}
+    if project.found_beats:  # older versions ignore them, and find them again
+        content["found_beats"] = {"times": project.found_beats.times,
+                                  "firsts": project.found_beats.firsts}
     if project.cuts:
         content["cuts"] = [{"start": start, "end": end} for start, end in project.cuts]
     if project.lyrics:
@@ -148,7 +153,8 @@ def read(path):
                        _number(content, "speed", 1.0),
                        _beats(content["beats"]) if "beats" in content else None,
                        _cuts(_get(content, "cuts", list, [])),
-                       _lyrics(content["lyrics"]) if "lyrics" in content else None)
+                       _lyrics(content["lyrics"]) if "lyrics" in content else None,
+                       _beats(content["found_beats"]) if "found_beats" in content else None)
     except ValueError as error:
         raise ProjectError(
             translate("Project", "{}: damaged project ({})").format(path, error)) from error
@@ -200,7 +206,7 @@ def _beats(item):
         rising = all(a < b for a, b in zip(values, values[1:]))
         if values and not (rising and 0 <= values[0] and values[-1] < end):
             raise ValueError("wrong beats")
-    return CorrectedBeats(times, firsts)
+    return SavedBeats(times, firsts)
 
 
 def _cuts(items):

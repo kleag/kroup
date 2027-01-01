@@ -16,7 +16,7 @@ from kroup.library import SORTS, Library, LibraryError, status
 from kroup.lyrics import Lyrics
 from kroup.part_model import PartModel
 from kroup.practice import Practice
-from kroup.project import SUFFIX, CorrectedBeats, Project, ProjectError, is_project
+from kroup.project import SUFFIX, Project, ProjectError, SavedBeats, is_project
 from kroup.rhythm import Rhythm
 from kroup.settings import Settings
 from kroup.sound_output import SoundOutput
@@ -590,7 +590,9 @@ class Session(QObject):
                        self._rhythm.corrections(),
                        tuple((start / self._transport.rate, end / self._transport.rate)
                              for start, end in self._cuts),
-                       self._lyrics.sheet)
+                       self._lyrics.sheet,
+                       # Better find them again once no file is missing
+                       None if self._unloaded else self._rhythm.detected())
 
     def _cut(self, start, end):
         if self._thread is not None or end <= start:
@@ -621,7 +623,7 @@ class Session(QObject):
             kept = [index for index, frame in enumerate(frames)
                     if not is_cut(to_recording(frame, before), cuts)]
             firsts = set(beats.firsts)
-            beats = CorrectedBeats(
+            beats = SavedBeats(
                 tuple(move(frames[index]) / rate for index in kept),
                 tuple(place for place, index in enumerate(kept) if index in firsts))
             if len(kept) < 2:
@@ -783,7 +785,8 @@ class Session(QObject):
                 max(track.frames for track in self._tracks), thread.rate,
                 keep_selection=self._adding)
             self._rhythm.set_song(self._tracks, thread.rate, keep=self._adding,
-                                  saved=opening.project.beats if opening else None)
+                                  saved=opening.project.beats if opening else None,
+                                  found=opening.project.found_beats if opening else None)
             if self._adding:
                 self._suggestions.set_song(self._tracks, lambda seconds: seconds)
             else:  # parts that were already named need no suggestion, unless asked for

@@ -121,7 +121,8 @@ termine aussi l'entraînement. Désactivez l'entraîneur pour changer ses vitess
 ### Temps et mesures { #beats-and-bars }
 
 Ils sont trouvés en arrière-plan à l'ouverture d'un morceau, ce qui prend quelques secondes, ou plus
-sur un ordinateur lent. Ils sont dessinés sur les pistes quand il y a assez de place.
+sur un ordinateur lent. Un projet les garde, une fois enregistré après qu'ils ont été trouvés : il
+s'ouvre alors sans les chercher à nouveau. Ils sont dessinés sur les pistes quand il y a assez de place.
 
 Le tempo à la tête de lecture est affiché à côté de la vitesse, qu'il suit. Cliquez dessus pour
 corriger les temps : moitié ou double du tempo, premier temps de la mesure, petits décalages. Ou
@@ -194,7 +195,7 @@ une partie est coupée, et reviennent quand elle est rétablie.
 ## Enregistrer un projet { #save-a-project }
 
 ++ctrl+s++ enregistre le projet : les pistes avec leur état muet ou solo et leur volume, la vitesse,
-les parties, les coupes, les paroles et les temps corrigés. **Ouvrir…** ouvre aussi les projets, et le
+les parties, les coupes, les paroles et les temps, trouvés ou corrigés. **Ouvrir…** ouvre aussi les projets, et le
 menu **Projet** liste les derniers. La boucle, le métronome, le décompte et l'entraîneur de vitesse ne
 sont pas enregistrés.
 

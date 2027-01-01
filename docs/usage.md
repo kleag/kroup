@@ -119,7 +119,8 @@ slider ends the training too. Switch the trainer off to change its speeds or tur
 ### Beats and bars
 
 They are found in the background when a song is opened, which takes a few seconds,
-or longer on a slow computer. They are drawn over the tracks when there is enough room.
+or longer on a slow computer. A project keeps them, once it is saved after they were found: it
+then opens without looking for them again. They are drawn over the tracks when there is enough room.
 
 The tempo at the playhead is shown next to the speed, which it follows. Click
 on it to correct the beats: half or double tempo, first beat of the bar, small
@@ -190,7 +191,7 @@ when a part is cut, and come back when it is restored.
 ## Save a project
 
 ++ctrl+s++ saves the project: the tracks with their mute, solo and volume, the speed, the
-parts, the cuts, the lyrics and the corrected beats. **Open song…** also opens projects, and the **Project**
+parts, the cuts, the lyrics and the beats, found or corrected. **Open song…** also opens projects, and the **Project**
 menu lists the last ones. The loop, the metronome, the count-in and the speed trainer are
 not saved.
 
